@@ -4,74 +4,104 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-RouteIQ is a smart-dispatch messaging platform used internally by **Hospital Santander** to coordinate hospital messengers ("mensajeros") who run errands/deliveries between hospital areas, plus the vehicle fleet they use. It is built and operated by a small non-technical/semi-technical team — there is no CI, no package manager, no build step, and no automated tests. Treat every change as something that must work by simply opening `index.html` in a browser.
+**RouteIQ's Mensajería** is the smart-dispatch messaging platform used internally by **Hospital Santander** to coordinate hospital messengers ("mensajeros") who run errands/deliveries between hospital areas. It is built and operated by a small non-technical/semi-technical team — there is no CI, no package manager, no build step, and no automated tests. Treat every change as something that must work by simply opening `index.html` in a browser.
 
 - **Repo**: `vehiculossant-lang/-routeiq` on GitHub (**public** — do not add secrets, real PINs, or personal data to committed code or docs; see Security notes below).
-- **Deploy**: Vercel (static hosting) behind Cloudflare, custom domain `routeiqs.com`. There is no `vercel.json` — Vercel serves the repo as-is (static file), so a push to `main` is effectively a deploy.
-- **Database**: Firebase Firestore (real-time, via `onSnapshot`), project `link-mensajeria-santander`. No Firebase Authentication is used anywhere in the app.
+- **Deploy**: Vercel (static hosting + one serverless function in `api/`) behind Cloudflare, custom domain `routeiqs.com`. There is no `vercel.json`. **A push to `main` is a production deploy**; any other pushed branch gets a Vercel preview URL.
+- **Database**: Firebase Firestore (real-time, via `onSnapshot`), project `link-mensajeria-santander`.
 
-## Repo layout
+### Branches
+- `main` — production (v1 look: dark theme, includes the old fleet module).
+- `v2-mensajeria` — full redesign ("RouteIQ's Mensajería"): clinical light theme, no emojis in the UI, fleet management removed. Merge to `main` only through a reviewed PR.
 
-The entire application is **one file**: `index.html` (~7,700 lines). There is no `src/`, no `package.json`, no bundler, no test runner, no lint config. Everything — markup, CSS, and JS — lives in this single file:
+## Repo inventory
 
-- **Lines 1–~2440**: `<head>`, a `type="module"` `<script>` that initializes Firebase (exposes `window.db` and `window.fbFns` — the Firestore functions used by the rest of the app), then all CSS, then the full HTML body (screens + modals).
-- **Line 2444 to EOF**: one giant classic (non-module) `<script>` containing 100% of the application logic. It relies on global scope because HTML elements call it directly via inline `onclick="..."` handlers.
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app (~6,900 lines): markup, CSS and JS in one file. |
+| `api/webhook.js` | Vercel serverless proxy that forwards events to Power Automate. The real webhook URL lives only in the Vercel env var `POWER_AUTOMATE_WEBHOOK_URL`. The app calls it via `enviarWebhookRouteIQ()` → `POST /api/webhook`. |
+| `sw.js` | Service worker whose only job is forcing phones onto the latest `index.html` (network-first for navigation, clears old caches). Bump `window.APP_VERSION` at the top of `index.html` on every published change. |
+| `firestore.rules` + `firebase.json` | **Draft** deny-by-default rules (Stage 1: require any signed-in session; `config/pins` and `config/areaPins` fully closed). Not safe to deploy as-is — see Security notes. Deploy with `firebase deploy --only firestore:rules`. |
+| `auth-snippet.js`, `verify-pin-calls.js` | Reference snippets (not loaded by the app) for moving PIN checks to Cloud Functions (`verifyPin`, `adminGetPinsConfig`, `adminSetPinsConfig`). |
+| `landing.html` | Standalone marketing page, unrelated to the app runtime. |
 
-There is no local dev server requirement — open `index.html` directly, or serve the folder with any static file server, to develop and test changes. **There are no build, lint, or test commands** — verify changes by loading the page in a browser and exercising the relevant screen manually.
+## `index.html` layout
+
+- **Top `<script>`**: `APP_VERSION` + service-worker registration.
+- **`<script type="module">`**: Firebase init. Imports `firebase-app`, `firebase-firestore` and `firebase-auth`; calls `signInAnonymously()` and dispatches the `firebaseReady` event once a session exists (or immediately if anonymous sign-in fails, so the app never hangs). Exposes `window.db`, `window.auth`, `window.fbFns`.
+- **`<style>`**: all CSS. Design tokens live in `:root`; the "v2 — tema clínico" block at the end holds icon, surface, toast and vehicle-picker styles.
+- **`<body>`**: starts with the hidden **SVG icon sprite** (`<symbol id="i-…">`), then the loading screen, global access-PIN screen, header, all `screen-*` blocks, the bottom nav and the modals.
+- **Main classic `<script>`** (to EOF): 100% of the app logic, in global scope because HTML calls it through inline `onclick="..."` handlers.
+
+To test, open `index.html` directly or serve the folder with any static server. **There are no build, lint, or test commands.** Note that a local/`file://` load talks to the **production** Firestore project; anonymous sign-in fails from `file://` because the API key is referrer-restricted.
+
+## UI conventions (v2)
+
+- **No emojis in the UI.** Use the line-icon sprite. In JS templates call `ic('name')` (returns `<svg class="ic"><use href="#i-name"></use></svg>`); in static HTML write the same markup. To add an icon, add a `<symbol id="i-name" viewBox="0 0 24 24">` (24×24, stroke-based, Lucide style) to the sprite. Color indicators use `<i class="dot-g|dot-r|dot-a|dot-b|dot-k"></i>`.
+- **Toasts**: `showToast(text, tone)` with tone `'ok' | 'warn' | 'info'`; the text is always set as plain text (never HTML).
+- **Exception**: generated **WhatsApp message text** (`waMsg` / `msg` strings, `buildTransporteMsg()`) still contains emojis on purpose — it's message content for the WhatsApp groups, not UI.
+- **Theme tokens** (`:root`): background `--bg` `#F8FAFC`, cards `--iq-surface2` `#FFFFFF`, inner wells/inputs `--iq-surface` `#F8FAFC`, borders `--iq-border` `#E2E8F0`, text `--text-primary` `#0F172A`, brand `--iq-green` `#059669` (text on brand: `--on-primary`). Status: `--red`, `--amber`, `--blue` (+ `-pale`). Business-unit accents: `--bu-hes` `#7C1D36` (HES), `--bu-hlf` `#0284C7` (HLF/CYMA/UNIMED), `--bu-mss` `#65A30D` (MSS/Oncológicos), applied with `.bu-hes|.bu-hlf|.bu-mss`. Legacy token names (`--iq-navy`, `--white`) still exist; prefer the semantic ones above in new code.
 
 ## Architecture
 
 ### Global state: the `APP` object
-A single global `APP` object (defined near the start of the main script, ~line 2440s) holds all client-side state: current `role`, `user`, `area`, `mensajero`, in-memory copies of Firestore data (`APP.solicitudes`, `APP.eventos`, `APP.cfgPins`, `APP.cfgAreaPins`, ...), active timers, and Firestore `onSnapshot` unsubscribe handles (`APP.unsubEstatus`, `APP.unsubSolicitudes`). There is no framework/reactivity layer — state changes are followed by explicit `render*()` calls that regenerate the relevant DOM via template strings (`innerHTML =`).
+A single global `APP` object holds all client-side state: current `role`, `user`, `area`, `mensajero`, in-memory copies of Firestore data (`APP.solicitudes`, `APP.eventos`, `APP.mensajeroEstatus`, `APP.mensajeroVehiculo`, `APP.cfgPins`, `APP.cfgAreaPins`, ...), active timers, and `onSnapshot` unsubscribe handles (`APP.unsubEstatus`, `APP.unsubSolicitudes`). There is no framework/reactivity layer — state changes are followed by explicit `render*()` calls that regenerate DOM via template strings (`innerHTML =`).
 
 ### Screens, not routes
-The UI is a single page with many `<div class="screen" id="screen-...">` blocks (home, area-select, area-form, mensajero-*, admin-*, vehiculos-*, cronograma-*, etc.). Navigation is done with `goScreen(id)` / `goRole(role)` / `goTab(tab)`, which toggle the `.active` class — there is no router/URL state. Modals follow the same pattern via `openModal(id)` / `closeModal(id)`.
+The UI is a single page with `<div class="screen" id="screen-...">` blocks: `home`, `area-select`, `area-form`, `cronograma-info`, `mensajero-select`, `preview`, `success`, `rating`, `consulta`, `mensajero-pin`, `mensajero-checkin`, `mensajero-home`, `mensajero-bitacora`, `admin-pin`, `admin-dash`, `admin-sols`, `admin-cal`, `admin-indicadores`, `admin-cfg`. Navigation: `goScreen(id)` / `goRole(role)` / `goTab(tab)` toggle `.active` — no router/URL state. Modals: `openModal(id)` / `closeModal(id)`.
 
-### Four roles, four PIN gates, no Firebase Auth
-The app has no login system beyond numeric PIN screens gating each role. Each role has its own PIN-entry flow and its own render/listener functions:
-- **Áreas solicitantes** (hospital departments requesting a messenger) — gated by employee number, checked in `verificarAreaPin()` against `APP.cfgAreaPins` (loaded from Firestore `config/areaPins`).
-- **Mensajero** (courier) — PIN checked in `verifyMPin()` against `MENSAJEROS_DATA`/`APP.cfgPins`.
+### Three roles + a global access PIN
+Numeric PIN screens gate each role; there is no user account system:
+- **Áreas solicitantes** — gated by employee number, checked in `verificarAreaPin()` against `APP.cfgAreaPins` (from `config/areaPins`).
+- **Mensajero** — PIN checked in `verifyMPin()` against `MENSAJEROS_DATA`/`APP.cfgPins`.
 - **Coordinación / Admin** — PIN checked in `verifyAPin()` against `ADMINS_DATA`/`APP.cfgPins`.
-- **Vehículos** — separate PIN checked in `vVerifyPin()`.
-There is also a single global app-access PIN (`checkAccessPin()`/`verifyAccessPin()`) gating the whole page on first load per 24h (persisted via `localStorage['riq_access']`).
+- Global app-access PIN (`checkAccessPin()`/`verifyAccessPin()`) gates the page once per 24h (`localStorage['riq_access']`).
 
-**Firebase Authentication is never imported or used** (only `firebase-firestore.js` is imported at the top of the file). This is the central architectural fact to keep in mind for anything security- or rules-related: Firestore Security Rules have no `request.auth` to key off, so any server-side authorization must go through a different mechanism (see Security notes and `firestore.rules`/Cloud Functions work below).
+Firebase Auth is used **only** for an anonymous session; no role or identity is attached to it, so Firestore rules cannot yet distinguish roles (see Security notes).
+
+### Messenger flow (v2)
+1. PIN → `mLoginOk()`. If the shift check-in (`estatus/{id}.turnoCheckinKey == getTurnoKey(id)`) is not done, show `screen-mensajero-checkin`.
+2. Check-in step 1: "Sí, estoy en turno" / "Hoy no es mi turno". Step 2 (on duty): **one-tap vehicle picker** (`renderVehiculoPicker()` → `setVehiculoHoy()`), or "Elegir después".
+3. The vehicle can be changed any time from the "Vehículo de hoy" card on `mensajero-home`. It is stored as `estatus/{id}.vehiculoHoy = {id, nombre, placas, turnoKey, actualizadoEn}` and is **visibility only**: shown on the messenger cards that areas see (`renderMensajeroListAreaConAusencias`) and in Coordinación's live status (`renderEstadoEnVivo`) via `vehiculoChipHTML()`. It expires automatically when the shift key changes (`getVehiculoHoy()`).
+4. `mensajero-bitacora` is a simple day log (entry/exit time, incidents, summary + overtime calculator) saved to `bitacoras`. No odometer, fuel or checklist.
+5. Overtime requests ("Solicitar tiempo extra") stay on `mensajero-home` → `tiempoExtra`.
 
 ### Firestore collections (source of truth is the app, not a schema file)
-- `solicitudes` — courier requests. Folio format `MSJ-DDMMYY-NNN`. Key fields: `areaId`, `solicitante`, `necesidad`, `destino`, `hora`, `fechaProgramada` (for future-dated requests), `prioridad` (alta/media/baja), `mensajeroId`/`mensajeroNombre`, `codigo` (52 enterado / 58 en ruta / 59 terminada), `status` (pendiente/en_proceso/completada), `resultado` (completada/sin_paquete/cerrado/reprogramada/otro) + `resultadoNota` when not completed.
-- `estatus/{mensajeroId}` — live courier status (disponible/ruta/alimentos/fuera_turno/libre), `turnoCheckinKey` (one shift check-in per day), meal/break timer end timestamps.
-- `agendas/{mensajeroId}` — array of future assigned runs.
-- `flotaMovimientos` — vehicle usage log. Folio format `VEH-YYMMDD-XXXX`. Tracks odometer (`kmSalida`/`kmRegreso`), fuel level at each end, `estado` (fuera/regresado/reservado/cancelada).
-- `flotaDocs/main` — expiry dates for `circulacion`, `poliza`, `verificacion` per vehicle.
-- `flotaConfig/main` — per-vehicle maintenance flags/counters (`mantenimiento`, `kmUltimoMant`, `mantenimientosCount`), persisted with `setDoc(..., {merge:true})`.
-- `config/pins`, `config/areaPins`, `config/whatsapp`, `config/empresa` — runtime-configurable settings (including the *actual* PINs currently in effect), read with plain `getDoc` calls and written from the Coordinación config screen.
+**Used by v2:**
+- `solicitudes` — courier requests. Folio `MSJ-DDMMYY-NNN`. Key fields: `areaId`, `solicitante`, `necesidad`, `destino`, `hora`, `fechaProgramada`, `prioridad` (alta/media/baja), `mensajeroId`/`mensajeroNombre`, `codigo` (52/58/59), `status` (pendiente/en_proceso/completada), `resultado` (completada/sin_paquete/cerrado/reprogramada/otro) + `resultadoNota`.
+- `solicitudes_archivo` — requests moved out by the 15-day auto-archive.
+- `estatus/{mensajeroId}` — live status (disponible/ruta/alimentos/fuera_turno/libre), `turnoCheckinKey`, timer end timestamps, `vehiculoHoy`.
+- `agendas/{mensajeroId}`, `timers/{mensajeroId}`, `eventos` (absences/events), `bloqueos_agenda` (messenger self-blocked time), `cronogramaVueltas`, `calificaciones` (rating per folio), `tiempoExtra`, `bitacoras`.
+- `config/pins`, `config/areaPins`, `config/whatsapp`, `config/empresa` — runtime settings (including the *actual* PINs), read with `getDoc` in `loadConfig()` and written in `saveCfg()`.
+
+**Historical only — disconnected from the v2 UI, never delete:** `flotaMovimientos`, `flotaDocs`, `flotaConfig`, `flotaSolicitudes`, `checklists_vehiculos`. Fleet management (odometer, fuel, 40-point checklist, reservations, maintenance, documents) moved to another platform; the data stays in Firestore for audit.
 
 ### The one non-negotiable Firestore query pattern
-**Never chain two `where()` clauses in the same Firestore query.** The codebase deliberately avoids composite indexes: fetch with at most one `where` (or none), and do the rest of the filtering in memory over the already-loaded array (`APP.solicitudes`, `vMovs`, `APP.mensajeroEstatus`, etc. act as the in-memory sources of truth). This is called out explicitly in-repo because violating it produces a Firestore "missing index" runtime error — it has bitten this codebase before, e.g. in the vehicle-return flow (`mRegistrarRegresoVehiculo()`): it does a direct `getDoc` when `APP.vehicle.movId` is known, and falls back to `getDocs` over the whole collection + in-memory filtering when it isn't — it must never be rewritten to use a compound `where`.
+**Never chain two `where()` clauses in the same Firestore query.** The codebase deliberately avoids composite indexes: fetch with at most one `where` (or none) and filter the rest in memory over already-loaded arrays (`APP.solicitudes`, `APP.mensajeroEstatus`, ...). Violating this produces a Firestore "missing index" runtime error in production.
 
-### Fleet and messenger reference data
-Hardcoded in the script (not in Firestore) as the base catalog, then overlaid with live Firestore state:
-- `FLOTA_BASE`: `urban` (Nissan Urban 2022), `figo` (Ford Figo 2019, habitual driver: moises), `np300` (Nissan NP300 2020, habitual: ivan), `aveo` (Aveo 2024, habitual: pedro), `yaris` (Toyota Yaris 2025, editable plates).
-- `MENSAJEROS_DATA`: `ivan`/`moises`/`pedro` (matutino), `hugo`/`victor` (nocturno 19:00–06:00).
+### Reference data (hardcoded in the script)
+- `MENSAJEROS_DATA`: `ivan` (9–19), `moises` and `pedro` (8–18) on the morning shift; `victor` and `ebert` on the night shift (19:00–06:00). `activo:false` hides a messenger from assignment.
+- `VEHICULOS_MENSAJERIA`: the vehicle-picker catalog (`urban`, `figo`, `np300`, `aveo`, `yaris`) plus the implicit "Sin vehículo" option.
+- `AREAS`: requesting areas (`icon` is a sprite icon markup string, `group` HES/MMS).
 
 ## Business rules that must not regress
 
 These behaviors are intentional product decisions, not bugs — do not "fix" or simplify them away without checking with the user first:
 
-- **Past date/time is blocked** when requesting a courier: if the chosen date is before today, or it's today but the chosen time has already passed, the request cannot proceed. The error message must say specifically whether it's the date or the time that's wrong.
-- **Required-field validation is specific**: the "Ver mensajeros" button must name exactly which field is missing (nombre, prioridad, necesidad, hora, destino), not a generic error.
-- **Priority semaphore has fixed criteria**: Red = patient at risk / area can't operate / VIP / direct instruction from management. Amber = needed today and time is closing in, can't wait until end of day. Green = flexible timing.
-- **Transporte de Personal is a distinct request type**: one request per day, with trip type, company, multi-point/multi-time itinerary, headcount, status, and a responsible contact. The itinerary is stored in Firestore and must render both on the courier's card and in the generated WhatsApp message.
-- **Future-scheduled requests** (`fechaProgramada` after today) show up on Coordinación's calendar and the courier's upcoming events, and auto-activate on the scheduled day.
-- **One active courier minimum**: the live-status screen must never let all on-shift couriers go non-disponible simultaneously.
-- **Meal timer (30/45/60/90 min)**: auto-reverts the courier to Disponible on expiry with vibration/sound; areas only ever see "🍽️ En alimentos" without a visible countdown.
+- **Past date/time is blocked** when requesting a courier; the error must say specifically whether the date or the time is wrong.
+- **Required-field validation is specific**: "Ver mensajeros" names exactly which field is missing (nombre, prioridad, necesidad, hora, destino).
+- **Priority semaphore has fixed criteria**: Red = patient at risk / area can't operate / VIP / direct instruction from management. Amber = needed today and time is closing in. Green = flexible timing.
+- **Transporte de Personal is a distinct request type**: one request per day, trip type, company, multi-point/multi-time itinerary, headcount, status, responsible contact. The itinerary is stored in Firestore and must render on the courier's card and in the WhatsApp message.
+- **Future-scheduled requests** (`fechaProgramada` after today) appear on Coordinación's calendar and the courier's upcoming events, and auto-activate on the scheduled day.
+- **One active courier minimum**: on-shift couriers can never all go non-disponible at once (`checkUltimoDisponible()`).
+- **Meal timer (30/45/60/90 min)** auto-reverts the courier to Disponible with vibration/sound; areas only see "En alimentos", never the countdown.
 - **Run progress codes are fixed**: 52 Enterado, 58 En ruta (paints the block proportionally to the estimated duration), 59 Terminada (forces the "resultado real" modal).
-- **Non-"completada" results require a note**: closing a run as sin_paquete/cerrado/reprogramada/otro requires a short mandatory note.
-- **Odometer/fuel are mandatory on both vehicle checkout and return**: km accepts "N/A" if unreadable; "cannot verify" fuel level requires a written reason. Return km must be ≥ checkout km; a jump >150 km triggers an amber warning and requires confirming the save twice.
-- **Only the person who checked a vehicle out can register its return** — enforced by comparing the `folioVeh` the user is asked to re-enter.
-- **Maintenance cycles are every 10,000 km**, tracked in `flotaConfig/main`; toggling it on increments `mantenimientosCount`, resets `kmUltimoMant` to the current reading, and resets `avisoSolicitanteVisto`.
-- **Requests older than 15 days are auto-archived** to keep the working set light (`checkAutoArchive()`).
+- **Non-"completada" results require a note** (sin_paquete/cerrado/reprogramada/otro).
+- **Requests older than 15 days are auto-archived** (`checkAutoArchive()` → `archivarVueltas()`, runs on Coordinación login).
+- **Vehicle of the day is visibility only** — it must stay a single tap, with no odometer/fuel/checklist capture (those rules belong to the external fleet platform now).
 
-## Security notes (see prior conversation for full findings)
+## Security notes
 
-This app currently has no Firebase Authentication, and the "real" PINs (`config/pins`, `config/areaPins`) are stored in plain text in Firestore documents readable via a plain `getDoc`. Because the repo is public and there is no `firestore.rules` file checked in, any change touching auth/PINs/Firestore access should be treated as security-sensitive: prefer moving PIN verification server-side (Cloud Functions) over adding new client-side PIN comparisons, and never add new plaintext secrets to this repo.
+- Firestore is effectively open: the app reads and writes with only an anonymous session (or none), and the real PINs (`config/pins`, `config/areaPins`) are plain-text documents readable with a `getDoc`.
+- `firestore.rules` is a draft and **must not be deployed as-is**: it omits collections the app still uses (`solicitudes_archivo`, and the historical fleet collections if anything still needs them), and it closes `config/pins`/`config/areaPins` while `loadConfig()`/`saveCfg()` still access them directly — deploying it would break PIN validation and the config screen until the Cloud Functions in `verify-pin-calls.js` exist.
+- Any change touching auth, PINs or Firestore access is security-sensitive: prefer moving PIN verification server-side (Cloud Functions with custom claims) over adding new client-side PIN comparisons, and never commit new plaintext secrets to this public repo.
