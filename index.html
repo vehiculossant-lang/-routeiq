@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.08-v2';
+window.APP_VERSION='2026.12.08-v2b';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -116,9 +116,12 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   --blue: #0284C7;
   --blue-pale: rgba(2,132,199,0.08);
   /* Acento por unidad de negocio */
-  --bu-hes: #7C1D36;
-  --bu-hlf: #0284C7; /* HLF / CYMA / UNIMED */
-  --bu-mss: #65A30D; /* MSS / Oncológicos */
+  --bu-hes: #7C1D36;     /* HES — guinda */
+  --bu-hlf: #0284C7;     /* HLF / CYMA / UNIMED — azul clínico */
+  --bu-hlf-alt: #E11D48; /*   + rojo urgencia */
+  --bu-mss: #65A30D;     /* MSS — verde olivo */
+  --bu-mss-alt: #0077B6; /*   + azul institucional */
+  --bu-otros: #475569;   /* Otros — gris pizarra */
   --font: 'Sora', sans-serif;
   --mono: 'DM Mono', monospace;
   --radius: 14px;
@@ -287,7 +290,7 @@ textarea.field-input{resize:vertical;min-height:72px;}
 .status-grid .status-btn:last-child:nth-child(odd){grid-column:1/-1;}
 
 /* ── MSG PREVIEW ── */
-.msg-preview{background:var(--iq-surface);border:1px solid var(--iq-border2);border-radius:var(--radius-sm);padding:13px;font-family:var(--mono);font-size:11px;line-height:1.7;color:var(--text-secondary);white-space:pre-wrap;margin-bottom:12px;}
+.msg-preview{background:var(--iq-surface);border:1px solid var(--iq-border2);border-radius:var(--radius-sm);padding:8px 13px;margin-bottom:12px;}
 
 /* ── BUTTONS ── */
 .btn{width:100%;padding:13px;border-radius:var(--radius);border:none;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:8px;letter-spacing:-0.2px;}
@@ -296,7 +299,6 @@ textarea.field-input{resize:vertical;min-height:72px;}
 .btn-primary:active{transform:scale(0.99);}
 .btn-primary:disabled{opacity:0.3;pointer-events:none;}
 .btn-secondary{background:var(--iq-surface2);color:var(--text-secondary);border:1px solid var(--iq-border2);}
-.btn-wa{background:linear-gradient(135deg,#25D366,#1DA851);color:white;}
 
 /* ── FOLIO ── */
 .folio-box{background:var(--iq-green-pale);border:1.5px dashed rgba(5,150,105,0.4);border-radius:var(--radius);padding:16px;margin-bottom:16px;text-align:center;}
@@ -414,7 +416,7 @@ textarea.field-input{resize:vertical;min-height:72px;}
 .sol-prio.baja{background:var(--iq-green-pale);color:var(--iq-green);}
 .sol-detail{font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:8px;}
 .sol-assign-row{display:flex;gap:6px;}
-.sol-select{flex:1;padding:7px 10px;border:1px solid var(--iq-border2);border-radius:var(--radius-xs);font-family:var(--font);font-size:12px;background:var(--iq-surface);outline:none;color:var(--text-primary);}
+.sol-select{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--iq-border2);border-radius:var(--radius-xs);font-family:var(--font);font-size:12px;background:var(--iq-surface);outline:none;color:var(--text-primary);}
 .sol-btn{padding:7px 12px;background:var(--iq-green);color:var(--on-primary);border:none;border-radius:var(--radius-xs);font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font);}
 .sol-status{font-size:11px;font-family:var(--mono);font-weight:700;}
 .sol-status.asignado{color:var(--blue);}
@@ -882,7 +884,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .status-display.pendiente .status-emoji{color:var(--amber);}
 .status-display.en_proceso .status-emoji{color:var(--blue);}
 .status-display.completada .status-emoji{color:var(--iq-green);}
-/* Indicadores de color (antes emojis 🟢🔴🟡🔵⚫) */
+/* Indicadores de color (antes emojis de círculo) */
 .dot-g,.dot-r,.dot-a,.dot-b,.dot-k,.dot-w,.dot-o{display:inline-block;width:0.62em;height:0.62em;border-radius:50%;vertical-align:0.04em;flex-shrink:0;}
 .dot-g{background:var(--iq-green);}.dot-r{background:var(--red);}.dot-a{background:#EAB308;}
 .dot-b{background:var(--blue);}.dot-k{background:#334155;}.dot-w{background:#E2E8F0;}.dot-o{background:#EA580C;}
@@ -895,9 +897,25 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .btn-primary{color:var(--on-primary);}
 .toast{display:flex;align-items:center;gap:8px;background:#0F172A;color:#FFFFFF;border-color:#0F172A;box-shadow:var(--shadow-lg);}
 .toast-ok .ic{color:#34D399;}.toast-warn .ic{color:#FBBF24;}.toast-info .ic{color:#7DD3FC;}
-/* Acento por unidad de negocio: aplicar con class="bu-hes|bu-hlf|bu-mss" */
-.bu-hes{--bu:var(--bu-hes);}.bu-hlf{--bu:var(--bu-hlf);}.bu-mss{--bu:var(--bu-mss);}
-.bu-hes,.bu-hlf,.bu-mss{border-left:3px solid var(--bu);}
+/* Acento por unidad de negocio (ver UNIDADES_NEGOCIO): class="bu-hes|bu-hlf|bu-mss|bu-otros" */
+.bu-hes{--bu:var(--bu-hes);--bu-alt:var(--bu-hes);}
+.bu-hlf{--bu:var(--bu-hlf);--bu-alt:var(--bu-hlf-alt);}
+.bu-mss{--bu:var(--bu-mss);--bu-alt:var(--bu-mss-alt);}
+.bu-otros{--bu:var(--bu-otros);--bu-alt:var(--bu-otros);}
+.bu-bar{border-left:3px solid var(--bu);}
+.bu-tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--bu);background:color-mix(in srgb,var(--bu) 8%,#FFFFFF);border:1px solid color-mix(in srgb,var(--bu) 30%,#FFFFFF);border-radius:999px;padding:2px 8px;white-space:nowrap;}
+.bu-tag::before{content:'';width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,var(--bu) 50%,var(--bu-alt) 50%);}
+.bu-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.bu-chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--iq-border);border-left:4px solid var(--bu);background:#FFFFFF;color:var(--text-primary);font-family:var(--font);cursor:pointer;text-align:left;min-height:44px;transition:border-color .15s,background .15s;}
+.bu-chip-name{font-size:12.5px;font-weight:800;color:var(--bu);}
+.bu-chip-desc{font-size:10.5px;color:var(--text-muted);line-height:1.3;}
+.bu-chip.sel{border-color:var(--bu);background:color-mix(in srgb,var(--bu) 7%,#FFFFFF);box-shadow:inset 0 -3px 0 var(--bu-alt);}
+/* Resumen de solicitud (antes vista previa de WhatsApp) */
+.res-row{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px solid var(--iq-border);font-size:12.5px;line-height:1.4;}
+.res-row:last-child{border-bottom:0;}
+.res-row .ic{color:var(--text-muted);flex-shrink:0;margin-top:2px;}
+.res-k{color:var(--text-muted);min-width:82px;flex-shrink:0;}
+.res-v{color:var(--text-primary);font-weight:600;word-break:break-word;}
 /* Vehículo del día */
 .veh-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;}
 .veh-chip{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--iq-border);background:#FFFFFF;color:var(--text-primary);font-family:var(--font);cursor:pointer;text-align:left;transition:border-color .15s,background .15s;min-height:44px;}
@@ -1169,6 +1187,11 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <input class="field-input" type="text" id="fNombre" placeholder="Tu nombre completo" oninput="checkAreaForm()">
           </div>
           <div class="field-group">
+            <div class="field-label">Unidad de negocio <span class="req">*</span></div>
+            <div class="bu-picker" id="buPicker"></div>
+            <input class="field-input" type="text" id="fUnidadOtro" placeholder="Nombre de la unidad de negocio o empresa aliada" oninput="checkAreaForm()" style="display:none;margin-top:8px;">
+          </div>
+          <div class="field-group">
             <div class="field-label">Prioridad <span class="req">*</span></div>
             <div class="prio-row">
               <button class="prio-btn alta" onclick="selPrio('alta',this)"><span><i class=dot-r></i></span>Alta</button>
@@ -1210,7 +1233,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
                   </div>
                 </div>
                 <div id="asigModoInfo" style="display:none;margin-top:8px;background:var(--iq-green-pale);border:1px solid rgba(5,150,105,0.25);border-radius:var(--radius-xs);padding:9px 10px;font-size:11.5px;color:var(--iq-green);line-height:1.4;">
-                  <svg class=ic><use href=#i-info></use></svg> Tu solicitud se registrará en plataforma y Coordinación asignará al mensajero. Se notificará en WhatsApp para seguimiento.
+                  <svg class=ic><use href=#i-info></use></svg> Tu solicitud se registrará en la plataforma y Coordinación asignará al mensajero. Sigue el estatus con tu folio.
                 </div>
               </div>
             </div>
@@ -1433,12 +1456,9 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <div class="section-label">Revisa tu solicitud</div>
         <div class="form-card">
           <div class="msg-preview" id="msgPreview"></div>
-          <p style="font-size:11px;color:var(--text-muted);">Revisa que todo esté correcto antes de enviar.</p>
+          <p style="font-size:11px;color:var(--text-muted);">Revisa que todo esté correcto. Al enviar, la solicitud queda registrada en la plataforma y su seguimiento se hace con el folio.</p>
         </div>
-        <button class="btn btn-wa" onclick="sendSolicitud()">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-          Enviar al grupo de mensajería
-        </button>
+        <button class="btn btn-primary" onclick="sendSolicitud()"><svg class=ic><use href=#i-send></use></svg> Enviar solicitud</button>
         <button class="btn btn-secondary" id="btnPreviewBack" onclick="volverDesdePreview()">← Cambiar mensajero</button>
       </div>
     </div>
@@ -1958,7 +1978,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
                 <option value="Laboratorio">Laboratorio</option>
                 <option value="Cuentas por Cobrar">Cuentas por Cobrar</option>
                 <option value="Exámenes Médicos">Exámenes Médicos</option>
-                <option value="MMS">MMS</option>
+                <option value="MSS">MSS</option>
                 <option value="RH">RH</option>
                 <option value="Consulta Externa">Consulta Externa</option>
                 <option value="Enfermería">Enfermería</option>
@@ -2027,11 +2047,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <div class="section-label" style="margin-top:8px;"><svg class=ic><use href=#i-moon></use></svg> Turno nocturno</div>
           <div class="field-group"><div class="field-label">PIN Víctor</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinVictor" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinVictor',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="field-group"><div class="field-label">PIN Ebert</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinEbert" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinEbert',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-        </div>
-        <div class="cfg-section">
-          <div class="section-label">Links de WhatsApp</div>
-          <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-phone></use></svg> Grupo HES / MSS</div><input class="field-input" type="url" id="cfgWaHES" placeholder="https://chat.whatsapp.com/..."></div>
-          <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-phone></use></svg> Grupo Tramitadores</div><input class="field-input" type="url" id="cfgWaTram" placeholder="https://chat.whatsapp.com/..."></div>
         </div>
         <div class="cfg-section">
           <div class="section-label">Empresa / Cliente</div>
@@ -2157,8 +2172,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <div style="font-size:11px;color:rgba(220,38,38,0.7);margin-top:2px;line-height:1.4;">Los solicitantes verán que este mensajero no está operando durante este evento. Úsalo solo para ausencias reales (vacaciones, incapacidad, etc.)</div>
       </div>
     </div>
-    <button class="btn btn-primary" onclick="saveEventoYWhatsApp()"><svg class=ic><use href=#i-check></use></svg> Agregar y notificar por WhatsApp</button>
-    <button class="btn btn-secondary" onclick="saveEvento()">Agregar sin WhatsApp</button>
+    <button class="btn btn-primary" onclick="saveEvento()"><svg class=ic><use href=#i-check></use></svg> Agregar evento</button>
     <button class="btn btn-secondary" onclick="closeModal('eventoModal')">Cancelar</button>
   </div>
 </div>
@@ -2223,21 +2237,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
   </div>
 </div>
 
-<!-- WHATSAPP PREVIEW MODAL -->
-<div class="modal-overlay" id="waPreviewModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div class="modal-title"><svg class=ic><use href=#i-phone></use></svg> Vista previa del mensaje</div>
-    <div class="modal-sub">Revisa el mensaje antes de enviarlo por WhatsApp</div>
-    <div style="background:var(--iq-surface);border:1px solid var(--iq-border2);border-radius:var(--radius-sm);padding:14px;font-family:var(--mono);font-size:12px;line-height:1.8;color:var(--text-secondary);white-space:pre-wrap;margin-bottom:16px;max-height:300px;overflow-y:auto;" id="waPreviewText"></div>
-    <input type="hidden" id="waPreviewUrl">
-    <button class="btn btn-wa" onclick="sendWaPreview()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-      Abrir WhatsApp y elegir destino
-    </button>
-    <button class="btn btn-secondary" onclick="closeModal('waPreviewModal')">← Regresar</button>
-  </div>
-</div>
 <!-- CANCEL VUELTA MODAL -->
 <div class="modal-overlay" id="cancelModal">
   <div class="modal-sheet">
@@ -2292,7 +2291,7 @@ const AREAS=[
   {id:'laboratorio',name:'Laboratorio',icon:'<svg class=ic><use href=#i-flask></use></svg>',group:'HES'},
   {id:'facturas',name:'Cuentas por Cobrar',icon:'<svg class=ic><use href=#i-receipt></use></svg>',group:'HES'},
   {id:'resultados',name:'Exámenes Médicos',icon:'<svg class=ic><use href=#i-clipboard></use></svg>',group:'HES'},
-  {id:'mms',name:'MMS',icon:'<svg class=ic><use href=#i-building></use></svg>',group:'MMS'},
+  {id:'mms',name:'MSS',icon:'<svg class=ic><use href=#i-building></use></svg>',group:'MSS'},
   {id:'rh',name:'RH',icon:'<svg class=ic><use href=#i-users></use></svg>',group:'HES'},
   {id:'consulta',name:'Consulta Externa',icon:'<svg class=ic><use href=#i-stethoscope></use></svg>',group:'HES'},
   {id:'enfermeria',name:'Enfermería',icon:'<svg class=ic><use href=#i-syringe></use></svg>',group:'HES'},
@@ -2301,12 +2300,21 @@ const AREAS=[
   {id:'transporte',name:'Transporte de Personal',icon:'<svg class=ic><use href=#i-bus></use></svg>',group:'HES'},
 ];
 
+// Unidades de negocio: exactamente estas 4. "Oncológicos" y cualquier aliado
+// no listado van en OTROS con nombre obligatorio (unidadNegocioOtro).
+const UNIDADES_NEGOCIO=[
+  {id:'HES',nombre:'HES',desc:'Hospital de Especialidades Santander',cls:'bu-hes'},
+  {id:'HLF',nombre:'HLF / CYMA / UNIMED',desc:'Hospital 24/7 Las Fuentes y aliados',cls:'bu-hlf'},
+  {id:'MSS',nombre:'MSS',desc:'Multiservicios Médicos Santander',cls:'bu-mss'},
+  {id:'OTROS',nombre:'Otros',desc:'Especifica la unidad o empresa aliada',cls:'bu-otros'},
+];
+
 const ADMINS_DATA={diana:{name:'Diana',pin:'9999'},ruben:{name:'Rubén',pin:'9999'}};
 
 const MENSAJEROS_DATA={
   ivan:  {name:'Iván',   initials:'IV', zone:'Todas las áreas',      pin:'1234', turno:'matutino', inicio:9,  fin:19},
   moises:{name:'Moisés', initials:'MO', zone:'Todas las áreas',      pin:'1234', turno:'matutino', inicio:8,  fin:18},
-  pedro: {name:'Pedro',  initials:'PE', zone:'MMS Multiservicios',   pin:'1234', turno:'matutino', inicio:8,  fin:18},
+  pedro: {name:'Pedro',  initials:'PE', zone:'MSS Multiservicios',   pin:'1234', turno:'matutino', inicio:8,  fin:18},
   victor:{name:'Víctor', initials:'VI', zone:'Turno nocturno',       pin:'1234', turno:'nocturno', inicio:19, fin:6},
   ebert: {name:'Ebert',  initials:'EB', zone:'Turno nocturno',       pin:'1005', turno:'nocturno', inicio:19, fin:6},
 };
@@ -2320,11 +2328,12 @@ let APP={
   asignarSolId:null,solicitudes:[],eventos:[],
   mensajeroEstatus:{},agendas:{},timers:{},
   cfgPins:{diana:'9999',ruben:'9999',ivan:'1234',moises:'1234',pedro:'1234',victor:'1234',ebert:'1005'},
-  cfgWa:{HES:'',MMS:'',Tram:''},cfgEmpresa:'',
+  cfgEmpresa:'',
   unsubSolicitudes:null,unsubEstatus:null,unsubAgendas:null,
   bloqueosAgenda:[],
   selectedRating:null,lastFolio:null,
   mensajeroVehiculo:{},
+  unidadNegocio:null,
 };
 
 // ── INIT ──
@@ -2475,8 +2484,42 @@ function selArea(id){
   document.getElementById('btnAreaNext').disabled=false;
 }
 
+// ── UNIDAD DE NEGOCIO ──
+function renderUnidadPicker(){
+  const sel=APP.unidadNegocio;
+  document.getElementById('buPicker').innerHTML=UNIDADES_NEGOCIO.map(u=>
+    '<button type="button" class="bu-chip '+u.cls+(sel===u.id?' sel':'')+'" onclick="selUnidadNegocio(\''+u.id+'\')">'
+    +'<span class="bu-chip-name">'+u.nombre+'</span><span class="bu-chip-desc">'+u.desc+'</span></button>').join('');
+  document.getElementById('fUnidadOtro').style.display=sel==='OTROS'?'block':'none';
+}
+function selUnidadNegocio(id){
+  APP.unidadNegocio=id;
+  renderUnidadPicker();
+  checkAreaForm();
+  if(id==='OTROS')document.getElementById('fUnidadOtro').focus();
+}
+// Mensaje específico si falta la unidad; '' si está completa
+function unidadFaltante(){
+  if(!APP.unidadNegocio)return 'Selecciona la unidad de negocio';
+  if(APP.unidadNegocio==='OTROS'&&!document.getElementById('fUnidadOtro').value.trim())return 'Escribe el nombre de la unidad de negocio o empresa aliada';
+  return '';
+}
+// Las solicitudes previas a v2 solo traen areaGroup ('HES' | 'MMS' -> MSS)
+function unidadDeSolicitud(s){
+  const id=s.unidadNegocio||(s.areaGroup==='MMS'?'MSS':s.areaGroup);
+  return UNIDADES_NEGOCIO.find(u=>u.id===id)||null;
+}
+function unidadTagHTML(s){
+  const u=unidadDeSolicitud(s);
+  if(!u)return '';
+  return '<span class="bu-tag '+u.cls+'">'+escAttr(u.id==='OTROS'&&s.unidadNegocioOtro?s.unidadNegocioOtro:u.nombre)+'</span>';
+}
+
 function goToAreaForm(){
   document.getElementById('formAreaChip').innerHTML=APP.area.icon+' '+APP.area.name;
+  // Solo MSS se deduce del área; el resto (p. ej. Laboratorio HES vs HLF) lo elige el solicitante
+  if(!APP.unidadNegocio&&APP.area.group==='MSS')APP.unidadNegocio='MSS';
+  renderUnidadPicker();
   checkTransporteFields();
   goScreen('screen-area-form');
 }
@@ -2509,7 +2552,7 @@ function checkAreaForm(){
   const nombre=document.getElementById('fNombre').value.trim();
   if(APP.area?.id==='transporte'){
     const t=transporteValida();
-    const ok=nombre&&APP.prioridad&&t.ok;
+    const ok=nombre&&APP.prioridad&&!unidadFaltante()&&t.ok;
     const btn=document.getElementById('btnFormNext');
     if(btn){
       btn.style.opacity=ok?'1':'0.5';
@@ -2520,7 +2563,7 @@ function checkAreaForm(){
   }
   const necesidad=document.getElementById('fNecesidad').value.trim();
   const hora=document.getElementById('fHora').value;
-  const ok=nombre&&necesidad&&hora&&APP.prioridad;
+  const ok=nombre&&necesidad&&hora&&APP.prioridad&&!unidadFaltante();
   const btn=document.getElementById('btnFormNext');
   if(btn){
     btn.style.opacity=ok?'1':'0.5';
@@ -2562,6 +2605,7 @@ function navegarAMensajeros(){
     const t=transporteValida();
     if(!nombre.trim()){showToast('Ingresa tu nombre','warn');return;}
     if(!APP.prioridad){showToast('Selecciona prioridad ','warn');return;}
+    if(unidadFaltante()){showToast(unidadFaltante(),'warn');return;}
     if(!t.empresa){showToast('Ingresa la empresa','warn');return;}
     if(!t.direccion){showToast('Ingresa la dirección','warn');return;}
     if(!t.lugarOk||!t.horaPrimera){showToast('Completa el origen y hora del Traslado 1','warn');return;}
@@ -2569,6 +2613,7 @@ function navegarAMensajeros(){
   } else {
     if(!nombre.trim()){showToast('Ingresa tu nombre','warn');return;}
     if(!APP.prioridad){showToast('Selecciona prioridad ','warn');return;}
+    if(unidadFaltante()){showToast(unidadFaltante(),'warn');return;}
     if(!necesidad.trim()){showToast('Describe lo que necesitas','warn');return;}
     if(!hora){showToast('Selecciona hora requerida','warn');return;}
   }
@@ -2699,8 +2744,8 @@ async function consultarEstatus(){
 }
 
 function resetArea(){
-  APP.area=null;APP.prioridad=null;APP.mensajero=null;
-  ['fNombre','fNecesidad','fHora','fDestino','fObs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  APP.area=null;APP.prioridad=null;APP.mensajero=null;APP.unidadNegocio=null;
+  ['fNombre','fUnidadOtro','fNecesidad','fHora','fDestino','fObs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('sel'));
   document.getElementById('btnAreaNext').disabled=true;
   document.getElementById('btnFormNext').disabled=true;
@@ -3101,29 +3146,12 @@ function toggleBolsaCard(id){
   if(el) el.style.display = el.style.display==='none' ? 'block' : 'none';
 }
 
-// Mensajero toma una solicitud de la bolsa — PASO 2 de la notificación de WhatsApp
+// Mensajero toma una solicitud de la bolsa; el área lo ve en su consulta de folio
 function tomarSolicitud(solId){
   if(!APP.user){showToast('Sesión no válida','warn');return;}
   const sol = (APP.solicitudes||[]).find(s=>s.id===solId||s.folio===solId);
   if(!sol){showToast('Solicitud no encontrada','warn');return;}
   if(!sol.pendienteAsignar){showToast('Esta solicitud ya fue tomada','warn');return;}
-
-  const waMsg = '✅ ROUTEIQ - SOLICITUD CONFIRMADA'
-    +'\nFolio: '+(sol.folio||sol.id)
-    +'\nArea: '+(sol.area||'—')
-    +'\nSolicita: '+(sol.solicitante||'—')
-    +'\nFecha programada: '+(sol.fechaProgramada||'—')
-    +'\nHora: '+(sol.hora||'—')+' hrs'
-    +'\nDestino: '+(sol.destino||'—')
-    +'\nMensajero: '+APP.user.name+' (ASIGNADO) ✅'
-    +'\n\n🎯 El mensajero '+APP.user.name+' ha tomado la solicitud. Sus bloques de tiempo han quedado reservados en el Cronograma General.'
-    +'\n52-Enterado | 58-En ruta | 59-Terminada';
-  const waBase = (sol.areaGroup==='MMS'&&APP.cfgWa?.MMS) ? APP.cfgWa.MMS
-    : (APP.cfgWa?.HES) ? APP.cfgWa.HES : 'https://wa.me/';
-  const waUrl = waBase.includes('chat.whatsapp.com')
-    ? waBase : waBase+'?text='+encodeURIComponent(waMsg);
-  // iOS FIX: abrir WhatsApp primero, como acción directa del usuario
-  window.open(waUrl, '_blank');
 
   showToast('Solicitud tomada — ahora es tuya','info');
 
@@ -3170,7 +3198,7 @@ function renderMVueltas(){
           ${!s.necesitaApoyo?`<button class="btn-apoyo" onclick="pedirApoyo('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-lifebuoy></use></svg> Pedir apoyo</button>`:'<div style="font-size:10px;color:var(--red);font-family:var(--mono);padding:4px 0;"><svg class=ic><use href=#i-lifebuoy></use></svg> Apoyo solicitado...</div>'}
         </div>`;
     return`<div class="vuelta-card ${s.prioridad||'baja'} ${isComp?'completada':''}">
-      <div class="vuelta-header"><span>${getAreaIcon(s.areaId)}</span><span class="vuelta-area">${s.area}</span><span class="vuelta-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
+      <div class="vuelta-header"><span>${getAreaIcon(s.areaId)}</span><span class="vuelta-area">${s.area}</span>${unidadTagHTML(s)}<span class="vuelta-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
       <div class="vuelta-detail">${s.transporte
         ?`<strong><svg class=ic><use href=#i-clipboard></use></svg></strong> ${s.necesidad}${transporteDetalleHTML(s.transporte)}`
         :`<strong><svg class=ic><use href=#i-clipboard></use></svg></strong> ${s.necesidad}<br><strong><svg class=ic><use href=#i-pin></use></svg></strong> ${s.destino||'—'}<br><strong><svg class=ic><use href=#i-clock></use></svg></strong> Para las ${s.hora} hrs`}</div>
@@ -3305,7 +3333,7 @@ const VEHICULOS_MENSAJERIA=[
   {id:'figo', nombre:'Ford Figo',   placas:'XPJ689C'},
   {id:'np300',nombre:'Nissan NP300',placas:'WW9605B'},
   {id:'aveo', nombre:'Aveo',        placas:'XPJ687C'},
-  {id:'yaris',nombre:'Toyota Yaris',placas:''},
+  {id:'yaris',nombre:'Toyota Yaris',placas:'XBE-856-C'},
 ];
 function getVehiculoHoy(mensajeroId){
   const v=APP.mensajeroVehiculo[mensajeroId];
@@ -3503,7 +3531,7 @@ function renderAdminSols(){
           <button class="btn-cancel" onclick="openCancel('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-ban></use></svg></button>
         </div>`;
     return`<div class="sol-card ${s.prioridad||'baja'} ${s.status==='completada'?'completada':''}">
-      <div class="sol-header"><span>${getAreaIcon(s.areaId)}</span><span class="sol-area">${s.area}</span><span class="sol-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
+      <div class="sol-header"><span>${getAreaIcon(s.areaId)}</span><span class="sol-area">${s.area}</span>${unidadTagHTML(s)}<span class="sol-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
       <div class="sol-detail"><svg class=ic><use href=#i-clipboard></use></svg> ${s.necesidad}<br><svg class=ic><use href=#i-user></use></svg> ${s.solicitante} · <svg class=ic><use href=#i-clock></use></svg> ${s.hora} hrs · Folio: <span style="font-family:var(--mono);color:var(--iq-green);">${s.folio||s.id}</span>
         ${s.cancelada?'<br><span style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> CANCELADA — '+s.motivoCancelacion+'</span>':''}
       </div>
@@ -3680,8 +3708,6 @@ async function loadConfig(){
     const areaSnap = await getDoc(doc(window.db,'config','areaPins'));
     if(areaSnap.exists()) APP.cfgAreaPins = areaSnap.data();
   }catch(e){}
-    const snapW=await getDoc(doc(window.db,'config','whatsapp'));
-    if(snapW.exists())Object.assign(APP.cfgWa,snapW.data());
     const snapE=await getDoc(doc(window.db,'config','empresa'));
     if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';}
   }catch(e){console.log('Config not set');}
@@ -3714,7 +3740,7 @@ function escAttr(v){
 }
 
 // Puebla los campos de Configuración con lo que ya está persistido en
-// APP.cfgPins/cfgAreaPins/cfgWa/cfgEmpresa — se llama al cargar config y cada
+// APP.cfgPins/cfgAreaPins/cfgEmpresa — se llama al cargar config y cada
 // vez que se entra a la pantalla, para que nunca se vea "vacía" habiendo datos guardados.
 function renderCfgFields(){
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
@@ -3725,8 +3751,6 @@ function renderCfgFields(){
   set('cfgPinPedro',APP.cfgPins.pedro);
   set('cfgPinVictor',APP.cfgPins.victor);
   set('cfgPinEbert',APP.cfgPins.ebert);
-  set('cfgWaHES',APP.cfgWa?.HES);
-  set('cfgWaTram',APP.cfgWa?.Tram);
   set('cfgEmpresa',APP.cfgEmpresa);
   renderCfgAreaPins();
 }
@@ -3769,9 +3793,8 @@ async function saveCfg(){
     victor:normalizePin(document.getElementById('cfgPinVictor').value)||APP.cfgPins.victor,
     ebert:normalizePin(document.getElementById('cfgPinEbert').value)||APP.cfgPins.ebert,
   };
-  const wa={HES:document.getElementById('cfgWaHES').value,Tram:document.getElementById('cfgWaTram').value};
   const empresa={nombre:document.getElementById('cfgEmpresa').value};
-  Object.assign(APP.cfgPins,pins);Object.assign(APP.cfgWa,wa);APP.cfgEmpresa=empresa.nombre;
+  Object.assign(APP.cfgPins,pins);APP.cfgEmpresa=empresa.nombre;
   // Save area PINs — 1 solo usuario/PIN por área. lastPinUpdate solo se
   // actualiza si el PIN realmente cambió, para poder rastrear su rotación.
   APP.cfgDescansoMins = parseInt(document.getElementById('cfgDescansoMins')?.value)||60;
@@ -3799,7 +3822,6 @@ async function saveCfg(){
     // causaba que la configuración "se borrara" al guardar.
     setDoc(doc(window.db,'config','areaPins'),areaPins,{merge:true}).catch(e=>console.error(e));
     await setDoc(doc(window.db,'config','pins'),pins,{merge:true});
-    await setDoc(doc(window.db,'config','whatsapp'),wa,{merge:true});
     await setDoc(doc(window.db,'config','empresa'),empresa,{merge:true});
   }
   showToast('Configuración guardada','ok');
@@ -3869,12 +3891,6 @@ async function pedirApoyo(solId, area, hora){
     apoyoSolicitadoId:APP.user.id,
   });
   showToast('Solicitud de apoyo enviada a tus compañeros','warn');
-  // Notify via WhatsApp if configured
-  const waBase=APP.cfgWa?.HES||'';
-  if(waBase){
-    const msg='🆘 APOYO SOLICITADO - RouteIQ\n'+APP.user.name+' necesita apoyo\nVuelta: '+area+' · '+hora+' hrs\nFolio: '+solId+'\n¿Quién puede tomar esta vuelta?';
-    window.open(waBase+(waBase.includes('chat.whatsapp.com')?'':'?text=')+encodeURIComponent(msg),'_blank');
-  }
 }
 
 async function tomarVueltaApoyo(solId, area, hora, mensajeroOriginal){
@@ -4280,7 +4296,8 @@ async function buscarHistorial(){
     // Apply filters
     if(desde) all = all.filter(s => s.tiempoCreado >= desde);
     if(hasta) all = all.filter(s => s.tiempoCreado <= hasta+'T23:59:59');
-    if(area) all = all.filter(s => s.area === area);
+    // Las solicitudes previas a v2 guardaron el área como "MMS"
+    if(area) all = all.filter(s => s.area === area || (area === 'MSS' && s.area === 'MMS'));
     if(mens) all = all.filter(s => s.mensajeroId === mens);
     if(status === 'cancelada') all = all.filter(s => s.cancelada||s.status==='cancelada');
     else if(status) all = all.filter(s => s.status === status);
@@ -4576,7 +4593,7 @@ setInterval(() => {
 }, 60000);
 
 // ════════════════════════════════════════════════════
-// BLOQUE 3 — EVENTO CON WHATSAPP
+// BLOQUE 3 — (retirado en v2: notificación de eventos por WhatsApp)
 // ════════════════════════════════════════════════════
 
 
@@ -4649,55 +4666,35 @@ function goToPreview(){
   const destino = document.getElementById('fDestino')?.value.trim()||'';
   const obs = document.getElementById('fObs')?.value.trim()||'';
   const mName = APP.mensajero ? APP.mensajero.name : 'Por asignar';
-  const now = new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
   const fecha = getFechaSeleccionada ? getFechaSeleccionada() : cronFechaStr(new Date());
   const hoy = cronFechaStr(new Date());
   APP._esFutura = fecha !== hoy;
-  const pLabel = APP.prioridad==='alta'?'ALTA':APP.prioridad==='media'?'MEDIA':'BAJA';
   const pendienteAsignar = APP._esFutura && !APP.mensajero;
-  let msg;
-  if(pendienteAsignar){
-    if(APP.area?.id === 'transporte'){
-      msg = buildTransporteMsg(nombre, fecha, obs)
-        +'\nMensajero: PENDIENTE DE ASIGNAR ⏳'
-        +'\nEnviado: '+now+' hrs'
-        +'\n\n💬 Solicitud registrada en plataforma. El mensajero será designado por Coordinación.';
-    } else {
-      msg = 'ROUTEIQ - SOLICITUD PROGRAMADA'
-        +'\nArea: '+(APP.area?.name||'')
-        +'\nSolicita: '+nombre
-        +'\nPrioridad: '+pLabel
-        +'\nFecha programada: '+fecha
-        +'\nHora: '+hora+' hrs'
-        +'\nNecesidad: '+necesidad
-        +'\nDestino: '+(destino||'—')
-        +'\nMensajero: PENDIENTE DE ASIGNAR ⏳'
-        +'\nEnviado: '+now+' hrs'
-        +'\n\n💬 Solicitud registrada en plataforma. El mensajero será designado por Coordinación.';
-    }
-  } else if(APP.area?.id === 'transporte'){
-    msg = buildTransporteMsg(nombre, fecha, obs) + '\nMensajero: '+mName+'\nEnviado: '+now+' hrs';
-  } else {
-    msg = 'ROUTEIQ - SOLICITUD'+(APP._esFutura?' PROGRAMADA':'')
-      +'\nArea: '+(APP.area?.name||'')
-      +'\nSolicita: '+nombre
-      +'\nPrioridad: '+pLabel
-      +(APP._esFutura?'\nFecha: '+fecha:'')
-      +'\nHora: '+hora+' hrs'
-      +'\nNecesidad: '+necesidad
-      +(destino?'\nDestino: '+destino:'')
-      +(obs?'\nObs: '+obs:'')
-      +'\nMensajero: '+mName
-      +'\nEnviado: '+now+' hrs'
-      +'\n52-Enterado | 58-En ruta | 59-Terminada';
-  }
   const prevEl = document.getElementById('msgPreview');
-  if(prevEl) prevEl.textContent = msg;
-  APP._msgPreview = msg;
+  if(prevEl) prevEl.innerHTML = resumenSolicitudHTML({nombre,necesidad,hora,destino,obs,fecha,
+    esFutura:APP._esFutura, mName:pendienteAsignar?'Pendiente de asignar (Coordinación)':mName});
   APP._pendienteAsignar = pendienteAsignar;
   goScreen('screen-preview');
   const backBtn = document.getElementById('btnPreviewBack');
   if(backBtn) backBtn.textContent = pendienteAsignar ? '← Volver a modificar' : '← Cambiar mensajero';
+}
+
+// Resumen en pantalla de lo que se va a registrar (sustituye la vista previa de WhatsApp)
+function resumenSolicitudHTML(d){
+  const fila=(icono,k,v)=>v?'<div class="res-row">'+ic(icono)+'<span class="res-k">'+k+'</span><span class="res-v">'+escAttr(v)+'</span></div>':'';
+  const u=UNIDADES_NEGOCIO.find(x=>x.id===APP.unidadNegocio);
+  const unidad=u?(u.id==='OTROS'?document.getElementById('fUnidadOtro').value.trim():u.nombre):'';
+  const prio={alta:'Alta',media:'Media',baja:'Baja'}[APP.prioridad]||'';
+  let h=fila('building','Área',APP.area?.name)+fila('hospital','Unidad',unidad)
+    +fila('user','Solicita',d.nombre)+fila('alert','Prioridad',prio);
+  if(APP.area?.id==='transporte'){
+    h+=fila('calendar','Fecha',d.fecha)+'<div class="res-row">'+ic('bus')+'<span class="res-k">Traslado</span><span class="res-v">'
+      +escAttr(collectTransporte().empresa)+transporteDetalleHTML(collectTransporte())+'</span></div>';
+  } else {
+    h+=fila('calendar','Fecha',d.esFutura?d.fecha:'Hoy')+fila('clock','Hora',d.hora?d.hora+' hrs':'')
+      +fila('clipboard','Necesidad',d.necesidad)+fila('map-pin','Destino',d.destino);
+  }
+  return h+fila('pencil','Observaciones',d.obs)+fila('bike','Mensajero',d.mName);
 }
 
 function volverDesdePreview(){
@@ -4724,57 +4721,11 @@ async function sendSolicitud(){
   const destino = document.getElementById('fDestino')?.value.trim()||'';
   const obs = document.getElementById('fObs')?.value.trim()||'';
   const mName = APP.mensajero ? APP.mensajero.name : 'Por asignar';
-  const pLabel = APP.prioridad==='alta'?'ALTA':APP.prioridad==='media'?'MEDIA':'BAJA';
-  const now = new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
   const fecha = getFechaSeleccionada ? getFechaSeleccionada() : cronFechaStr(new Date());
   const hoy = cronFechaStr(new Date());
   const esFutura = fecha !== hoy;
   const pendienteAsignar = esFutura && !APP.mensajero;
-
-  // Build message — Transporte de Personal gets special format
-  let waMsg;
-  if(pendienteAsignar){
-    if(APP.area?.id === 'transporte'){
-      waMsg = buildTransporteMsg(nombre, fecha, obs)
-        +'\nFolio: '+folio
-        +'\nMensajero: PENDIENTE DE ASIGNAR ⏳'
-        +'\nEnviado: '+now+' hrs'
-        +'\n\n💬 Solicitud registrada en plataforma. El mensajero será designado por Coordinación.';
-    } else {
-      waMsg = 'ROUTEIQ - SOLICITUD PROGRAMADA'
-        +'\nFolio: '+folio
-        +'\nArea: '+(APP.area?.name||'—')
-        +'\nSolicita: '+nombre
-        +'\nPrioridad: '+pLabel
-        +'\nFecha programada: '+fecha
-        +'\nHora: '+hora+' hrs'
-        +'\nNecesidad: '+necesidad
-        +'\nDestino: '+(destino||'—')
-        +'\nMensajero: PENDIENTE DE ASIGNAR ⏳'
-        +'\nEnviado: '+now+' hrs'
-        +'\n\n💬 Solicitud registrada en plataforma. El mensajero será designado por Coordinación.';
-    }
-  } else if(APP.area?.id === 'transporte'){
-    waMsg = buildTransporteMsg(nombre, esFutura?fecha:new Date().toLocaleDateString('es-MX'), obs)
-      +'\nFolio: '+folio
-      +'\nMensajero: '+mName
-      +'\nEnviado: '+now+' hrs'
-      +'\n52-Enterado | 58-En ruta | 59-Terminada';
-  } else {
-    waMsg = 'ROUTEIQ - SOLICITUD'+(esFutura?' PROGRAMADA':'')
-      +'\nFolio: '+folio
-      +'\nArea: '+(APP.area?.name||'—')
-      +'\nSolicita: '+nombre
-      +'\nPrioridad: '+pLabel
-      +(esFutura?'\nFecha programada: '+fecha:'')
-      +'\nHora: '+hora+' hrs'
-      +'\nNecesidad: '+necesidad
-      +(destino?'\nDestino: '+destino:'')
-      +(obs?'\nObs: '+obs:'')
-      +'\nMensajero: '+mName
-      +'\nEnviado: '+now+' hrs'
-      +'\n52-Enterado | 58-En ruta | 59-Terminada';
-  }
+  const unidadOtro = APP.unidadNegocio==='OTROS' ? (document.getElementById('fUnidadOtro')?.value.trim()||'') : null;
 
   // Save folio references
   const folioEl = document.getElementById('folioNum');
@@ -4784,21 +4735,15 @@ async function sendSolicitud(){
   const rfEl = document.getElementById('ratingFolio');
   if(rfEl) rfEl.textContent = folio;
 
-  // iOS FIX: Open WhatsApp FIRST as direct user action (no async before this)
-  const waBase = (APP.area?.group==='MMS'&&APP.cfgWa?.MMS) ? APP.cfgWa.MMS
-    : (APP.cfgWa?.HES) ? APP.cfgWa.HES : 'https://wa.me/';
-  const waUrl = waBase.includes('chat.whatsapp.com')
-    ? waBase : waBase+'?text='+encodeURIComponent(waMsg);
-  window.open(waUrl, '_blank');
-
   // Show success screen
   goScreen('screen-success');
 
-  // Save to Firebase in background (after WA opens)
+  // Save to Firebase in background
   if(window.db && window.fbFns){
     const{doc,setDoc,collection,addDoc,serverTimestamp} = window.fbFns;
     setDoc(doc(window.db,'solicitudes',folio),{
       folio, area:APP.area?.name, areaId:APP.area?.id, areaGroup:APP.area?.group,
+      unidadNegocio:APP.unidadNegocio, unidadNegocioOtro:unidadOtro,
       solicitante:nombre, prioridad:APP.prioridad, necesidad, hora, destino,
       observaciones:obs,
       mensajeroId:pendienteAsignar?null:(APP.mensajero?.id||null),
@@ -5368,65 +5313,12 @@ async function saveEvento(){
   });
   const otrosF=document.getElementById('evTipoOtrosField');
   if(otrosF)otrosF.style.display='none';
-  closeModal('eventoModal');
-  renderCal();
-  showToast('Evento guardado','ok');
-  return ev;
-}
-
-
-async function saveEventoYWhatsApp(){
-  const t=document.getElementById('evTitulo')?.value.trim()||'';
-  const f=document.getElementById('evFecha')?.value||'';
-  const m=document.getElementById('evMensajero')?.value||'';
-  if(!t){showToast('Escribe el título del evento','warn');return;}
-  if(!f){showToast('Selecciona la fecha','warn');return;}
-  if(!m){showToast('Selecciona el mensajero','warn');return;}
-  const mName=MENSAJEROS_DATA[m]?.name||m;
-  const tipo=document.getElementById('evTipo')?.value||'evento';
-  const tipoOtros=document.getElementById('evTipoOtros')?.value.trim()||'';
-  const hrIn=document.getElementById('evHrIn')?.value||'';
-  const hrOut=document.getElementById('evHrOut')?.value||'';
-  const obs=document.getElementById('evObs')?.value||'';
-  const fechaFin=document.getElementById('evFechaFin')?.value||'';
-  const marcado=document.getElementById('evMarcarNoOp')?.checked||false;
-  const tipoLabel={evento:'Evento',traslado:'Traslado VIP',descanso:'Descanso',
-    vacaciones:'Vacaciones',comision:'Comision',guardia:'Guardia especial',otros:tipoOtros||'Otros'};
-  const msg='ROUTEIQ - EVENTO PROGRAMADO'
-    +'\nMensajero: '+mName
-    +'\nTitulo: '+t
-    +'\nTipo: '+(tipoLabel[tipo]||tipo)
-    +'\nFecha: '+f+(fechaFin?' al '+fechaFin:'')
-    +(hrIn?'\nHorario: '+hrIn+(hrOut?' - '+hrOut:''):'')
-    +(obs?'\nInstrucciones: '+obs:'')
-    +'\n---'
-    +'\nEste evento ya aparece en el panel RouteIQ';
-  // Save ONCE to Firebase
-  const ev={titulo:t,fecha:f,fechaFin:fechaFin||null,hrIn,hrOut,mensajero:m,tipo,
-    tipoOtros:tipo==='otros'?tipoOtros:null,obs,marcadoNoOp:marcado,
-    creadoEn:new Date().toISOString()};
-  if(window.db&&window.fbFns){
-    const{collection,addDoc}=window.fbFns;
-    try{
-      const ref=await addDoc(collection(window.db,'eventos'),ev);
-      ev.id=ref.id;
-    }catch(e){console.error('saveEventoYWhatsApp:',e);}
-  } else {
-    ev.id=Date.now().toString();
-  }
-  APP.eventos.push(ev);
-  // Clear form
-  ['evTitulo','evFecha','evFechaFin','evHrIn','evHrOut','evObs','evTipoOtros'].forEach(id=>{
-    const el=document.getElementById(id);if(el)el.value='';
-  });
-  const otrosF=document.getElementById('evTipoOtrosField');
-  if(otrosF)otrosF.style.display='none';
   const marcarEl=document.getElementById('evMarcarNoOp');
   if(marcarEl)marcarEl.checked=false;
   closeModal('eventoModal');
   renderCal();
   showToast('Evento guardado','ok');
-  showWaPreview(msg);
+  return ev;
 }
 
 
@@ -5928,7 +5820,6 @@ function selStatusTraslado(btn){
   btn.className = 'status-pill sel-'+status;
 }
 
-// Lee TODO el formulario de Transporte de Personal (para guardar, WhatsApp y tarjetas)
 // Pinta el itinerario de transporte de forma legible (tarjeta mensajero y detalle)
 function transporteDetalleHTML(t){
   if(!t)return'';
@@ -5970,31 +5861,6 @@ function collectTransporte(){
     empresa:g('fEmpresa'),direccion:g('fDireccion'),areaDestino:g('fAreaDestino'),
     notasOp:g('fNotasOp'),contacto:g('fContacto'),traslados
   };
-}
-
-function buildTransporteMsg(nombre, fecha, obs){
-  const t = collectTransporte();
-  let msg = 'ROUTEIQ - TRANSPORTE DE PERSONAL';
-  msg += '\nSolicita: '+nombre;
-  if(t.empresa) msg += '\nEmpresa: '+t.empresa;
-  if(t.direccion) msg += '\nUbicación: '+t.direccion;
-  if(t.areaDestino) msg += '\nÁrea de atención: '+t.areaDestino;
-  if(fecha) msg += '\nFecha: '+fecha;
-  if(t.tipo) msg += '\nTipo: '+(t.tipo==='idavuelta'?'Ida y vuelta':'Solo ida');
-
-  (t.traslados||[]).forEach((tr,i)=>{
-    msg += '\n\n'+(tr.status==='tentativo'?'⚠️':'✅')+' TRASLADO '+(i+1)
-      +(tr.personas?' · '+tr.personas+' personas':'')
-      +' · '+(tr.status==='tentativo'?'Tentativo':'Confirmado');
-    msg += '\nITINERARIO:';
-    (tr.puntos||[]).forEach(p=>{
-      msg += '\n'+(p.hora||'--:--')+' hrs — '+(p.lugar||'—');
-    });
-  });
-
-  if(t.notasOp) msg += '\n\nNotas: '+t.notasOp;
-  if(t.contacto) msg += '\nContacto: '+t.contacto;
-  return msg;
 }
 
 // Initialize with 1 traslado when transporte is selected

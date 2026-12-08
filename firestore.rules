@@ -1,40 +1,25 @@
 rules_version = '2';
 
 // ════════════════════════════════════════════════════════════════
-// RouteIQ — Firestore Security Rules (borrador "deny-by-default")
+// RouteIQ's Mensajería — Firestore Security Rules (borrador "deny-by-default")
 //
-// LÉEME ANTES DE DESPLEGAR:
-// Esta app hoy NO usa Firebase Authentication (ver CLAUDE.md). Si estas
-// reglas se despliegan tal cual, TODO deja de funcionar, porque
-// `request.auth` siempre será null y casi todas las reglas de abajo
-// exigen isSignedIn().
+// NO DESPLEGAR TODAVÍA. Estas reglas se publican hasta la Fase 2, cuando
+// los PINs se migren a Firebase Auth (Cloud Function + custom claims).
+// Hoy la app sigue leyendo config/pins y config/areaPins con getDoc
+// directo desde el cliente; estas reglas los cierran, así que desplegarlas
+// antes de la Fase 2 deja sin acceso a Coordinación, mensajeros y áreas.
 //
-// Requisito previo obligatorio (una sola vez, no rompe la UI actual):
-//   1) En Firebase Console → Authentication → Sign-in method → activar
-//      "Anonymous".
-//   2) En index.html, en el <script type="module"> inicial, importar
-//      getAuth + signInAnonymously de firebase-auth y llamarlo antes de
-//      disparar 'firebaseReady' (código exacto ya preparado, ver el
-//      mensaje de esta conversación — no se aplicó automáticamente a
-//      index.html para no tocar producción sin tu confirmación).
-//   3) Desplegar primero el cambio de index.html, confirmar que la app
-//      sigue funcionando (ya con sesión anónima), y SOLO ENTONCES
-//      desplegar este archivo con:
-//        firebase deploy --only firestore:rules
+// Cuando llegue el momento:
+//   1) Confirmar que la sesión anónima de Firebase Auth funciona en el
+//      dominio de producción (Authentication → Settings → Authorized
+//      domains, y restricciones de referrer de la API key).
+//   2) Publicar la Cloud Function de verificación de PIN y cambiar
+//      loadConfig()/saveCfg() para que no lean/escriban config/pins ni
+//      config/areaPins directamente.
+//   3) Solo entonces: firebase deploy --only firestore:rules
 //
-// Estado actual de estas reglas (Etapa 1): exigen "estar autenticado"
-// (aunque sea de forma anónima) para leer/escribir casi todo, y cierran
-// por completo el acceso de cliente a los documentos de config que
-// contienen PINs reales (config/pins, config/areaPins) — esos deben
-// pasar a leerse/escribirse SOLO desde una Cloud Function con el Admin
-// SDK (que ignora estas reglas), como se explica en la Etapa 2 del
-// plan de Cloud Function.
-//
-// Etapa 2 (cuando exista la Cloud Function de verificación de PIN con
-// Custom Claims — ver guía paso a paso): reemplazar isSignedIn() por
-// hasRole('coordinacion') / hasRole('mensajero') / hasRole('vehiculos')
-// en los bloques marcados con "// TODO ETAPA 2". Los helpers ya están
-// listos abajo, comentados, para activarlos sin reescribir todo.
+// Etapa 2 (custom claims): reemplazar isSignedIn() por hasRole(...) en los
+// bloques marcados con "// TODO ETAPA 2".
 // ════════════════════════════════════════════════════════════════
 
 service cloud.firestore {
@@ -53,28 +38,90 @@ service cloud.firestore {
     // function isCoordinacion() { return hasRole('coordinacion'); }
 
     // Bloqueo global por defecto: cualquier colección no listada abajo
-    // queda completamente cerrada a lectura y escritura desde cliente.
+    // (incluida checklists_vehiculos, histórica) queda cerrada al cliente.
     match /{document=**} {
       allow read, write: if false;
     }
 
     // ---------- solicitudes ----------
-    // Folio como ID de doc en algunos casos (setDoc) o auto-ID (addDoc).
+    // Folio MSJ-DDMMYY-NNN como ID de documento (setDoc en sendSolicitud()).
     match /solicitudes/{solId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn() && isValidSolicitud(request.resource.data);
       allow update: if isSignedIn(); // TODO ETAPA 2: restringir por rol/campo
-      allow delete: if isSignedIn(); // usado por el archivado automático (>15 días)
+      allow delete: if isSignedIn(); // checkAutoArchive() mueve a solicitudes_archivo y borra aquí
+
+      // TODO CHAT: hilo interno por solicitud (Solicitante / Mensajero /
+      // Coordinación). Aún no existe en la app; abrir al implementarlo.
+      // match /mensajes/{msgId} {
+      //   allow read: if isSignedIn();
+      //   allow create: if isSignedIn()
+      //     && request.resource.data.keys().hasAll(['autorRol', 'texto', 'creadoEn'])
+      //     && request.resource.data.autorRol in ['area', 'mensajero', 'coordinacion']
+      //     && request.resource.data.texto is string
+      //     && request.resource.data.texto.size() <= 1000;
+      //   allow update, delete: if false;
+      // }
     }
 
+    // ---------- solicitudes_archivo (vueltas > 15 días, ya cerradas) ----------
+    // checkAutoArchive() copia el documento tal cual + archivadoEn, y
+    // buscarHistorial() lo consulta. El archivo es de solo-agregar.
+    match /solicitudes_archivo/{solId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.archivadoEn is string
+        && (request.resource.data.get('status', '') == 'completada'
+            || request.resource.data.get('status', '') == 'cancelada'
+            || request.resource.data.get('cancelada', false) == true);
+      allow update, delete: if false;
+    }
+
+    // Solicitud nueva (v2). Los documentos previos a v2 no traen
+    // unidadNegocio; esta validación solo aplica a los que se crean.
     function isValidSolicitud(d) {
-      return d.keys().hasAll(['areaId', 'necesidad', 'hora', 'destino', 'prioridad'])
+      return d.keys().hasAll(['areaId', 'necesidad', 'hora', 'destino', 'prioridad', 'unidadNegocio'])
         && d.prioridad in ['alta', 'media', 'baja']
         && (!('status' in d) || d.status in ['pendiente', 'en_proceso', 'completada'])
-        && (!('codigo' in d) || d.codigo in ['52', '58', '59', 52, 58, 59]);
+        && (!('codigo' in d) || d.codigo == null || d.codigo in ['52', '58', '59', 52, 58, 59])
+        && isValidUnidadNegocio(d)
+        && isValidFechaProgramada(d)
+        && isValidTransporte(d);
     }
 
-    // ---------- estatus (estado en vivo de cada mensajero) ----------
+    // Exactamente 4 unidades. OTROS exige el nombre de la unidad o aliado
+    // (p. ej. "Oncológicos"); no hay categoría separada para Oncológicos.
+    function isValidUnidadNegocio(d) {
+      return d.unidadNegocio in ['HES', 'HLF', 'MSS', 'OTROS']
+        && (d.unidadNegocio != 'OTROS'
+            || (d.get('unidadNegocioOtro', null) is string
+                && d.unidadNegocioOtro.size() > 0
+                && d.unidadNegocioOtro.size() <= 80));
+    }
+
+    // null = para hoy; si no, fecha YYYY-MM-DD (vuelta programada a futuro).
+    function isValidFechaProgramada(d) {
+      return d.get('fechaProgramada', null) == null
+        || (d.fechaProgramada is string
+            && d.fechaProgramada.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    // Tipo "Transporte de Personal" (areaId 'transporte'): exige el
+    // itinerario en el mapa `transporte`; las demás áreas lo mandan en null.
+    function isValidTransporte(d) {
+      return d.areaId == 'transporte'
+        ? (d.get('area', '') == 'Transporte de Personal'
+            && d.get('transporte', null) is map
+            && d.transporte.get('traslados', null) is list
+            && d.transporte.traslados.size() > 0
+            && d.transporte.get('empresa', '') is string
+            && d.transporte.empresa.size() > 0
+            && d.transporte.get('contacto', '') is string
+            && d.transporte.contacto.size() > 0)
+        : d.get('transporte', null) == null;
+    }
+
+    // ---------- estatus (estado en vivo de cada mensajero + vehiculoHoy) ----------
     match /estatus/{mensajeroId} {
       allow read: if isSignedIn();
       allow write: if isSignedIn(); // TODO ETAPA 2: solo el propio mensajero o coordinación
@@ -92,27 +139,20 @@ service cloud.firestore {
       allow write: if isSignedIn(); // TODO ETAPA 2: solo el propio mensajero
     }
 
-    // ---------- flotaMovimientos (bitácora de uso vehicular) ----------
+    // ---------- Flota (HISTÓRICO) ----------
+    // v2 ya no escribe en estas colecciones: se conservan intactas como
+    // histórico y quedan de solo lectura para el cliente.
     match /flotaMovimientos/{movId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && isValidFlotaMov(request.resource.data);
-      allow update: if isSignedIn(); // TODO ETAPA 2: solo el usuario titular o coordinación
-      allow delete: if false; // no se observa ningún flujo que borre movimientos
+      allow write: if false;
     }
-
-    function isValidFlotaMov(d) {
-      return d.keys().hasAll(['placas', 'usuario', 'motivo', 'estado'])
-        && d.estado in ['fuera', 'regresado', 'reservado', 'cancelada'];
-    }
-
-    // ---------- flotaConfig / flotaDocs (mantenimiento y documentos) ----------
     match /flotaConfig/main {
       allow read: if isSignedIn();
-      allow write: if isSignedIn(); // TODO ETAPA 2: solo coordinación / vehículos
+      allow write: if false;
     }
     match /flotaDocs/main {
       allow read: if isSignedIn();
-      allow write: if isSignedIn(); // TODO ETAPA 2: solo coordinación / vehículos
+      allow write: if false;
     }
 
     // ---------- bitacoras (registro personal del mensajero) ----------
@@ -161,17 +201,9 @@ service cloud.firestore {
     }
 
     // ---------- config/* — AQUÍ VIVEN LOS PIN REALES ----------
-    // config/pins y config/areaPins quedan COMPLETAMENTE cerrados al
-    // cliente (ni lectura ni escritura). Solo la Cloud Function con
-    // Admin SDK puede tocarlos — el Admin SDK ignora estas reglas por
-    // diseño, así que cerrarlas aquí no rompe la verificación de PIN
-    // una vez migrada al backend (ver guía paso a paso).
-    // El panel visual de Coordinación (loadConfig()/saveCfg() en index.html)
-    // sigue mostrando y editando estos PINs con normalidad — pero ya NO lo
-    // hace con getDoc/setDoc directo. Pasa por dos Cloud Functions nuevas,
-    // solo accesibles con custom claim role=='coordinacion':
-    // adminGetPinsConfig() (lectura) y adminSetPinsConfig() (escritura).
-    // Ver verify-pin-calls.js para el código exacto de reemplazo.
+    // config/pins y config/areaPins quedan cerrados al cliente. En la
+    // Fase 2 solo la Cloud Function (Admin SDK, que ignora estas reglas)
+    // los lee y escribe.
     match /config/pins {
       allow read, write: if false;
     }
@@ -179,13 +211,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // whatsapp/empresa no son secretos (link de grupo, nombre de
-    // empresa) — se dejan de lectura abierta a cualquier sesión y
-    // escritura solo para quien esté autenticado, como excepción
-    // consciente de menor riesgo frente a los PIN.
+    // config/whatsapp: v2 ya no lo usa (sin envíos a grupos). Se conserva
+    // el documento como histórico, de solo lectura.
     match /config/whatsapp {
       allow read: if isSignedIn();
-      allow write: if isSignedIn(); // TODO ETAPA 2: solo coordinación
+      allow write: if false;
     }
     match /config/empresa {
       allow read: if isSignedIn();
