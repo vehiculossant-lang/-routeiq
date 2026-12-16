@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.16-v2-fase2b';
+window.APP_VERSION='2026.12.16-v2-fase2c';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -966,6 +966,43 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .aviso-msg{font-size:13px;color:var(--text-primary);line-height:1.45;white-space:pre-wrap;}
 .chk-row{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;font-weight:700;color:var(--text-primary);cursor:pointer;}
 .chk-row input{margin-top:2px;}
+/* Fase 2C — indicadores directivos */
+.ind-filtros{background:#FFFFFF;border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px;}
+.ind-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.ind-chip{font-family:var(--font);font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;border:1px solid var(--iq-border);background:#FFFFFF;color:var(--text-secondary);cursor:pointer;}
+.ind-chip.sel{background:var(--bu,var(--iq-green));border-color:var(--bu,var(--iq-green));color:#FFFFFF;}
+.exec-card{background:#FFFFFF;border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px;box-shadow:var(--shadow);}
+.exec-title{font-size:13px;font-weight:800;color:var(--text-primary);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.exec-table-wrap{overflow-x:auto;}
+.exec-table{width:100%;border-collapse:collapse;font-size:11.5px;}
+.exec-table th{text-align:left;font-size:10px;color:var(--text-muted);font-weight:700;padding:4px 6px;border-bottom:1px solid var(--iq-border);white-space:nowrap;}
+.exec-table td{padding:6px;border-bottom:1px solid var(--iq-border);vertical-align:top;white-space:nowrap;}
+.exec-bar{height:4px;background:var(--iq-surface);border-radius:2px;margin-top:4px;min-width:70px;}
+.exec-bar i{display:block;height:100%;background:var(--iq-green);border-radius:2px;}
+.exec-note{font-size:10.5px;color:var(--text-muted);margin-top:8px;line-height:1.4;}
+.exec-alert{margin-top:10px;border:1px solid rgba(217,119,6,.3);background:var(--amber-pale);border-radius:var(--radius-sm);padding:10px;}
+.exec-alert-title{font-size:12px;font-weight:800;color:var(--amber);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.exec-alert-row{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0;border-top:1px solid rgba(15,23,42,.06);}
+.inc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;}
+.inc-col{border-radius:var(--radius-sm);padding:10px;border:1px solid var(--iq-border);}
+.inc-col.area{background:var(--amber-pale);} .inc-col.ruta{background:var(--blue-pale);} .inc-col.queja{background:var(--red-pale);}
+.inc-num{font-size:22px;font-weight:800;color:var(--text-primary);}
+.inc-lbl{font-size:11px;font-weight:800;color:var(--text-secondary);}
+.inc-det{font-size:10.5px;color:var(--text-muted);margin-top:4px;line-height:1.4;}
+/* Buzón */
+.retro-card{background:#FFFFFF;border:1px solid var(--iq-border);border-left:4px solid var(--amber);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;}
+.retro-card.en_revision{border-left-color:var(--blue);} .retro-card.resuelto{border-left-color:var(--iq-green);opacity:.85;}
+.retro-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;}
+.retro-tipo{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--iq-surface);color:var(--text-secondary);}
+.retro-tipo.queja{background:var(--red-pale);color:var(--red);} .retro-tipo.reconocimiento{background:var(--iq-green-pale);color:var(--iq-green);} .retro-tipo.falla{background:var(--blue-pale);color:var(--blue);}
+.retro-estado{font-size:10.5px;font-weight:700;color:var(--text-muted);}
+.retro-fecha{margin-left:auto;font-size:10px;font-family:var(--mono);color:var(--text-muted);}
+.retro-meta{font-size:11px;color:var(--text-muted);}
+.retro-msg{font-size:13px;color:var(--text-primary);line-height:1.45;white-space:pre-wrap;margin-top:4px;}
+.retro-resp{margin-top:8px;font-size:12px;background:var(--iq-surface);border-radius:8px;padding:8px 10px;color:var(--text-secondary);}
+/* Saturación */
+.sat-opts{display:flex;flex-direction:column;gap:6px;margin-top:8px;font-size:12px;}
+.btn-auto{background:#FFFFFF;color:var(--text-primary);border:1.5px solid var(--text-primary);}
 /* Chat interno por solicitud */
 .chat-list{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0 10px;}
 .chat-msg{max-width:82%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.4;background:var(--iq-surface);border:1px solid var(--iq-border);align-self:flex-start;word-break:break-word;}
@@ -1383,7 +1420,9 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             </div>
           </div>
         </div>
+        <div id="saturacionBox" class="cob-box cob-warn" style="display:none;margin-bottom:10px;"></div>
         <button class="btn btn-primary btn-bolsa" id="btnFormBolsa" style="display:none;" onclick="navegarAMensajeros(true)"><svg class=ic><use href=#i-inbox></use></svg> Enviar a Bolsa de Vueltas (Coordinación asignará)</button>
+        <button class="btn btn-auto" id="btnFormAuto" style="display:none;" onclick="elegirAutoservicio()"><svg class=ic><use href=#i-car></use></svg> Hacer vuelta por cuenta propia (Autoservicio)</button>
         <button class="btn btn-primary" id="btnFormNext" onclick="navegarAMensajeros()">Ver mensajeros →</button>
         <button class="btn btn-secondary" onclick="goScreen('screen-area-select')">← Cambiar área</button>
       </div>
@@ -1564,7 +1603,12 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <div class="folio-num" id="folioNum">—</div>
             <div class="folio-hint">Guarda este número para rastrear tu solicitud</div>
           </div>
-          <div class="track-list">
+          <div id="autoservicioBox" class="cob-box" style="display:none;text-align:left;margin-bottom:12px;">
+            <div class="cob-title"><svg class=ic><use href=#i-car></use></svg> Registrada como Autoservicio del área</div>
+            Tu departamento resolverá esta vuelta por su cuenta. Si necesitas una unidad utilitaria, solicítala en Control Vehicular.
+            <button class="btn btn-secondary" style="margin-top:8px;" onclick="abrirControlVehicular()"><svg class=ic><use href=#i-car></use></svg> Solicitar unidad en Control Vehicular</button>
+          </div>
+          <div class="track-list" id="successTrack">
             <div class="track-item done"><div class="track-dot"></div>Solicitud recibida ✓</div>
             <div class="track-item active"><div class="track-dot"></div>Asignando mensajero...</div>
             <div class="track-item"><div class="track-dot"></div>Mensajero en ruta (58)</div>
@@ -1633,6 +1677,26 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
       <div style="padding-top:14px;">
         <div class="section-label">Activas hoy <span id="areaActivasSub" style="font-weight:600;color:var(--text-muted);"></span></div>
         <div id="areaActivasList"></div>
+        <div style="height:70px;"></div>
+      </div>
+    </div>
+
+    <!-- SOLICITANTE: BUZÓN -->
+    <div class="screen" id="screen-area-buzon">
+      <div style="padding-top:14px;">
+        <div class="section-label"><svg class=ic><use href=#i-message></use></svg> Quejas, Comentarios y Sugerencias</div>
+        <div class="form-card">
+          <div class="field-group"><div class="field-label">Tipo <span class="req">*</span></div>
+            <select class="field-input" id="rtTipo"><option value="">Selecciona...</option><option value="sugerencia">Sugerencia</option><option value="queja">Queja de servicio</option><option value="reconocimiento">Reconocimiento</option><option value="falla">Falla técnica</option></select></div>
+          <div class="field-group"><div class="field-label">Folio relacionado (opcional)</div>
+            <input class="field-input" type="text" id="rtFolio" placeholder="MSJ-DDMMYY-NNN" maxlength="16" oninput="this.value=this.value.toUpperCase()" style="font-family:var(--mono);"></div>
+          <div class="field-group"><div class="field-label">Mensaje <span class="req">*</span></div>
+            <textarea class="field-input" id="rtMensaje" rows="4" maxlength="1500" placeholder="Cuéntanos qué pasó o qué podemos mejorar"></textarea></div>
+          <label class="chk-row" style="margin-bottom:12px;"><input type="checkbox" id="rtConfidencial"> Enviar confidencial solo a Coordinación</label>
+          <button class="btn btn-primary" onclick="enviarRetroalimentacion()"><svg class=ic><use href=#i-send></use></svg> Enviar</button>
+        </div>
+        <div class="section-label">Envíos de tu área y respuestas</div>
+        <div id="rtMisEnvios"></div>
         <div style="height:70px;"></div>
       </div>
     </div>
@@ -2019,6 +2083,18 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
     <!-- ADMIN: INDICADORES -->
     <div class="screen" id="screen-admin-indicadores">
       <div style="padding-top:14px;">
+        <div class="section-label"><svg class=ic><use href=#i-chart></use></svg> Indicadores directivos</div>
+        <div class="ind-filtros">
+          <div class="two-col">
+            <div class="field-group" style="margin-bottom:0;"><div class="field-label">Desde</div><input class="field-input" type="date" id="indDesde" onchange="renderIndicadoresDirectivos()"></div>
+            <div class="field-group" style="margin-bottom:0;"><div class="field-label">Hasta</div><input class="field-input" type="date" id="indHasta" onchange="renderIndicadoresDirectivos()"></div>
+          </div>
+          <div class="ind-chips" id="indUnidades"></div>
+        </div>
+        <div id="indDirectivos"></div>
+        <button class="btn btn-primary" onclick="exportarReporteCSV()"><svg class=ic><use href=#i-file></use></svg> Exportar Reporte CSV / Excel</button>
+        <button class="btn btn-secondary" onclick="cargarDatosIndicadores(true)"><svg class=ic><use href=#i-refresh></use></svg> Recargar histórico archivado</button>
+        <div class="section-label" style="margin-top:16px;">Vista rápida</div>
         <div class="period-row">
           <button class="period-btn" onclick="setPeriod('hoy',this)">Hoy</button>
           <button class="period-btn active" onclick="setPeriod('semana',this)">Esta semana</button>
@@ -2162,6 +2238,21 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <button class="btn-excel" onclick="downloadCSV()"><svg class=ic><use href=#i-chart></use></svg> Descargar Excel (.csv)</button>
         </div>
         <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN: BUZÓN DE RETROALIMENTACIÓN -->
+    <div class="screen" id="screen-admin-buzon">
+      <div style="padding-top:14px;">
+        <div class="section-label"><svg class=ic><use href=#i-message></use></svg> Quejas, Comentarios y Sugerencias</div>
+        <div class="ind-chips" id="buzonFiltros" style="margin-bottom:12px;">
+          <button class="ind-chip sel" data-f="abiertos" onclick="filtroBuzon('abiertos')">Abiertos</button>
+          <button class="ind-chip" data-f="nuevo" onclick="filtroBuzon('nuevo')">Nuevos</button>
+          <button class="ind-chip" data-f="en_revision" onclick="filtroBuzon('en_revision')">En revisión</button>
+          <button class="ind-chip" data-f="resuelto" onclick="filtroBuzon('resuelto')">Resueltos</button>
+          <button class="ind-chip" data-f="todos" onclick="filtroBuzon('todos')">Todos</button>
+        </div>
+        <div id="buzonAdminList"></div>
       </div>
     </div>
 
@@ -2780,7 +2871,8 @@ function goTab(tab){
     if(tab==='dash'){renderAdminDash();listenAvisosAdmin();setTimeout(initMapaEquipo,50);}
     if(tab==='sols')renderAdminSols();
     if(tab==='cal'){renderCal();renderProgramacionesFuturas();}
-    if(tab==='indicadores')renderIndicadores();
+    if(tab==='indicadores'){renderIndicadores();renderIndicadoresDirectivos();cargarDatosIndicadores();}
+    if(tab==='buzon')renderBuzonAdmin();
     if(tab==='cfg')renderCfgFields();
   } else if(APP.role==='mensajero' && tab==='bitacora'){
     renderVehiculoHoyUI();
@@ -2788,7 +2880,7 @@ function goTab(tab){
 }
 
 function logout(){
-  try{gpsDetener();detenerUbicacionesAdmin();detenerAvisosAdmin();}catch(e){}
+  try{gpsDetener();detenerUbicacionesAdmin();detenerAvisosAdmin();detenerRetroAdmin();}catch(e){}
   APP.areaSesion=null;
   if(APP.unsubSolicitudes)APP.unsubSolicitudes();
   if(APP.unsubEstatus)APP.unsubEstatus();
@@ -2899,6 +2991,7 @@ function goToAreaForm(){
   // Solo MMS se deduce del área; el resto (p. ej. Laboratorio HES vs HLF) lo elige el solicitante
   if(!APP.unidadNegocio&&APP.area.group==='MMS')APP.unidadNegocio='MMS';
   APP.enviarABolsa=false;
+  APP.autoservicio=false;
   renderUnidadPicker();
   renderDestinoChips();
   renderCoberturaForm();
@@ -2980,6 +3073,7 @@ function renderCoberturaForm(){
 function checkAreaForm(){
   const ok=checkAreaFormBase();
   try{renderCoberturaForm();}catch(e){console.warn('renderCoberturaForm:',e);}
+  try{renderSaturacion();}catch(e){console.warn('renderSaturacion:',e);}
   return ok;
 }
 function checkAreaFormBase(){
@@ -3052,6 +3146,13 @@ function navegarAMensajeros(aBolsa){
     if(!hora){showToast('Selecciona hora requerida','warn');return;}
   }
 
+  // Protocolo de saturación, opción B: el área resuelve por su cuenta (Autoservicio)
+  if(aBolsa==='autoservicio'){
+    APP.autoservicio=true; APP.enviarABolsa=false; APP.mensajero=null;
+    try{ goToPreview(); }catch(e){ console.warn(e); }
+    return;
+  }
+  APP.autoservicio=false;
   // Anti-bloqueo: sin mensajero propio en turno (o todos con empalme) -> Bolsa de Vueltas
   let cob=null;
   try{ cob=renderCoberturaForm(); }catch(e){ console.warn(e); }
@@ -3163,6 +3264,7 @@ function consultarEstatus(){
 
 // Lo que el área ve del mensajero asignado. Nunca revela el protocolo de Apoyo Operativo.
 function consultaAsignado(s){
+  if(s.resolucion==='autoservicio_area')return {nombre:'Autoservicio del área',veh:''};
   if(s.pendienteAsignar||!s.mensajeroId||s.mensajeroId==='admin')return null;
   if(s.apoyoOperativo)return {nombre:'Asignada por Coordinación',veh:''};
   const m=MENSAJEROS_DATA[s.mensajeroId];
@@ -3645,7 +3747,7 @@ function tomarSolicitud(solId){
     const{doc,updateDoc}=window.fbFns;
     updateDoc(doc(window.db,'solicitudes',sol.id),{
       mensajeroId:APP.user.id, mensajeroNombre:APP.user.name,
-      pendienteAsignar:false, status:'en_proceso'
+      pendienteAsignar:false, status:'en_proceso', resolucion:'mensajero'
     }).catch(e=>{console.warn('tomarSolicitud:',e);showToast('No se pudo actualizar la solicitud, intenta de nuevo','warn');});
   }
 }
@@ -3938,6 +4040,7 @@ function aLoginOk(){
   document.getElementById('hLogout').style.display='block';
   const b=document.getElementById('hBadge');b.className='h-badge admin';b.textContent='ADMIN';b.style.display='block';
   renderAdminNav();
+  listenRetroAdmin();
   listenSolicitudes();
   listenEstatus();
   listenAgendas();
@@ -3950,7 +4053,7 @@ function aLoginOk(){
 }
 function renderAdminNav(){
   const nav=document.getElementById('bottomNav');nav.style.display='flex';
-  nav.innerHTML=`<div class="nav-item active" onclick="goTab('dash')" id="tab-dash"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Dashboard</span></div><div class="nav-item" onclick="goTab('sols')" id="tab-sols"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Solicitudes</span></div><div class="nav-item" onclick="goTab('cal')" id="tab-cal"><span class="nav-icon"><svg class=ic><use href=#i-calendar></use></svg></span><span class="nav-label">Calendario</span></div><div class="nav-item" onclick="goTab('indicadores')" id="tab-indicadores"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Indicadores</span></div><div class="nav-item" onclick="goTab('cfg')" id="tab-cfg"><span class="nav-icon"><svg class=ic><use href=#i-settings></use></svg></span><span class="nav-label">Config</span></div>`;
+  nav.innerHTML=`<div class="nav-item active" onclick="goTab('dash')" id="tab-dash"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Dashboard</span></div><div class="nav-item" onclick="goTab('sols')" id="tab-sols"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Solicitudes</span></div><div class="nav-item" onclick="goTab('cal')" id="tab-cal"><span class="nav-icon"><svg class=ic><use href=#i-calendar></use></svg></span><span class="nav-label">Calendario</span></div><div class="nav-item" onclick="goTab('indicadores')" id="tab-indicadores"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Indicadores</span></div><div class="nav-item" onclick="goTab('buzon')" id="tab-buzon"><span class="nav-icon"><svg class=ic><use href=#i-message></use></svg></span><span class="nav-label">Buzón</span></div><div class="nav-item" onclick="goTab('cfg')" id="tab-cfg"><span class="nav-icon"><svg class=ic><use href=#i-settings></use></svg></span><span class="nav-label">Config</span></div>`;
 }
 
 function renderAdminDash(){
@@ -4015,7 +4118,7 @@ async function asignarMensajeroASolicitud(solId,mid){
   const v=getVehiculoHoy(mid);
   const data={
     mensajeroId:mid, mensajeroNombre:m.name, status:'en_proceso',
-    pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:false,
+    pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:false, resolucion:'mensajero',
     asignadaEn:new Date().toISOString(), asignadaPor:APP.user?.name||'Coordinación',
     vehiculoAsignado:v?{id:v.id,nombre:v.nombre,placas:v.placas||''}:null,
   };
@@ -4035,7 +4138,7 @@ async function asignarApoyoOperativo(solId){
   if(!confirm('Asignar esta vuelta a Apoyo Operativo / Paramédicos?\n\nUsar solo cuando no hay mensajero disponible y el caso es crítico. El área verá únicamente que la vuelta fue asignada.'))return;
   const data={
     mensajeroId:'apoyo_operativo', mensajeroNombre:'Asignada por Coordinación', status:'en_proceso',
-    pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:true,
+    pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:true, resolucion:'apoyo_paramedicos',
     asignadaEn:new Date().toISOString(), asignadaPor:APP.user?.name||'Coordinación', vehiculoAsignado:null,
   };
   if(window.db&&window.fbFns){
@@ -4048,6 +4151,7 @@ async function asignarApoyoOperativo(solId){
   try{renderAdminSols();}catch(e){}
 }
 function nombreAsignadoAdmin(s){
+  if(s.resolucion==='autoservicio_area')return 'Autoservicio del área';
   if(s.apoyoOperativo)return 'Apoyo Operativo / Paramédicos';
   return s.mensajeroId&&MENSAJEROS_DATA[s.mensajeroId]?MENSAJEROS_DATA[s.mensajeroId].name:(s.mensajeroNombre||'—');
 }
@@ -4286,7 +4390,7 @@ function renderIndicadores(){
   // Resultado de vueltas (incidencias) — desglose individual auditable, solo lectura interna de coordinación
   const RV_LABELS={sin_paquete:'<svg class=ic><use href=#i-x-circle></use></svg> Sin paquete / no listo',cerrado:'<svg class=ic><use href=#i-lock></use></svg> Lugar cerrado',reprogramada:'<svg class=ic><use href=#i-hourglass></use></svg> Reprogramada',otro:'<svg class=ic><use href=#i-pencil></use></svg> Otro'};
   const rvEsc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const conIncidencia=APP.solicitudes.filter(s=>s.resultado && s.resultado!=='completada')
+  const conIncidencia=APP.solicitudes.filter(s=>s.resultado && s.resultado!=='completada' && s.resultado!=='autoservicio_area')
     .sort((a,b)=>new Date(b.horaTerminada||0)-new Date(a.horaTerminada||0));
   const rvEl=document.getElementById('iResultadoVueltas');
   if(rvEl){
@@ -4572,6 +4676,9 @@ function minutosDelDia(hhmm){
 // Hitos: Solicitada -> Enterado 52 -> En circuito / En ruta 58 -> [Paquete recolectado] -> Entregada 59
 function hitosSolicitud(s){
   const h=s.hitos||{};
+  if(s.resolucion==='autoservicio_area')return [
+    {k:'sol',label:'Solicitada',ok:true,t:h.solicitada||s.tiempoCreado},
+    {k:'auto',label:'Resuelta por el área (Autoservicio)',ok:true,t:s.horaTerminada}];
   const cod=String(s.codigo||'');
   const comp=s.status==='completada';
   const c52=comp||cod==='52'||cod==='58'||!!h.c52;
@@ -4666,10 +4773,11 @@ function renderAreaNav(){
   if(!nav)return;
   nav.style.display='flex';
   nav.innerHTML='<div class="nav-item active" onclick="irANuevaSolicitudArea()" id="tab-area-nueva"><span class="nav-icon">'+ic('plus')+'</span><span class="nav-label">Nueva solicitud</span></div>'
-    +'<div class="nav-item" onclick="irAActivasArea()" id="tab-area-activas"><span class="nav-icon">'+ic('clipboard')+'</span><span class="nav-label">Activas hoy</span></div>';
+    +'<div class="nav-item" onclick="irAActivasArea()" id="tab-area-activas"><span class="nav-icon">'+ic('clipboard')+'</span><span class="nav-label">Activas hoy</span></div>'
+    +'<div class="nav-item" onclick="irABuzonArea()" id="tab-area-buzon"><span class="nav-icon">'+ic('message')+'</span><span class="nav-label">Buzón</span></div>';
 }
 function marcarAreaNav(t){
-  ['nueva','activas'].forEach(x=>{const e=document.getElementById('tab-area-'+x);if(e)e.classList.toggle('active',x===t);});
+  ['nueva','activas','buzon'].forEach(x=>{const e=document.getElementById('tab-area-'+x);if(e)e.classList.toggle('active',x===t);});
 }
 // Mensajero: hito intermedio de recolección
 async function marcarRecolectado(solId){
@@ -4991,6 +5099,398 @@ async function retirarAviso(id){
     await updateDoc(doc(window.db,'avisos_logisticos',id),{activo:false,retiradoEn:new Date().toISOString(),retiradoPor:APP.user?.name||'Coordinación'});
     showToast('Aviso retirado','info');
   }catch(e){console.error(e);showToast('No se pudo retirar','warn');}
+}
+
+// ════════════════════════════════════════════════════
+// FASE 2C — Indicadores directivos, buzón y protocolo de saturación
+// Mismas reglas de clasificación que scripts/sync-muse-ia.gs
+// ════════════════════════════════════════════════════
+const URL_CONTROL_VEHICULAR='https://control-vehicular-routiqs.web.app';
+const IMPUTABLE_RESULTADO={sin_paquete:'area',cerrado:'area',reprogramada:'ruta',otro:'ruta'};
+const RESULTADO_TXT={completada:'Completada',sin_paquete:'Paquete no listo',cerrado:'Lugar cerrado',reprogramada:'Reprogramada',otro:'Otro',autoservicio_area:'Autoservicio del área'};
+const TIPOS_RETRO={sugerencia:'Sugerencia',queja:'Queja de servicio',reconocimiento:'Reconocimiento',falla:'Falla técnica'};
+const ESTADOS_RETRO={nuevo:'Nuevo',en_revision:'En revisión',resuelto:'Resuelto'};
+
+function tsMs(v){
+  if(!v)return null;
+  if(typeof v==='number')return v;
+  if(typeof v.toMillis==='function')return v.toMillis();
+  if(typeof v.seconds==='number')return v.seconds*1000;
+  const t=new Date(v).getTime();
+  return isNaN(t)?null:t;
+}
+function tCreacionMs(s){return tsMs(s.hitos?.solicitada)||tsMs(s.tiempoCreado)||tsMs(s.timestamp);}
+function t52Ms(s){return tsMs(s.hitos?.c52);}
+function t58Ms(s){return tsMs(s.hitos?.c58);}
+function t59Ms(s){return tsMs(s.hitos?.c59)||tsMs(s.horaTerminada);}
+function fechaVueltaStr(s){
+  if(s.fechaProgramada)return s.fechaProgramada;
+  const t=tCreacionMs(s);
+  return t?cronFechaStr(new Date(t)):'';
+}
+function tipoResolucion(s){
+  if(s.resolucion==='autoservicio_area')return 'Autoservicio Área';
+  if(s.apoyoOperativo||s.resolucion==='apoyo_paramedicos')return 'Apoyo Paramédicos';
+  if(s.resolucion==='cascada')return 'Cascada';
+  if(s.mensajeroId&&s.mensajeroId!=='admin')return 'Mensajero';
+  return 'Pendiente';
+}
+function esServicioMensajero(s){
+  return !s.cancelada&&s.resolucion!=='autoservicio_area'&&!s.apoyoOperativo&&!!MENSAJEROS_DATA[s.mensajeroId];
+}
+// Vueltas que estuvieron en ruta (58->59) al mismo tiempo que otra del mismo mensajero
+function idsEnCircuito(lista){
+  const porM={},ids=new Set();
+  lista.forEach(s=>{
+    if(!esServicioMensajero(s))return;
+    const a=t58Ms(s);if(!a)return;
+    (porM[s.mensajeroId]=porM[s.mensajeroId]||[]).push({id:s.id,a,b:t59Ms(s)||Date.now()});
+  });
+  Object.values(porM).forEach(l=>{
+    for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)
+      if(l[i].a<=l[j].b&&l[j].a<=l[i].b){ids.add(l[i].id);ids.add(l[j].id);}
+  });
+  return ids;
+}
+function prom(arr){const v=arr.filter(x=>typeof x==='number'&&x>=0);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;}
+function diasHabilesDesde(ms){
+  if(!ms)return null;
+  let n=0;const d=new Date(ms);d.setHours(0,0,0,0);
+  const fin=new Date();fin.setHours(0,0,0,0);
+  while(d<fin){d.setDate(d.getDate()+1);const w=d.getDay();if(w!==0&&w!==6)n++;}
+  return n;
+}
+
+// ── Datos para indicadores: vivas + archivo (vueltas > 15 días) + tiempo extra ──
+const IND={archivo:null,tiempoExtra:null,cargando:false,unidad:'TODAS'};
+async function cargarDatosIndicadores(forzar){
+  if(IND.cargando||(!forzar&&IND.archivo))return;
+  if(!window.db||!window.fbFns)return;
+  IND.cargando=true;
+  const{collection,getDocs}=window.fbFns;
+  try{
+    const[a,t]=await Promise.all([getDocs(collection(window.db,'solicitudes_archivo')),getDocs(collection(window.db,'tiempoExtra'))]);
+    IND.archivo=a.docs.map(d=>({id:d.id,...d.data()}));
+    IND.tiempoExtra=t.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){console.warn('indicadores:',e);IND.archivo=IND.archivo||[];IND.tiempoExtra=IND.tiempoExtra||[];}
+  IND.cargando=false;
+  renderIndicadoresDirectivos();
+}
+function todasLasVueltas(){
+  const m={};
+  (IND.archivo||[]).forEach(s=>{m[s.id]=s;});
+  (APP.solicitudes||[]).forEach(s=>{m[s.id]=s;});
+  return Object.values(m);
+}
+function filtroIndicadores(){
+  const desde=document.getElementById('indDesde')?.value||'';
+  const hasta=document.getElementById('indHasta')?.value||'';
+  return {desde,hasta,unidad:IND.unidad};
+}
+function vueltasFiltradas(){
+  const f=filtroIndicadores();
+  return todasLasVueltas().filter(s=>{
+    const d=fechaVueltaStr(s);
+    if(!d)return false;
+    if(f.desde&&d<f.desde)return false;
+    if(f.hasta&&d>f.hasta)return false;
+    if(f.unidad!=='TODAS'&&normUnidadId(s.unidadNegocio||s.areaGroup)!==f.unidad)return false;
+    return true;
+  });
+}
+function selUnidadIndicadores(u){
+  IND.unidad=u;
+  document.querySelectorAll('#indUnidades .ind-chip').forEach(b=>b.classList.toggle('sel',b.dataset.u===u));
+  renderIndicadoresDirectivos();
+}
+function initFiltrosIndicadores(){
+  const d=document.getElementById('indDesde'),h=document.getElementById('indHasta');
+  if(d&&!d.value)d.value=cronFechaStr(new Date(Date.now()-29*86400000));
+  if(h&&!h.value)h.value=cronFechaStr(new Date());
+  const cont=document.getElementById('indUnidades');
+  if(cont&&!cont.children.length){
+    cont.innerHTML=[{id:'TODAS',nombre:'Todas',cls:'bu-otros'},...UNIDADES_NEGOCIO].map(u=>
+      '<button type="button" class="ind-chip '+u.cls+(IND.unidad===u.id?' sel':'')+'" data-u="'+u.id+'" onclick="selUnidadIndicadores(\''+u.id+'\')">'+escAttr(u.nombre)+'</button>').join('');
+  }
+}
+function productividadPorMensajero(lista){
+  const circ=idsEnCircuito(lista);
+  const f=filtroIndicadores();
+  const filas={};
+  const fila=k=>filas[k]=filas[k]||{k,asig:0,comp:0,circ:0,aten:[],entr:[],inc:0,incArea:0,incRuta:0,teMin:0};
+  Object.keys(MENSAJEROS_DATA).filter(k=>MENSAJEROS_DATA[k].activo!==false).forEach(fila);
+  lista.forEach(s=>{
+    if(!esServicioMensajero(s))return;
+    const r=fila(s.mensajeroId);
+    r.asig++;
+    if(s.status==='completada')r.comp++;
+    if(circ.has(s.id))r.circ++;
+    const c=tCreacionMs(s),a=t52Ms(s)||t58Ms(s),i=t58Ms(s),e=t59Ms(s);
+    if(c&&a)r.aten.push(Math.round((a-c)/60000));
+    if(i&&e)r.entr.push(Math.round((e-i)/60000));
+    if(s.resultado&&s.resultado!=='completada'){r.inc++;if(IMPUTABLE_RESULTADO[s.resultado]==='area')r.incArea++;else r.incRuta++;}
+  });
+  (IND.tiempoExtra||[]).forEach(t=>{
+    if(!t.mensajeroId||t.status==='rechazado'||!t.fecha)return;
+    if(f.desde&&t.fecha<f.desde)return;
+    if(f.hasta&&t.fecha>f.hasta)return;
+    if(!MENSAJEROS_DATA[t.mensajeroId])return;
+    fila(t.mensajeroId).teMin+=Number(t.minutos)||0;
+  });
+  return Object.values(filas).map(r=>({...r,aten:prom(r.aten),entr:prom(r.entr)}))
+    .sort((a,b)=>b.comp-a.comp||b.asig-a.asig);
+}
+function areasSinActividad(){
+  // Departamentos activos = áreas con usuario configurado o con historial de vueltas
+  const ultima={};
+  todasLasVueltas().forEach(s=>{
+    if(s.cancelada||!s.areaId)return;
+    const t=tCreacionMs(s);
+    if(t&&(!ultima[s.areaId]||t>ultima[s.areaId]))ultima[s.areaId]=t;
+  });
+  return AREAS.filter(a=>(APP.cfgAreaPins&&APP.cfgAreaPins[a.id]?.u1_pin)||ultima[a.id])
+    .map(a=>({a,ult:ultima[a.id]||null,dh:diasHabilesDesde(ultima[a.id])}))
+    .filter(x=>x.dh===null||x.dh>5)
+    .sort((x,y)=>(y.dh??999)-(x.dh??999));
+}
+function renderIndicadoresDirectivos(){
+  const cont=document.getElementById('indDirectivos');
+  if(!cont)return;
+  initFiltrosIndicadores();
+  const lista=vueltasFiltradas();
+  const servicio=lista.filter(esServicioMensajero);
+  const auto=lista.filter(s=>s.resolucion==='autoservicio_area'&&!s.cancelada).length;
+  const resol={};lista.filter(s=>!s.cancelada).forEach(s=>{const t=tipoResolucion(s);resol[t]=(resol[t]||0)+1;});
+  const prod=productividadPorMensajero(lista);
+  const maxComp=Math.max(1,...prod.map(r=>r.comp));
+  // Ranking de áreas
+  const porArea={};lista.filter(s=>!s.cancelada).forEach(s=>{const k=s.area||s.areaId||'—';porArea[k]=(porArea[k]||0)+1;});
+  const ranking=Object.entries(porArea).sort((a,b)=>b[1]-a[1]);
+  const maxA=Math.max(1,...ranking.map(r=>r[1]));
+  const inactivas=areasSinActividad();
+  // Incidencias bidireccionales
+  const inc=lista.filter(s=>!s.cancelada&&s.resultado&&IMPUTABLE_RESULTADO[s.resultado]);
+  const incArea=inc.filter(s=>IMPUTABLE_RESULTADO[s.resultado]==='area');
+  const incRuta=inc.filter(s=>IMPUTABLE_RESULTADO[s.resultado]==='ruta');
+  const f=filtroIndicadores();
+  const quejas=(RETRO.admin||[]).filter(r=>r.tipo==='queja'&&(!f.desde||(r.creadoEn||'').slice(0,10)>=f.desde)&&(!f.hasta||(r.creadoEn||'').slice(0,10)<=f.hasta));
+  const cuenta=(arr,res)=>arr.filter(s=>s.resultado===res).length;
+  cont.innerHTML=
+    '<div class="kpi-grid">'
+    +'<div class="kpi-card"><div class="kpi-num g">'+lista.filter(s=>!s.cancelada).length+'</div><div class="kpi-label">Vueltas en el periodo</div></div>'
+    +'<div class="kpi-card"><div class="kpi-num gr">'+servicio.filter(s=>s.status==='completada').length+'</div><div class="kpi-label">Completadas por mensajeros</div></div>'
+    +'<div class="kpi-card"><div class="kpi-num" style="color:var(--blue);">'+(resol['Cascada']||0)+' / '+(resol['Apoyo Paramédicos']||0)+'</div><div class="kpi-label">Cascada / Apoyo paramédicos</div></div>'
+    +'<div class="kpi-card"><div class="kpi-num am">'+auto+'</div><div class="kpi-label">Autoservicio del área</div></div>'
+    +'</div>'
+    // Productividad
+    +'<div class="exec-card"><div class="exec-title">'+ic('users')+' Carga y productividad por mensajero</div>'
+    +'<div class="exec-table-wrap"><table class="exec-table"><thead><tr><th>Mensajero</th><th>Asig.</th><th>Compl.</th><th>En circuito</th><th>Min. atención</th><th>Min. entrega</th><th>Incid.</th><th>T. extra</th></tr></thead><tbody>'
+    +prod.map(r=>{const m=MENSAJEROS_DATA[r.k];return '<tr><td><strong>'+escAttr(m?.name||r.k)+'</strong>'+(m?.tipo==='temporal'?'<span class="badge-temp">Temporal</span>':'')
+      +'<div class="exec-bar"><i style="width:'+Math.round(r.comp/maxComp*100)+'%"></i></div></td>'
+      +'<td>'+r.asig+'</td><td>'+r.comp+'</td><td>'+r.circ+'</td><td>'+(r.aten??'—')+'</td><td>'+(r.entr??'—')+'</td><td>'+r.inc+'</td><td>'+(r.teMin?(Math.round(r.teMin/6)/10)+' h':'—')+'</td></tr>';}).join('')
+    +'</tbody></table></div><div class="exec-note">Atención = solicitud a 52 (o 58). Entrega = 58 a 59. Autoservicio y Apoyo paramédicos no cuentan para los mensajeros.</div></div>'
+    // Áreas
+    +'<div class="exec-card"><div class="exec-title">'+ic('building')+' Ranking de áreas solicitantes</div>'
+    +(ranking.length?ranking.map(([n,c])=>'<div class="area-row-i"><span style="font-size:12px;font-weight:600;flex:1;">'+escAttr(n)+'</span><div class="area-bar-mini"><div class="area-bar-fill" style="width:'+Math.round(c/maxA*100)+'%;"></div></div><div class="area-count-i">'+c+'</div></div>').join(''):'<div class="exec-note">Sin vueltas en el periodo.</div>')
+    +(inactivas.length?'<div class="exec-alert"><div class="exec-alert-title">'+ic('alert')+' Áreas sin actividad reciente ('+inactivas.length+')</div>'
+      +inactivas.map(x=>'<div class="exec-alert-row"><span>'+escAttr(x.a.name)+'</span><span>'+(x.ult?x.dh+' días hábiles · última '+cronFechaStr(new Date(x.ult)):'Sin vueltas registradas')+'</span></div>').join('')
+      +'<div class="exec-note">Más de 5 días hábiles sin registrar vueltas: revisar si están pidiendo favores por fuera de la app.</div></div>':'')
+    +'</div>'
+    // Incidencias
+    +'<div class="exec-card"><div class="exec-title">'+ic('alert')+' Incidencias bidireccionales</div>'
+    +'<div class="inc-grid">'
+    +'<div class="inc-col area"><div class="inc-num">'+incArea.length+'</div><div class="inc-lbl">Imputables al área</div><div class="inc-det">Paquete no listo: '+cuenta(incArea,'sin_paquete')+'<br>Lugar cerrado: '+cuenta(incArea,'cerrado')+'</div></div>'
+    +'<div class="inc-col ruta"><div class="inc-num">'+incRuta.length+'</div><div class="inc-lbl">Imputables a ruta</div><div class="inc-det">Reprogramada: '+cuenta(incRuta,'reprogramada')+'<br>Otro: '+cuenta(incRuta,'otro')+'</div></div>'
+    +'<div class="inc-col queja"><div class="inc-num">'+quejas.length+'</div><div class="inc-lbl">Quejas de áreas</div><div class="inc-det">Área a mensajero / servicio</div></div>'
+    +'</div>'
+    +inc.slice(0,8).map(s=>'<div class="exec-alert-row"><span>'+escAttr(s.folio||s.id)+' · '+escAttr(s.area||'')+'</span><span>'+escAttr(RESULTADO_TXT[s.resultado]||s.resultado)+(s.resultadoNota?' — '+escAttr(s.resultadoNota):'')+'</span></div>').join('')
+    +'</div>'
+    +(IND.archivo===null?'<div class="exec-note">Cargando histórico archivado...</div>':'');
+}
+function csvCelda(v){
+  const s=String(v==null?'':v);
+  return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function exportarReporteCSV(){
+  const lista=vueltasFiltradas();
+  const circ=idsEnCircuito(lista);
+  const hm=ms=>ms?new Date(ms).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',hour12:false}):'';
+  const filas=[['Folio','Fecha','Hora creación','Hora 52','Hora 58','Hora 59','Unidad de negocio','Área','Destino','Mensajero','Tipo de resolución','Prioridad','Estatus','Resultado','Imputable a','Nota','Recolección y regreso','Agrupada en circuito']];
+  lista.sort((a,b)=>(tCreacionMs(a)||0)-(tCreacionMs(b)||0)).forEach(s=>{
+    const u=unidadDeSolicitud(s);
+    filas.push([s.folio||s.id,fechaVueltaStr(s),hm(tCreacionMs(s)),hm(t52Ms(s)),hm(t58Ms(s)),hm(t59Ms(s)),
+      u?(u.id==='OTROS'&&s.unidadNegocioOtro?'Otros: '+s.unidadNegocioOtro:u.nombre):'',s.area||'',s.destino||'',
+      s.resolucion==='autoservicio_area'?'':nombreAsignadoAdmin(s),tipoResolucion(s),s.prioridad||'',
+      s.cancelada?'cancelada':(s.status||''),RESULTADO_TXT[s.resultado]||s.resultado||'',
+      IMPUTABLE_RESULTADO[s.resultado]==='area'?'Área':IMPUTABLE_RESULTADO[s.resultado]==='ruta'?'Ruta':'',
+      s.resultadoNota||'',s.recoleccion?'Sí':'No',circ.has(s.id)?'Sí':'No']);
+  });
+  filas.push([]);
+  filas.push(['Productividad por mensajero']);
+  filas.push(['Mensajero','Tipo','Asignadas','Completadas','En circuito','Prom. min atención','Prom. min entrega','Incidencias','Imputables al área','Imputables a ruta','Horas tiempo extra']);
+  productividadPorMensajero(lista).forEach(r=>{const m=MENSAJEROS_DATA[r.k];
+    filas.push([m?.name||r.k,m?.tipo==='temporal'?'Apoyo temporal':'Fijo',r.asig,r.comp,r.circ,r.aten??'',r.entr??'',r.inc,r.incArea,r.incRuta,Math.round(r.teMin/6)/10]);});
+  const csv='﻿'+filas.map(f=>f.map(csvCelda).join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  const f=filtroIndicadores();
+  a.href=URL.createObjectURL(blob);
+  a.download='RouteIQ_reporte_'+(f.desde||'inicio')+'_'+(f.hasta||'hoy')+(f.unidad!=='TODAS'?'_'+f.unidad:'')+'.csv';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+  showToast('Reporte exportado ('+lista.length+' vueltas)','ok');
+}
+
+// ── BUZÓN DE QUEJAS, COMENTARIOS Y SUGERENCIAS (colección `retroalimentacion`) ──
+const RETRO={admin:[],unsubAdmin:null,filtro:'abiertos',mios:[]};
+function irABuzonArea(){
+  if(!APP.areaSesion){showToast('Primero ingresa con el PIN de tu área','warn');return;}
+  goScreen('screen-area-buzon');
+  marcarAreaNav('buzon');
+  cargarMiRetro();
+}
+async function enviarRetroalimentacion(){
+  const area=areaSesion();
+  if(!area){showToast('Primero ingresa con el PIN de tu área','warn');return;}
+  const tipo=document.getElementById('rtTipo')?.value||'';
+  const folio=(document.getElementById('rtFolio')?.value||'').trim().toUpperCase();
+  const mensaje=(document.getElementById('rtMensaje')?.value||'').trim();
+  const confidencial=!!document.getElementById('rtConfidencial')?.checked;
+  if(!TIPOS_RETRO[tipo]){showToast('Selecciona el tipo','warn');return;}
+  if(folio&&!/^MSJ-\d{4,6}-\d{3}$/.test(folio)){showToast('El folio debe tener el formato MSJ-DDMMYY-NNN','warn');return;}
+  if(mensaje.length<5){showToast('Escribe tu mensaje','warn');return;}
+  if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
+  const{collection,addDoc}=window.fbFns;
+  try{
+    await addDoc(collection(window.db,'retroalimentacion'),{
+      tipo, folio:folio||null, mensaje:mensaje.slice(0,1500), confidencial,
+      areaId:area.id, area:area.name, autorNombre:(APP.areaUsuario?.nombre||'').slice(0,80),
+      estado:'nuevo', respuestas:[], creadoEn:new Date().toISOString(),
+    });
+    ['rtFolio','rtMensaje'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    const c=document.getElementById('rtConfidencial');if(c)c.checked=false;
+    showToast(confidencial?'Enviado de forma confidencial a Coordinación':'Enviado a Coordinación. Gracias.','ok');
+    cargarMiRetro();
+  }catch(e){console.error(e);showToast('No se pudo enviar','warn');}
+}
+async function cargarMiRetro(){
+  const el=document.getElementById('rtMisEnvios');
+  const area=areaSesion();
+  if(!el||!area||!window.db||!window.fbFns)return;
+  const{collection,query,where,getDocs}=window.fbFns;
+  try{
+    const snap=await getDocs(query(collection(window.db,'retroalimentacion'),where('areaId','==',area.id)));
+    RETRO.mios=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.creadoEn).localeCompare(String(a.creadoEn)));
+  }catch(e){console.warn(e);RETRO.mios=[];}
+  el.innerHTML=RETRO.mios.length?RETRO.mios.slice(0,20).map(r=>retroCardHTML(r,false)).join(''):'<div class="exec-note">Aún no hay envíos de tu área.</div>';
+}
+function retroCardHTML(r,admin){
+  const resp=(r.respuestas||[]).map(x=>'<div class="retro-resp"><strong>'+escAttr(x.autor||'Coordinación')+'</strong> · '+escAttr(horaCorta(x.creadoEn))+' '+escAttr((x.creadoEn||'').slice(0,10))+'<br>'+escAttr(x.texto)+'</div>').join('');
+  let h='<div class="retro-card '+(r.estado||'nuevo')+'"><div class="retro-head">'
+    +'<span class="retro-tipo '+escAttr(r.tipo)+'">'+escAttr(TIPOS_RETRO[r.tipo]||r.tipo)+'</span>'
+    +'<span class="retro-estado">'+escAttr(ESTADOS_RETRO[r.estado]||r.estado||'')+'</span>'
+    +(r.confidencial?'<span class="badge-temp">'+ic('lock')+' Confidencial</span>':'')
+    +'<span class="retro-fecha">'+escAttr((r.creadoEn||'').slice(0,10))+'</span></div>'
+    +(admin?'<div class="retro-meta">'+escAttr(r.area||'')+(r.autorNombre?' · '+escAttr(r.autorNombre):'')+'</div>':'')
+    +(r.folio?'<div class="retro-meta">Folio '+escAttr(r.folio)+'</div>':'')
+    +'<div class="retro-msg">'+escAttr(r.mensaje)+'</div>'+resp;
+  if(admin){
+    h+='<textarea class="field-input" id="rtResp-'+r.id+'" rows="2" maxlength="1000" placeholder="Responder dentro de la app..." style="margin-top:8px;"></textarea>'
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">'
+      +'<button class="sol-btn" onclick="responderRetro(\''+r.id+'\')">'+ic('send')+' Responder</button>'
+      +(r.estado!=='en_revision'?'<button class="btn-chat" onclick="estadoRetro(\''+r.id+'\',\'en_revision\')">En revisión</button>':'')
+      +(r.estado!=='resuelto'?'<button class="btn-chat" onclick="estadoRetro(\''+r.id+'\',\'resuelto\')">'+ic('check')+' Resuelto</button>':'')
+      +'</div>';
+  }
+  return h+'</div>';
+}
+function listenRetroAdmin(){
+  if(APP.role!=='admin'||RETRO.unsubAdmin||!window.db||!window.fbFns)return;
+  const{collection,onSnapshot}=window.fbFns;
+  RETRO.unsubAdmin=onSnapshot(collection(window.db,'retroalimentacion'),snap=>{
+    RETRO.admin=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.creadoEn).localeCompare(String(a.creadoEn)));
+    renderBuzonAdmin();
+    const nuevos=RETRO.admin.filter(r=>r.estado==='nuevo').length;
+    const t=document.querySelector('#tab-buzon .nav-label');if(t)t.textContent='Buzón'+(nuevos?' ('+nuevos+')':'');
+  },e=>console.warn('retro:',e));
+}
+function detenerRetroAdmin(){if(RETRO.unsubAdmin){try{RETRO.unsubAdmin();}catch(e){} RETRO.unsubAdmin=null;}}
+function filtroBuzon(f){
+  RETRO.filtro=f;
+  document.querySelectorAll('#buzonFiltros .ind-chip').forEach(b=>b.classList.toggle('sel',b.dataset.f===f));
+  renderBuzonAdmin();
+}
+function renderBuzonAdmin(){
+  const el=document.getElementById('buzonAdminList');
+  if(!el)return;
+  const f=RETRO.filtro;
+  const lista=RETRO.admin.filter(r=>f==='todos'||(f==='abiertos'?r.estado!=='resuelto':r.estado===f));
+  el.innerHTML=lista.length?lista.map(r=>retroCardHTML(r,true)).join(''):'<div class="empty-state"><div class="ei">'+ic('inbox')+'</div><p>Sin registros</p></div>';
+}
+async function responderRetro(id){
+  const ta=document.getElementById('rtResp-'+id);
+  const texto=(ta?.value||'').trim();
+  if(!texto){showToast('Escribe la respuesta','warn');return;}
+  const r=RETRO.admin.find(x=>x.id===id);
+  if(!r||!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  const respuestas=[...(r.respuestas||[]),{texto:texto.slice(0,1000),autor:APP.user?.name||'Coordinación',creadoEn:new Date().toISOString()}];
+  try{
+    await updateDoc(doc(window.db,'retroalimentacion',id),{respuestas,estado:r.estado==='nuevo'?'en_revision':r.estado,actualizadoEn:new Date().toISOString()});
+    showToast('Respuesta enviada al área','ok');
+  }catch(e){console.error(e);showToast('No se pudo responder','warn');}
+}
+async function estadoRetro(id,estado){
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'retroalimentacion',id),{estado,actualizadoEn:new Date().toISOString()});
+    showToast('Marcado como '+ESTADOS_RETRO[estado],'info');
+  }catch(e){console.error(e);showToast('No se pudo actualizar','warn');}
+}
+
+// ── PROTOCOLO DE SATURACIÓN Y AUTOSERVICIO VEHICULAR ──
+// Saturación = nadie en turno a esa hora, o todos los que están en turno tienen vuelta a esa hora.
+function evaluarSaturacion(){
+  const d=fechaHoraSolicitud(),fecha=cronFechaStr(d);
+  const hora=document.getElementById('fHora')?.value||'';
+  const esHoy=fecha===cronFechaStr(new Date());
+  const enT=Object.keys(MENSAJEROS_DATA).filter(k=>{
+    const m=MENSAJEROS_DATA[k];
+    if(m.activo===false)return false;
+    try{if(!enTurno(k,d,0))return false;}catch(e){return false;}
+    if(getAusenciaParaFecha(k,fecha))return false;
+    if(esHoy&&APP.mensajeroEstatus[k]==='fuera_turno')return false;
+    return true;
+  });
+  if(!enT.length)return {saturado:true,motivo:'Ningún mensajero está en turno a esa hora.'};
+  if(!hora)return {saturado:false};
+  const libres=enT.filter(k=>{try{return evalDisponibilidadMensajero(k,fecha,hora).libre;}catch(e){return true;}});
+  return libres.length?{saturado:false}:{saturado:true,motivo:'Todos los mensajeros en turno tienen vuelta a esa hora.'};
+}
+function renderSaturacion(){
+  const box=document.getElementById('saturacionBox');
+  const bAuto=document.getElementById('btnFormAuto');
+  if(!box||!bAuto)return;
+  if(!APP.unidadNegocio||APP.area?.id==='transporte'){box.style.display='none';bAuto.style.display='none';return;}
+  const s=evaluarSaturacion();
+  APP.saturacion=s;
+  if(!s.saturado){box.style.display='none';bAuto.style.display='none';return;}
+  box.innerHTML='<div class="cob-title">'+ic('siren')+' Mensajería saturada</div>'+escAttr(s.motivo)
+    +'<div class="sat-opts"><div><strong>Opción A.</strong> Enviar a la Bolsa de Vueltas: queda en espera del siguiente turno o de la cascada.</div>'
+    +'<div><strong>Opción B.</strong> Hacer la vuelta por cuenta propia (Autoservicio). Se registra el folio para auditoría sin afectar las métricas de los mensajeros.</div></div>';
+  box.style.display='block';
+  bAuto.style.display='block';
+  const bBolsa=document.getElementById('btnFormBolsa'),bNext=document.getElementById('btnFormNext');
+  if(bBolsa)bBolsa.style.display='block';
+  if(bNext)bNext.style.display='none';
+}
+function elegirAutoservicio(){
+  if(!confirm('Registrar esta vuelta como Autoservicio del área?\n\nTu departamento la resolverá por su cuenta. Se genera folio para auditoría y no se asigna mensajero.'))return;
+  navegarAMensajeros('autoservicio');
+}
+function abrirControlVehicular(){
+  window.open(URL_CONTROL_VEHICULAR,'_blank','noopener');
 }
 
 const CFG_AREA_ROTACION_DIAS=60;
@@ -5750,7 +6250,7 @@ function checkConflictos(){
     }
   }
   }catch(e){console.warn('checkConflictos:',e);}
-  try{renderCoberturaForm();}catch(e){}
+  try{renderCoberturaForm();renderSaturacion();}catch(e){}
 }
 
 // ════════════════════════════════════════════════════
@@ -5886,12 +6386,13 @@ function checkUltimoDisponible(newStatus){
 
 // Override goToPreview to include fecha futura
 function esPendienteAsignar(esFutura){
+  if(APP.autoservicio)return false;
   return !!(APP.enviarABolsa || (esFutura && !APP.mensajero) || APP.mensajero?.id==='admin' || !APP.mensajero);
 }
 function goToPreview(){
   // BLOQUEO DURO: si la flotilla activa está 100% saturada (rojo) a esa hora,
   // no se permite avanzar al envío — se fuerza a corregir hora/mensajero o llamar a Coordinación.
-  if(!APP.enviarABolsa) try{
+  if(!APP.enviarABolsa&&!APP.autoservicio) try{
     const dispInfo = renderDisponibilidadInteligente();
     if(dispInfo && dispInfo.estado==='ocupado'){
       const nombreSel = MENSAJEROS_DATA[dispInfo.selId]?.name || dispInfo.selId;
@@ -5918,8 +6419,8 @@ function goToPreview(){
   const pendienteAsignar = esPendienteAsignar(APP._esFutura);
   const prevEl = document.getElementById('msgPreview');
   if(prevEl) prevEl.innerHTML = resumenSolicitudHTML({nombre,necesidad,hora,destino,obs,fecha,
-    esFutura:APP._esFutura, mName:pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName});
-  APP._pendienteAsignar = pendienteAsignar;
+    esFutura:APP._esFutura, mName:APP.autoservicio?'Autoservicio del área (sin mensajero)':pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName});
+  APP._pendienteAsignar = pendienteAsignar || APP.autoservicio;
   goScreen('screen-preview');
   const backBtn = document.getElementById('btnPreviewBack');
   if(backBtn) backBtn.textContent = pendienteAsignar ? '← Volver a modificar' : '← Cambiar mensajero';
@@ -5972,6 +6473,9 @@ async function sendSolicitud(){
   const hoy = cronFechaStr(new Date());
   const esFutura = fecha !== hoy;
   const pendienteAsignar = esPendienteAsignar(esFutura);
+  const esAuto = !!APP.autoservicio;
+  const resolucion = esAuto ? 'autoservicio_area' : pendienteAsignar ? 'pendiente'
+    : (APP.cobertura?.modo==='cascada' ? 'cascada' : 'mensajero');
   const unidadOtro = APP.unidadNegocio==='OTROS' ? (document.getElementById('fUnidadOtro')?.value.trim()||'') : null;
 
   // Save folio references
@@ -5983,6 +6487,9 @@ async function sendSolicitud(){
   if(rfEl) rfEl.textContent = folio;
 
   // Show success screen
+  const ab=document.getElementById('autoservicioBox'); if(ab) ab.style.display=esAuto?'block':'none';
+  const st=document.getElementById('successTrack'); if(st) st.style.display=esAuto?'none':'block';
+  APP.autoservicio=false;
   goScreen('screen-success');
 
   // Save to Firebase in background
@@ -5993,20 +6500,23 @@ async function sendSolicitud(){
       unidadNegocio:APP.unidadNegocio, unidadNegocioOtro:unidadOtro,
       solicitante:nombre, prioridad:APP.prioridad, necesidad, hora, destino,
       observaciones:obs,
-      mensajeroId:pendienteAsignar?null:(APP.mensajero?.id||null),
-      mensajeroNombre:pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
+      mensajeroId:(pendienteAsignar||esAuto)?null:(APP.mensajero?.id||null),
+      mensajeroNombre:esAuto?'AUTOSERVICIO DEL ÁREA':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
+      resolucion,
+      ...(esAuto?{resultado:'autoservicio_area',horaTerminada:new Date().toISOString(),codigo:'59'}:{}),
       pendienteAsignar, enviadaABolsa:pendienteAsignar,
       recoleccion:!!document.getElementById('fRecoleccion')?.checked,
       hitos:{solicitada:new Date().toISOString()},
       compartirMapa:false,
-      status:'pendiente', codigo:null, cancelada:false,
+      status:esAuto?'completada':'pendiente', cancelada:false,
+      ...(esAuto?{}:{codigo:null}),
       transporte:APP.area?.id==='transporte'?collectTransporte():null,
       timestamp:serverTimestamp(), tiempoCreado:new Date().toISOString(),
       turno:getCurrentShift(), fechaProgramada:esFutura?fecha:null,
     }).then(()=>enviarWebhookRouteIQ('vuelta_mensajeria',{
       folio, fecha:esFutura?fecha:new Date().toISOString().slice(0,10), hora,
-      area:APP.area?.name||'', responsable:pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
-      motivo:necesidad, estatus:'pendiente',
+      area:APP.area?.name||'', responsable:esAuto?'AUTOSERVICIO DEL ÁREA':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
+      motivo:necesidad, estatus:esAuto?'autoservicio_area':'pendiente',
       urgente:APP.prioridad==='alta'?'Sí':'No', observaciones:obs||'',
     })).catch(e=>console.error('Firebase save error:',e));
     // Future solicitudes appear in mensajero panel via solicitudes collection
@@ -6909,7 +7419,7 @@ async function eliminarEvento(eventoId){
 // ════════════════════════════════════════════════════
 // VERSION CHECK
 // ════════════════════════════════════════════════════
-const ROUTEIQ_VERSION = '2.5.0';
+const ROUTEIQ_VERSION = '2.6.0';
 function checkVersion(){
   try{
     const stored = localStorage.getItem('routeiq_version');

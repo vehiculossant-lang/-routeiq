@@ -26,6 +26,8 @@ rules_version = '2';
 // solicitudes/{id}/mensajes. Sigue sin desplegarse.
 // Fase 2B: ubicaciones_mensajeros (GPS en vivo para Coordinación) y
 // avisos_logisticos (modal obligatorio para solicitantes).
+// Fase 2C: retroalimentacion (buzón de quejas/sugerencias) y campos de
+// resolución/auditoría en solicitudes (resolucion, autoservicio_area).
 // ════════════════════════════════════════════════════════════════
 
 service cloud.firestore {
@@ -98,7 +100,21 @@ service cloud.firestore {
         && (!('codigo' in d) || d.codigo == null || d.codigo in ['52', '58', '59', 52, 58, 59])
         && isValidUnidadNegocio(d)
         && isValidFechaProgramada(d)
-        && isValidTransporte(d);
+        && isValidTransporte(d)
+        && isValidResolucion(d);
+    }
+
+    // Tipo de resolución (auditoría). Autoservicio del área: el departamento
+    // resolvió por su cuenta; nace cerrada, sin mensajero y fuera de la Bolsa,
+    // para no afectar las métricas de los mensajeros.
+    function isValidResolucion(d) {
+      return !('resolucion' in d)
+        || (d.resolucion in ['mensajero', 'cascada', 'pendiente', 'apoyo_paramedicos', 'autoservicio_area']
+            && (d.resolucion != 'autoservicio_area'
+                || (d.get('mensajeroId', null) == null
+                    && d.get('status', '') == 'completada'
+                    && d.get('resultado', '') == 'autoservicio_area'
+                    && d.get('pendienteAsignar', false) == false)));
     }
 
     // Exactamente 5 unidades: HES, HLF, CYMA (CYMA / UNIMED), MMS, OTROS.
@@ -207,6 +223,35 @@ service cloud.firestore {
         && d.horaInicio is string && d.horaInicio.matches('^[0-9]{2}:[0-9]{2}$')
         && d.horaFin is string && d.horaFin.matches('^[0-9]{2}:[0-9]{2}$')
         && d.mensaje is string && d.mensaje.size() > 0 && d.mensaje.size() <= 600;
+    }
+
+    // ---------- retroalimentacion (Quejas, Comentarios y Sugerencias) ----------
+    // El área crea; Coordinación responde (respuestas[]) y cambia el estado.
+    // `confidencial` = solo Coordinación lo lee (el conector de Sheets lo
+    // exporta sin autor ni texto). El área consulta lo suyo con una sola
+    // where('areaId','==',x).
+    // TODO ETAPA 2: read de confidenciales solo coordinación; update solo coordinación.
+    match /retroalimentacion/{retroId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidRetro(request.resource.data);
+      allow update: if isSignedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'respuestas', 'actualizadoEn'])
+        && request.resource.data.estado in ['nuevo', 'en_revision', 'resuelto']
+        && request.resource.data.respuestas is list
+        && request.resource.data.respuestas.size() <= 50;
+      allow delete: if false;
+    }
+
+    function isValidRetro(d) {
+      return d.keys().hasOnly(['tipo', 'folio', 'mensaje', 'confidencial', 'areaId', 'area', 'autorNombre', 'estado', 'respuestas', 'creadoEn'])
+        && d.tipo in ['sugerencia', 'queja', 'reconocimiento', 'falla']
+        && (d.get('folio', null) == null || (d.folio is string && d.folio.matches('^MSJ-[0-9]{4,6}-[0-9]{3}$')))
+        && d.mensaje is string && d.mensaje.size() > 0 && d.mensaje.size() <= 1500
+        && d.confidencial is bool
+        && d.areaId is string && d.areaId.size() <= 40
+        && d.estado == 'nuevo'
+        && d.respuestas is list && d.respuestas.size() == 0
+        && d.creadoEn is string;
     }
 
     // ---------- estatus (estado en vivo de cada mensajero + vehiculoHoy) ----------
