@@ -12,16 +12,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Branches
 - `main` — production (v1 look: dark theme, includes the old fleet module).
-- `v2-mensajeria` — full redesign ("RouteIQ's Mensajería"): clinical light theme, no emojis in the UI, fleet management removed, business units, no WhatsApp dependency. Merge to `main` only through a reviewed PR.
+- `v2-mensajeria` — full redesign ("RouteIQ's Mensajería"): clinical light theme, no emojis in the UI, fleet management removed, business units, no WhatsApp dependency. **Phase 2A is implemented here** (5 units, `mensajeros` collection, Bolsa de Vueltas without blocking, shift cascade, per-request chat, Apoyo Operativo). Merge to `main` only through a reviewed PR.
 
 ## Repo inventory
 
 | File | Purpose |
 |---|---|
-| `index.html` | The whole app (~6,800 lines): markup, CSS and JS in one file. |
+| `index.html` | The whole app (~7,500 lines): markup, CSS and JS in one file. |
 | `api/webhook.js` | Vercel serverless proxy that forwards events to Power Automate. The real webhook URL lives only in the Vercel env var `POWER_AUTOMATE_WEBHOOK_URL`. The app calls it via `enviarWebhookRouteIQ()` → `POST /api/webhook`. |
 | `sw.js` | Service worker whose only job is forcing phones onto the latest `index.html` (network-first for navigation, clears old caches). Bump `window.APP_VERSION` at the top of `index.html` on every published change. |
-| `firestore.rules` + `firebase.json` | **Draft** deny-by-default rules (require any signed-in session; validate new `solicitudes` incl. `unidadNegocio`, `fechaProgramada` and Transporte de Personal; `solicitudes_archivo` append-only; fleet collections and `config/whatsapp` read-only; `config/pins`/`config/areaPins` fully closed). **Do not deploy until Phase 2** — see Security notes. |
+| `firestore.rules` + `firebase.json` | **Draft** deny-by-default rules (require any signed-in session; validate new `solicitudes` incl. the 5 `unidadNegocio` values, `fechaProgramada` and Transporte de Personal; `solicitudes/{id}/mensajes` chat append-only; `mensajeros` validated, never deleted; `solicitudes_archivo` append-only; fleet collections and `config/whatsapp` read-only; `config/pins`/`config/areaPins` fully closed). **Do not deploy until Phase 2** — see Security notes. |
 | `auth-snippet.js`, `verify-pin-calls.js` | Reference snippets (not loaded by the app) for moving PIN checks to Cloud Functions (`verifyPin`, `adminGetPinsConfig`, `adminSetPinsConfig`). |
 | `landing.html` | Standalone marketing page, unrelated to the app runtime. |
 
@@ -40,23 +40,40 @@ To test, open `index.html` directly or serve the folder with any static server. 
 - **No emojis in the UI.** Use the line-icon sprite. In JS templates call `ic('name')` (returns `<svg class="ic"><use href="#i-name"></use></svg>`); in static HTML write the same markup. To add an icon, add a `<symbol id="i-name" viewBox="0 0 24 24">` (24×24, stroke-based, Lucide style) to the sprite. Color indicators use `<i class="dot-g|dot-r|dot-a|dot-b|dot-k"></i>`.
 - **Toasts**: `showToast(text, tone)` with tone `'ok' | 'warn' | 'info'`; the text is always set as plain text (never HTML).
 - **No WhatsApp.** v2 never builds WhatsApp messages or opens `wa.me` / `chat.whatsapp.com` links. Everything happens inside the platform (see Roadmap).
-- **Theme tokens** (`:root`): background `--bg` `#F8FAFC`, cards `--iq-surface2` `#FFFFFF`, inner wells/inputs `--iq-surface` `#F8FAFC`, borders `--iq-border` `#E2E8F0`, text `--text-primary` `#0F172A`, brand `--iq-green` `#059669` (text on brand: `--on-primary`). Status: `--red`, `--amber`, `--blue` (+ `-pale`). Business-unit accents (see below): `--bu-hes`, `--bu-hlf` + `--bu-hlf-alt`, `--bu-mss` + `--bu-mss-alt`, `--bu-otros`, applied with `.bu-hes|.bu-hlf|.bu-mss|.bu-otros` (sets `--bu`/`--bu-alt`), then `.bu-tag` (pill), `.bu-chip` (picker button) or `.bu-bar` (left border). Legacy token names (`--iq-navy`, `--white`) still exist; prefer the semantic ones above in new code.
+- **Theme tokens** (`:root`): background `--bg` `#F8FAFC`, cards `--iq-surface2` `#FFFFFF`, inner wells/inputs `--iq-surface` `#F8FAFC`, borders `--iq-border` `#E2E8F0`, text `--text-primary` `#0F172A`, brand `--iq-green` `#059669` (text on brand: `--on-primary`). Status: `--red`, `--amber`, `--blue` (+ `-pale`). Business-unit accents (see below): `--bu-hes`, `--bu-hlf` + `--bu-hlf-alt`, `--bu-cyma`, `--bu-mms` + `--bu-mms-alt`, `--bu-otros`, applied with `.bu-hes|.bu-hlf|.bu-cyma|.bu-mms|.bu-otros` (sets `--bu`/`--bu-alt`), then `.bu-tag` (pill), `.bu-chip` (picker button) or `.bu-bar` (left border). Legacy token names (`--iq-navy`, `--white`) still exist; prefer the semantic ones above in new code.
 
 ## Architecture
 
 ### Business units (`UNIDADES_NEGOCIO`)
-Exactly four, defined once in the script. Every new request must carry one (`solicitudes.unidadNegocio`):
+**Agreed rule (2026-12-16): exactly five units.** Every new request must carry one (`solicitudes.unidadNegocio`):
 
 | id | Label | Meaning | Accent |
 |---|---|---|---|
 | `HES` | HES | Hospital de Especialidades Santander | Guinda `#7C1D36` |
-| `HLF` | HLF / CYMA / UNIMED | Hospital 24/7 Las Fuentes and allies | Azul clínico `#0284C7` + Rojo urgencia `#E11D48` |
-| `MSS` | MSS | Multiservicios Médicos Santander | Verde olivo `#65A30D` + Azul institucional `#0077B6` |
+| `HLF` | HLF | Hospital 24/7 Las Fuentes | Azul clínico `#0284C7` + Rojo urgencia `#E11D48` |
+| `CYMA` | CYMA / UNIMED | CYMA / UNIMED (independent unit, no longer grouped with HLF) | Azul cian institucional `#0369A1` |
+| `MMS` | MMS | Multiservicios Médicos Santander | Verde olivo `#65A30D` + Azul institucional `#0077B6` |
 | `OTROS` | Otros | Any other unit or allied company | Gris pizarra `#475569` |
 
+- **Implemented (Phase 2A).** Backward compatibility goes through `normUnidadId()`: requests saved with `unidadNegocio:'MSS'` display and filter as `MMS`; requests saved as `HLF` before the CYMA split stay `HLF`. `unidadNombre(id)` gives the label.
 - `OTROS` requires a free-text name in `unidadNegocioOtro` (input `#fUnidadOtro`). **There is no "Oncológicos" category** — it goes under `OTROS` with its name.
-- The old "MMS" label is now **MSS**. The area keeps the id `mms` (because `config/areaPins` is keyed by area id) but is displayed as "MSS". Pre-v2 requests have no `unidadNegocio`, only `areaGroup` (`HES` | `MMS`); `unidadDeSolicitud(s)` maps `MMS` → `MSS` for display, and the history filter treats `MSS` and `MMS` as the same area.
-- Form: `renderUnidadPicker()` / `selUnidadNegocio()` on `screen-area-form`; only the MSS area is preselected, every other area must choose (Laboratorio, for example, exists in both HES and HLF). `unidadFaltante()` returns the specific validation message. Cards show `unidadTagHTML(s)`.
+- The area id stays `mms` (because `config/areaPins` is keyed by area id); its display name is now `MMS`. Pre-v2 requests have no `unidadNegocio`, only `areaGroup` (`HES` | `MMS`); the history filter must keep treating `MSS` and `MMS` as the same unit.
+- Form: `renderUnidadPicker()` / `selUnidadNegocio()` on `screen-area-form`; only the MMS area is preselected, every other area must choose (Laboratorio, for example, exists in both HES and HLF). `unidadFaltante()` returns the specific validation message. Cards show `unidadTagHTML(s)`.
+- **Destination is free text.** The request form's destination is an open text field ("Destino exacto", placeholder "Escribe el lugar, banco, paquetería o dirección...") with optional quick-fill chips (`HES`, `HLF`, `CYMA / UNIMED`, `MMS`, `Bancos`; `DESTINO_RAPIDO` → `renderDestinoChips()` / `llenarDestino()`, which only prefix the text). Never turn it into a closed catalog/dropdown that blocks a destination the list doesn't contain.
+
+### Messenger coverage matrix
+| Messenger | Units covered | Shift |
+|---|---|---|
+| Humberto | `HLF`, `CYMA / UNIMED` | 08:00–17:00 · only messenger flagged for GPS tracking (`gps:true`, flag only — no tracking implemented yet) |
+| Pedro | `HES`, `MMS` | 08:00–18:00 |
+| Iván | `HES` | 09:00–19:00 |
+| Ebert, Víctor | `HES`, `HLF`, `CYMA / UNIMED` (shared) | Night shift 19:00–07:00, rotating 3x3 (3 nights on, 3 off) |
+
+This matrix lives in code as `MENSAJEROS_BASE` (`unidades`, `inicio`, `fin`, `turno`, `tipo`, `rotacion`, `gps`; **no PINs**). Moisés was removed from the team: he only stays in `MENSAJEROS_HISTORICOS` (`activo:false`, `historico:true`) so past requests still show his name. **Never hardcode new people** (e.g. a relief messenger): they are added at runtime from Coordinación → Configuración → "Equipo y Perfiles" into the Firestore `mensajeros` collection.
+
+- `MENSAJEROS_DATA` is the runtime map (≈40 call sites read it). `rebuildMensajeros()` rebuilds it from base + `APP.mensajerosDyn` (live `onSnapshot` on `mensajeros` via `listenMensajeros()`) + historical last, then refreshes `CRON_MENSAJEROS` (`rebuildCronMensajeros()`) and the selects (`renderSelectsMensajeros()`).
+- **3x3 rotation**: `config/empresa.rotacionNocturna = {ancla:'YYYY-MM-DD', inicia:'ebert'|'victor'}` (set in Configuración, loaded into `APP.cfgRotacion`). `nocturnoEnRotacion()` alternates 3-night blocks from the anchor; before noon it counts the previous night. With no anchor, both night messengers count as on shift. `enTurno(id, date, margin)` is the single shift check.
+- **`mensajeros` docs**: id `m_<normalized name>`; `{nombre, nombreNorm, contacto, contactoNorm, tipo:'fijo'|'temporal', unidades[], inicio:'HH:MM', fin:'HH:MM', estado:'activo'|'pendiente'|'baja', origen, creadoEn, creadoPor}`. **Anti-duplicate lock** (`buscarDuplicadoMensajero()`): rejects a normalized name already active (base or dynamic) and a contact (`contactoNorm`, email or last 10 phone digits) already used, via a single `where('contactoNorm','==',x)`. A profile in `baja` is reactivated on the same id instead of duplicated. Coordinación creates `activo` profiles ("Añadir Mensajero", optional PIN to `config/pins` merge); "Registro por primera vez" on the messenger PIN screen creates `pendiente` profiles with no PIN, which Coordinación approves and gives a PIN.
 
 ### Global state: the `APP` object
 A single global `APP` object holds all client-side state: current `role`, `user`, `area`, `mensajero`, in-memory copies of Firestore data (`APP.solicitudes`, `APP.eventos`, `APP.mensajeroEstatus`, `APP.mensajeroVehiculo`, `APP.cfgPins`, `APP.cfgAreaPins`, ...), active timers, and `onSnapshot` unsubscribe handles (`APP.unsubEstatus`, `APP.unsubSolicitudes`). There is no framework/reactivity layer — state changes are followed by explicit `render*()` calls that regenerate DOM via template strings (`innerHTML =`).
@@ -67,14 +84,28 @@ The UI is a single page with `<div class="screen" id="screen-...">` blocks: `hom
 ### Three roles + a global access PIN
 Numeric PIN screens gate each role; there is no user account system:
 - **Áreas solicitantes** — gated by employee number, checked in `verificarAreaPin()` against `APP.cfgAreaPins` (from `config/areaPins`).
-- **Mensajero** — PIN checked in `verifyMPin()` against `MENSAJEROS_DATA`/`APP.cfgPins`.
+- **Mensajero** — PIN checked in `verifyMPin()` against `APP.cfgPins[id]` only (no default fallback: a messenger without a PIN gets "Aún no tienes PIN asignado", a `pendiente` profile gets "pendiente de aprobación").
 - **Coordinación / Admin** — PIN checked in `verifyAPin()` against `ADMINS_DATA`/`APP.cfgPins`.
 - Global app-access PIN (`checkAccessPin()`/`verifyAccessPin()`) gates the page once per 24h (`localStorage['riq_access']`).
 
 Firebase Auth is used **only** for an anonymous session; no role or identity is attached to it, so Firestore rules cannot yet distinguish roles (see Security notes).
 
 ### Requester flow (v2)
-`area-select` → area PIN → `cronograma-info` → `area-form` (name, **business unit**, priority, need, date/time, destination; Transporte de Personal swaps in its itinerary form) → `mensajero-select` (or the Bolsa de Vueltas for future requests) → `preview` shows an **in-app summary** (`resumenSolicitudHTML()`) → "Enviar solicitud" (`sendSolicitud()`) saves to `solicitudes` and shows the folio. Follow-up happens in-app with the folio (`screen-consulta`). Coordinación assigns from `admin-sols`; messengers take Bolsa requests with `tomarSolicitud()` and ask for help with `pedirApoyo()` (shown to peers by `renderApoyoAlerts()`).
+`area-select` → area PIN → `cronograma-info` → `area-form` (name, **business unit**, priority, need, date/time, destination; Transporte de Personal swaps in its itinerary form) → `mensajero-select` (or the Bolsa de Vueltas) → `preview` shows an **in-app summary** (`resumenSolicitudHTML()`) → "Enviar solicitud" (`sendSolicitud()`) saves to `solicitudes` and shows the folio.
+
+- **Coverage and anti-block**: `coberturaUnidad(unidad, fechaHora)` returns `{modo:'propia'|'cascada'|'bolsa'|'pendiente', ids, nota}` (excludes absences and, for today, `fuera_turno`). `renderCoberturaForm()` shows it in `#coberturaBox` with each messenger's "Libre/Ocupado a las HH:MM". When the mode is `bolsa` (e.g. OTROS, CYMA without coverage, MMS with Pedro absent) or everyone is busy, the form **never blocks**: it shows the emerald `#btnFormBolsa` "Enviar a Bolsa de Vueltas (Coordinación asignará)" → `navegarAMensajeros(true)` sets `APP.enviarABolsa` and jumps to the preview.
+- **Cascade** (`CASCADA_UNIDADES = ['HLF','CYMA']`): if no own messenger is on shift but others are, the pool is everyone on shift; `renderMensajeroListAreaConAusencias()` shows `#cascadaNotice` and preselects `getMensajeroRecomendado()`.
+- `esPendienteAsignar()` decides Bolsa: `APP.enviarABolsa`, future without messenger, or no messenger. Bolsa requests are saved with `pendienteAsignar:true`, `enviadaABolsa:true`, `mensajeroId:null`, `mensajeroNombre:'PENDIENTE DE ASIGNAR'`.
+- **Follow-up** (`screen-consulta`) is real time: `consultarEstatus()` keeps an `onSnapshot` on the folio doc (`APP.unsubConsulta`, `APP.consultaSol`) and `renderConsulta()` shows who took it, their vehicle (`getVehiculoHoy()` or the `vehiculoAsignado` snapshot), the "Asignada por Coordinación" badge and the chat button. `consultaAsignado()` hides name/vehicle for Apoyo Operativo.
+- Coordinación assigns from `admin-sols`; messengers take Bolsa requests with `tomarSolicitud()` and ask for help with `pedirApoyo()` (shown to peers by `renderApoyoAlerts()`).
+
+### Coordinación assignment (Phase 2A)
+- `renderAdminSols()` puts the **Bolsa tray** (`renderBolsaCoordinacion()`, `#bolsaCoordWrap`) on top: unit-colored `.bolsa-card`, quick "Asignar mensajero" select (`opcionesAsignacionHTML()`: on-shift first, fijo/apoyo temporal, status and current load), chat and cancel.
+- Every assignment goes through `asignarMensajeroASolicitud(solId, mid)`: `pendienteAsignar:false`, `status:'en_proceso'`, `asignadaPorCoordinacion:true`, `asignadaEn`, `asignadaPor`, `vehiculoAsignado` snapshot. The messenger card shows the "Asignada por Coordinación" badge (`renderMVueltas()`).
+- **Apoyo Operativo / Paramédicos** (`asignarApoyoOperativo()`, `.btn-paramedico`, admin only): writes `mensajeroId:'apoyo_operativo'`, `apoyoOperativo:true`, `mensajeroNombre:'Asignada por Coordinación'`. Only admin views (`nombreAsignadoAdmin()`) say "Apoyo Operativo / Paramédicos"; requester screens never do.
+
+### Per-request chat
+`#chatModal`; `abrirChat(solId)` subscribes to `solicitudes/{id}/mensajes` with `orderBy('creadoEn')` only; `enviarChat()` adds `{autorRol:'area'|'mensajero'|'coordinacion', autorNombre, texto (≤1000), creadoEn ISO}`; `chatAutor()` derives the author from `APP.role`. Text is escaped; URLs are linkified. Available from the Bolsa tray, the admin list, the messenger cards and the requester follow-up.
 
 ### Messenger flow (v2)
 1. PIN → `mLoginOk()`. If the shift check-in (`estatus/{id}.turnoCheckinKey == getTurnoKey(id)`) is not done, show `screen-mensajero-checkin`.
@@ -85,11 +116,12 @@ Firebase Auth is used **only** for an anonymous session; no role or identity is 
 
 ### Firestore collections (source of truth is the app, not a schema file)
 **Used by v2:**
-- `solicitudes` — courier requests. Folio `MSJ-DDMMYY-NNN`. Key fields: `areaId`, `area`, `areaGroup` (legacy), `unidadNegocio` (HES/HLF/MSS/OTROS) + `unidadNegocioOtro`, `solicitante`, `necesidad`, `destino`, `hora`, `fechaProgramada`, `prioridad` (alta/media/baja), `mensajeroId`/`mensajeroNombre`, `codigo` (52/58/59), `status` (pendiente/en_proceso/completada), `resultado` (completada/sin_paquete/cerrado/reprogramada/otro) + `resultadoNota`, `pendienteAsignar` (Bolsa de Vueltas), `transporte` (map with `tipo`, `empresa`, `direccion`, `contacto`, `traslados[{personas,status,puntos[{lugar,hora}]}]`; only for `areaId:'transporte'`, otherwise `null`).
+- `solicitudes` — courier requests. Folio `MSJ-DDMMYY-NNN`. Key fields: `areaId`, `area`, `areaGroup` (legacy), `unidadNegocio` (HES/HLF/CYMA/MMS/OTROS; legacy `MSS` = MMS) + `unidadNegocioOtro`, `solicitante`, `necesidad`, `destino`, `hora`, `fechaProgramada`, `prioridad` (alta/media/baja), `mensajeroId`/`mensajeroNombre`, `codigo` (52/58/59), `status` (pendiente/en_proceso/completada), `resultado` (completada/sin_paquete/cerrado/reprogramada/otro) + `resultadoNota`, `pendienteAsignar` / `enviadaABolsa` (Bolsa de Vueltas), `asignadaPorCoordinacion` + `asignadaEn`/`asignadaPor`/`vehiculoAsignado`, `apoyoOperativo` (private, admin only), subcollection `mensajes` (chat), `transporte` (map with `tipo`, `empresa`, `direccion`, `contacto`, `traslados[{personas,status,puntos[{lugar,hora}]}]`; only for `areaId:'transporte'`, otherwise `null`).
 - `solicitudes_archivo` — requests moved out by the 15-day auto-archive.
+- `mensajeros` — dynamic team profiles (see Messenger coverage matrix). Never deleted; `estado:'baja'` retires a profile.
 - `estatus/{mensajeroId}` — live status (disponible/ruta/alimentos/fuera_turno/libre), `turnoCheckinKey`, timer end timestamps, `vehiculoHoy`.
 - `agendas/{mensajeroId}`, `timers/{mensajeroId}`, `eventos` (absences/events), `bloqueos_agenda` (messenger self-blocked time), `cronogramaVueltas`, `calificaciones` (rating per folio), `tiempoExtra`, `bitacoras`.
-- `config/pins`, `config/areaPins`, `config/empresa` — runtime settings (including the *actual* PINs), read with `getDoc` in `loadConfig()` and written in `saveCfg()`.
+- `config/pins`, `config/areaPins`, `config/empresa` (incl. `rotacionNocturna`) — runtime settings (including the *actual* PINs), read with `getDoc` in `loadConfig()` and written in `saveCfg()`.
 
 **Historical only — disconnected from the v2 UI, never delete:** `flotaMovimientos`, `flotaDocs`, `flotaConfig`, `flotaSolicitudes`, `checklists_vehiculos`, `config/whatsapp` (old WhatsApp group links). Fleet management (odometer, fuel, 40-point checklist, reservations, maintenance, documents) moved to another platform; the data stays in Firestore for audit.
 
@@ -97,9 +129,9 @@ Firebase Auth is used **only** for an anonymous session; no role or identity is 
 **Never chain two `where()` clauses in the same Firestore query.** The codebase deliberately avoids composite indexes: fetch with at most one `where` (or none) and filter the rest in memory over already-loaded arrays (`APP.solicitudes`, `APP.mensajeroEstatus`, ...). Violating this produces a Firestore "missing index" runtime error in production.
 
 ### Reference data (hardcoded in the script)
-- `MENSAJEROS_DATA`: `ivan` (9–19), `moises` and `pedro` (8–18) on the morning shift; `victor` and `ebert` on the night shift (19:00–06:00). `activo:false` hides a messenger from assignment.
+- `MENSAJEROS_BASE` (the 5 base messengers, see matrix) and `MENSAJEROS_HISTORICOS` (`moises`); `MENSAJEROS_DATA` is derived at runtime. `activo:false` hides a messenger from assignment.
 - `VEHICULOS_MENSAJERIA`: the vehicle-picker catalog (`urban`, `figo`, `np300`, `aveo`, `yaris` — Toyota Yaris 2025, plates `XBE-856-C`) plus the implicit "Sin vehículo" option.
-- `AREAS`: requesting areas (`icon` is a sprite icon markup string, `group` HES/MSS — legacy grouping, not the business unit).
+- `AREAS`: requesting areas (`icon` is a sprite icon markup string, `group` HES/MMS — legacy grouping, not the business unit).
 - `UNIDADES_NEGOCIO`: see Business units.
 
 ## Business rules that must not regress
@@ -108,7 +140,8 @@ These behaviors are intentional product decisions, not bugs — do not "fix" or 
 
 - **Past date/time is blocked** when requesting a courier; the error must say specifically whether the date or the time is wrong.
 - **Required-field validation is specific**: "Ver mensajeros" names exactly which field is missing (nombre, prioridad, unidad de negocio / its name when Otros, necesidad, hora, destino).
-- **Exactly four business units** (HES, HLF / CYMA / UNIMED, MSS, Otros + mandatory name). Never add Oncológicos or any other unit as its own category.
+- **Exactly five business units** (HES, HLF, CYMA / UNIMED, MMS, Otros + mandatory name). Never add Oncológicos or any other unit as its own category.
+- **Destination is an open text field** with optional quick-fill chips, never a closed catalog.
 - **Priority semaphore has fixed criteria**: Red = patient at risk / area can't operate / VIP / direct instruction from management. Amber = needed today and time is closing in. Green = flexible timing.
 - **Transporte de Personal is a distinct request type**: one request per day, trip type, company, multi-point/multi-time itinerary, headcount, status, responsible contact. The itinerary is stored in Firestore and must render on the courier's card and in the request summary (`transporteDetalleHTML()`).
 - **Future-scheduled requests** (`fechaProgramada` after today) appear on Coordinación's calendar and the courier's upcoming events, and auto-activate on the scheduled day.
@@ -117,6 +150,9 @@ These behaviors are intentional product decisions, not bugs — do not "fix" or 
 - **Run progress codes are fixed**: 52 Enterado, 58 En ruta (paints the block proportionally to the estimated duration), 59 Terminada (forces the "resultado real" modal).
 - **Non-"completada" results require a note** (sin_paquete/cerrado/reprogramada/otro).
 - **Requests older than 15 days are auto-archived** (`checkAutoArchive()` → `archivarVueltas()`, runs on Coordinación login).
+- **The request form never blocks for lack of coverage**: if the unit has no own active messenger, the emerald "Enviar a Bolsa de Vueltas (Coordinación asignará)" button replaces the dead end.
+- **Apoyo Operativo / Paramédicos stays invisible to requesters** (no option, no label, no name in their screens).
+- **No duplicate messenger profiles** (same normalized name or contact), and no hardcoded new team members.
 - **Vehicle of the day is visibility only** — it must stay a single tap, with no odometer/fuel/checklist capture (those rules belong to the external fleet platform now).
 
 ## Roadmap: native app and in-platform notifications
@@ -127,17 +163,18 @@ The project will be packaged as a **native mobile app with Capacitor** (Google P
 - Notification-worthy events (new request, assignment, 52/58/59 changes, help requests, cancellations) must first be persisted in Firestore so the panels update via `onSnapshot`; FCM delivery will be triggered from Cloud Functions off those writes, not from the client.
 - Per-user FCM tokens need an identity, which arrives with Firebase Auth in Phase 2.
 
-## Operational rules (product spec — not yet implemented unless noted)
+## Operational rules (product spec — status noted per rule)
 
 These are agreed product rules for the next screens. Build new features to match them; do not contradict them.
 
-1. **Internal chat per request.** Each run has a live message thread inside its detail, shared by the requester, the assigned messenger and Coordinación, for notes and pickup locations/links, so nobody has to leave to WhatsApp. Planned storage: subcollection `solicitudes/{folio}/mensajes` (`autorRol`, `autorNombre`, `texto`, `creadoEn`), read with `onSnapshot` on that subcollection only (no compound `where`). A commented rule block is already in `firestore.rules`.
-2. **Visible availability and overlap blocking.** The request form itself shows each messenger's busy agenda (area, destination and estimated return time) and blocks overlapping times, including a travel margin. A request may only be **added to an existing route** when the zone matches and the messenger has not left yet. Today `checkConflictos()`, `renderDisponibilidadInteligente()` (±30 min) and the hard block in `goToPreview()` cover part of this; the agenda detail and the same-zone rule are pending.
-3. **Automatic cascade by shift schedule.** The system evaluates active shifts (e.g. Humberto at HLF until 17:00, Pedro at HES/MSS until 18:00, Iván at HES until 19:00, then Ebert and Víctor on the night shift). When a shift ends (Humberto at 17:00) or Coordinación activates a relief for an absence/trip, new runs for that unit (e.g. HLF Laboratorio) go automatically to the active pool of the messengers still on shift, without blocking the requester. Note: Humberto is **not yet** in `MENSAJEROS_DATA`; the per-messenger unit/shift mapping must be added before implementing this.
-4. **Private paramedic / ambulance support protocol.** Completely hidden from the requesters' UI. Only from Coordinación's panel, when no messenger is available and the case is critical (e.g. HLF/HES Laboratorio, or others Coordinación authorizes), the admin can assign the run to "Apoyo Operativo / Paramédicos" and the area is notified inside the app. Requesters only see that the run was assigned; nothing in their screens may reveal the option exists.
+1. **Internal chat per request.** Each run has a live message thread inside its detail, shared by the requester, the assigned messenger and Coordinación, for notes and pickup locations/links, so nobody has to leave to WhatsApp. **Implemented in Phase 2A** (see Per-request chat); rules block active in the `firestore.rules` draft.
+2. **Visible availability and overlap blocking.** The request form itself shows each messenger's busy agenda (area, destination and estimated return time) and blocks overlapping times, including a travel margin. A request may only be **added to an existing route** when the zone matches and the messenger has not left yet. Today `checkConflictos()`, `renderDisponibilidadInteligente()` (±30 min), the per-messenger "Libre/Ocupado a las HH:MM" in `renderCoberturaForm()` and the hard block in `goToPreview()` (skipped for Bolsa requests) cover part of this; the full agenda detail and the same-zone rule are pending.
+3. **Automatic cascade by shift schedule.** The system evaluates active shifts per the Messenger coverage matrix: Humberto (HLF + CYMA / UNIMED) until 17:00 → Pedro (HES + MMS) until 18:00 → Iván (HES) until 19:00 → Ebert and Víctor on the rotating 3x3 night shift. When a shift ends (Humberto at 17:00) or Coordinación activates a relief for an absence/trip ("Cobertura / Relevo HLF–HES"), new runs for that unit (e.g. HLF Laboratorio or CYMA / UNIMED) go automatically to the active pool of the messengers still on shift, without blocking the requester. **Implemented in Phase 2A** via `coberturaUnidad()` (17:00–18:00 → Pedro and Iván, 18:00–19:00 → Iván, from 19:00 → the active night messenger). The manual "Cobertura / Relevo" switch is pending; absences registered in `eventos` already remove a messenger from the pool.
+4. **Private paramedic / ambulance support protocol.** Completely hidden from the requesters' UI. Only from Coordinación's panel, when no messenger is available and the case is critical (e.g. HLF/HES Laboratorio, or others Coordinación authorizes), the admin can assign the run to "Apoyo Operativo / Paramédicos" and the area is notified inside the app. Requesters only see that the run was assigned; nothing in their screens may reveal the option exists. **Implemented in Phase 2A** (`asignarApoyoOperativo()`). Note the `apoyoOperativo` flag is still readable in Firestore by any session until Phase 2 rules.
 
 ## Security notes
 
 - Firestore is effectively open: the app reads and writes with only an anonymous session (or none), and the real PINs (`config/pins`, `config/areaPins`) are plain-text documents readable with a `getDoc`.
-- `firestore.rules` is a draft and **must not be deployed until Phase 2** (PINs migrated to Firebase Auth / Cloud Functions): it closes `config/pins`/`config/areaPins` while `loadConfig()`/`saveCfg()` still access them directly, so deploying it now would break PIN validation and the config screen. It already covers `solicitudes_archivo` and validates new requests (`unidadNegocio`, `fechaProgramada`, Transporte de Personal).
+- `firestore.rules` is a draft and **must not be deployed until Phase 2** (PINs migrated to Firebase Auth / Cloud Functions): it closes `config/pins`/`config/areaPins` while `loadConfig()`/`saveCfg()` still access them directly, so deploying it now would break PIN validation and the config screen. It already covers `solicitudes_archivo`, the chat subcollection, the `mensajeros` collection and validates new requests (5-unit `unidadNegocio`, `fechaProgramada`, Transporte de Personal).
+- Messenger PINs for the base team and dynamic profiles live only in `config/pins` (set by Coordinación); `MENSAJEROS_BASE` and `mensajeros` docs must never carry a PIN.
 - Any change touching auth, PINs or Firestore access is security-sensitive: prefer moving PIN verification server-side (Cloud Functions with custom claims) over adding new client-side PIN comparisons, and never commit new plaintext secrets to this public repo.

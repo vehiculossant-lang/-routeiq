@@ -20,6 +20,10 @@ rules_version = '2';
 //
 // Etapa 2 (custom claims): reemplazar isSignedIn() por hasRole(...) en los
 // bloques marcados con "// TODO ETAPA 2".
+//
+// Fase 2A (rama v2-mensajeria): 5 unidades de negocio (HES, HLF, CYMA, MMS,
+// OTROS), colección `mensajeros`, chat por solicitud en
+// solicitudes/{id}/mensajes. Sigue sin desplegarse.
 // ════════════════════════════════════════════════════════════════
 
 service cloud.firestore {
@@ -51,17 +55,23 @@ service cloud.firestore {
       allow update: if isSignedIn(); // TODO ETAPA 2: restringir por rol/campo
       allow delete: if isSignedIn(); // checkAutoArchive() mueve a solicitudes_archivo y borra aquí
 
-      // TODO CHAT: hilo interno por solicitud (Solicitante / Mensajero /
-      // Coordinación). Aún no existe en la app; abrir al implementarlo.
-      // match /mensajes/{msgId} {
-      //   allow read: if isSignedIn();
-      //   allow create: if isSignedIn()
-      //     && request.resource.data.keys().hasAll(['autorRol', 'texto', 'creadoEn'])
-      //     && request.resource.data.autorRol in ['area', 'mensajero', 'coordinacion']
-      //     && request.resource.data.texto is string
-      //     && request.resource.data.texto.size() <= 1000;
-      //   allow update, delete: if false;
-      // }
+      // Chat interno por solicitud (Solicitante / Mensajero / Coordinación).
+      // abrirChat() lo lee con onSnapshot + orderBy('creadoEn'); enviarChat() agrega.
+      // Mensajes inmutables: no se editan ni se borran.
+      match /mensajes/{msgId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn()
+          && request.resource.data.keys().hasOnly(['autorRol', 'autorNombre', 'texto', 'creadoEn'])
+          && request.resource.data.keys().hasAll(['autorRol', 'autorNombre', 'texto', 'creadoEn'])
+          && request.resource.data.autorRol in ['area', 'mensajero', 'coordinacion']
+          && request.resource.data.autorNombre is string
+          && request.resource.data.autorNombre.size() <= 120
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() > 0
+          && request.resource.data.texto.size() <= 1000
+          && request.resource.data.creadoEn is string;
+        allow update, delete: if false;
+      }
     }
 
     // ---------- solicitudes_archivo (vueltas > 15 días, ya cerradas) ----------
@@ -89,10 +99,12 @@ service cloud.firestore {
         && isValidTransporte(d);
     }
 
-    // Exactamente 4 unidades. OTROS exige el nombre de la unidad o aliado
-    // (p. ej. "Oncológicos"); no hay categoría separada para Oncológicos.
+    // Exactamente 5 unidades: HES, HLF, CYMA (CYMA / UNIMED), MMS, OTROS.
+    // OTROS exige el nombre de la unidad o aliado (p. ej. "Oncológicos");
+    // no hay categoría separada para Oncológicos. 'MSS' ya no se acepta en
+    // documentos nuevos; los antiguos con 'MSS' se muestran como MMS en la app.
     function isValidUnidadNegocio(d) {
-      return d.unidadNegocio in ['HES', 'HLF', 'MSS', 'OTROS']
+      return d.unidadNegocio in ['HES', 'HLF', 'CYMA', 'MMS', 'OTROS']
         && (d.unidadNegocio != 'OTROS'
             || (d.get('unidadNegocioOtro', null) is string
                 && d.unidadNegocioOtro.size() > 0
@@ -119,6 +131,33 @@ service cloud.firestore {
             && d.transporte.get('contacto', '') is string
             && d.transporte.contacto.size() > 0)
         : d.get('transporte', null) == null;
+    }
+
+    // ---------- mensajeros (Equipo y Perfiles: fijos y apoyos temporales) ----------
+    // ID determinista 'm_<nombre normalizado>' (anti-duplicado por nombre);
+    // el duplicado por contacto se revisa con una sola consulta where('contactoNorm').
+    // Coordinación crea perfiles 'activo'; el registro por primera vez desde el
+    // celular crea 'pendiente'. El PIN NUNCA vive aquí (va en config/pins).
+    match /mensajeros/{mensajeroId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && mensajeroId.matches('^m_[a-z0-9_]{3,40}$')
+        && isValidMensajero(request.resource.data);
+      allow update: if isSignedIn() // TODO ETAPA 2: solo coordinación aprueba / da de baja
+        && isValidMensajero(request.resource.data);
+      allow delete: if false; // se da de baja (estado 'baja'), nunca se borra
+    }
+
+    function isValidMensajero(d) {
+      return d.keys().hasAll(['nombre', 'nombreNorm', 'contactoNorm', 'tipo', 'unidades', 'estado'])
+        && !('pin' in d)
+        && d.nombre is string && d.nombre.size() >= 3 && d.nombre.size() <= 60
+        && d.nombreNorm is string
+        && d.contactoNorm is string && d.contactoNorm.size() > 0 && d.contactoNorm.size() <= 80
+        && d.tipo in ['fijo', 'temporal']
+        && d.unidades is list && d.unidades.size() > 0
+        && d.unidades.hasOnly(['HES', 'HLF', 'CYMA', 'MMS'])
+        && d.estado in ['activo', 'pendiente', 'baja'];
     }
 
     // ---------- estatus (estado en vivo de cada mensajero + vehiculoHoy) ----------

@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.08-v2b';
+window.APP_VERSION='2026.12.16-v2-fase2a';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -117,10 +117,11 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   --blue-pale: rgba(2,132,199,0.08);
   /* Acento por unidad de negocio */
   --bu-hes: #7C1D36;     /* HES — guinda */
-  --bu-hlf: #0284C7;     /* HLF / CYMA / UNIMED — azul clínico */
+  --bu-hlf: #0284C7;     /* HLF (Hospital 24/7 Las Fuentes) — azul clínico */
   --bu-hlf-alt: #E11D48; /*   + rojo urgencia */
-  --bu-mss: #65A30D;     /* MSS — verde olivo */
-  --bu-mss-alt: #0077B6; /*   + azul institucional */
+  --bu-cyma: #0369A1;    /* CYMA / UNIMED — azul cian institucional */
+  --bu-mms: #65A30D;     /* MMS — verde olivo */
+  --bu-mms-alt: #0077B6; /*   + azul institucional */
   --bu-otros: #475569;   /* Otros — gris pizarra */
   --font: 'Sora', sans-serif;
   --mono: 'DM Mono', monospace;
@@ -449,6 +450,9 @@ textarea.field-input{resize:vertical;min-height:72px;}
 .cal-dot{width:4px;height:4px;border-radius:50%;}
 .cal-dot.ivan{background:var(--iq-green);}
 .cal-dot.moises{background:var(--amber);}
+.cal-dot.humberto{background:#DB2777;}
+.cal-dot.victor{background:var(--bu-hes);}
+.cal-dot.ebert{background:#06B6D4;}
 .cal-dot.pedro{background:var(--blue);}
 .cal-dot.evento{background:#7C3AED;}
 .evento-card{background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;border-left:3px solid #7C3AED;}
@@ -897,11 +901,56 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .btn-primary{color:var(--on-primary);}
 .toast{display:flex;align-items:center;gap:8px;background:#0F172A;color:#FFFFFF;border-color:#0F172A;box-shadow:var(--shadow-lg);}
 .toast-ok .ic{color:#34D399;}.toast-warn .ic{color:#FBBF24;}.toast-info .ic{color:#7DD3FC;}
-/* Acento por unidad de negocio (ver UNIDADES_NEGOCIO): class="bu-hes|bu-hlf|bu-mss|bu-otros" */
+/* Acento por unidad de negocio (ver UNIDADES_NEGOCIO): class="bu-hes|bu-hlf|bu-cyma|bu-mms|bu-otros" */
 .bu-hes{--bu:var(--bu-hes);--bu-alt:var(--bu-hes);}
 .bu-hlf{--bu:var(--bu-hlf);--bu-alt:var(--bu-hlf-alt);}
-.bu-mss{--bu:var(--bu-mss);--bu-alt:var(--bu-mss-alt);}
+.bu-cyma{--bu:var(--bu-cyma);--bu-alt:var(--bu-cyma);}
+.bu-mms{--bu:var(--bu-mms);--bu-alt:var(--bu-mms-alt);}
 .bu-otros{--bu:var(--bu-otros);--bu-alt:var(--bu-otros);}
+.bu-picker .bu-chip:last-child:nth-child(odd){grid-column:1 / -1;}
+/* Destino exacto: chips de llenado rápido */
+.dest-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.dest-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--iq-border);background:#FFFFFF;color:var(--text-primary);font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;}
+.dest-chip::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--bu,var(--text-muted));}
+.dest-chip .ic{width:14px;height:14px;color:var(--text-secondary);}
+.dest-chip.no-dot::before{display:none;}
+/* Cobertura de la unidad en el formulario (anti-bloqueo + empalmes) */
+.cob-box{border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:10px;background:var(--iq-surface);font-size:12px;line-height:1.45;}
+.cob-box.cob-warn{border-color:rgba(217,119,6,0.35);background:var(--amber-pale);}
+.cob-box.cob-cascada{border-color:rgba(2,132,199,0.3);background:var(--blue-pale);}
+.cob-title{font-weight:800;color:var(--text-primary);display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.cob-row{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--iq-border);}
+.cob-row:first-of-type{border-top:0;}
+.cob-name{font-weight:700;flex:1;}
+.cob-st{font-size:10.5px;font-family:var(--mono);font-weight:700;padding:2px 8px;border-radius:999px;}
+.cob-st.libre{color:var(--iq-green);background:var(--iq-green-pale);}
+.cob-st.ocupado{color:var(--red);background:var(--red-pale);}
+.btn-bolsa{background:var(--iq-green);color:var(--on-primary);}
+/* Insignias de asignación */
+.badge-coord{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--blue);background:var(--blue-pale);border:1px solid rgba(2,132,199,0.25);border-radius:999px;padding:2px 8px;white-space:nowrap;}
+.badge-temp{display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;color:var(--amber);background:var(--amber-pale);border-radius:999px;padding:1px 7px;margin-left:4px;}
+/* Bandeja de Bolsa en Coordinación */
+.bolsa-card{background:#FFFFFF;border:1px solid var(--iq-border);border-left:5px solid var(--bu,var(--amber));border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;box-shadow:var(--shadow);}
+.bolsa-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+.bolsa-det{font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:8px;}
+.btn-paramedico{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:10px;border-radius:var(--radius-sm);border:1px dashed var(--red);background:var(--red-pale);color:var(--red);font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;}
+/* Chat interno por solicitud */
+.chat-list{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0 10px;}
+.chat-msg{max-width:82%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.4;background:var(--iq-surface);border:1px solid var(--iq-border);align-self:flex-start;word-break:break-word;}
+.chat-msg.mio{align-self:flex-end;background:var(--iq-green);color:var(--on-primary);border-color:var(--iq-green);}
+.chat-meta{font-size:10px;color:var(--text-muted);margin-top:2px;}
+.chat-msg.mio .chat-meta{color:rgba(255,255,255,0.8);}
+.chat-input-row{display:flex;gap:8px;align-items:center;}
+.btn-chat{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:5px 10px;border-radius:8px;border:1px solid var(--iq-border);background:#FFFFFF;color:var(--iq-green);cursor:pointer;font-family:var(--font);}
+/* Equipo y Perfiles */
+.team-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--iq-border);}
+.team-row:first-child{border-top:0;}
+.team-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--iq-green-pale);color:var(--iq-green);flex-shrink:0;}
+.team-info{flex:1;min-width:0;font-size:12px;color:var(--text-secondary);line-height:1.4;}
+.team-name{font-size:13px;font-weight:800;color:var(--text-primary);}
+.team-actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
+.unit-checks{display:flex;flex-wrap:wrap;gap:6px;}
+.unit-checks label{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;border:1px solid var(--iq-border);border-radius:8px;padding:6px 9px;cursor:pointer;background:#FFFFFF;}
 .bu-bar{border-left:3px solid var(--bu);}
 .bu-tag{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:700;letter-spacing:.3px;color:var(--bu);background:color-mix(in srgb,var(--bu) 8%,#FFFFFF);border:1px solid color-mix(in srgb,var(--bu) 30%,#FFFFFF);border-radius:999px;padding:2px 8px;white-space:nowrap;}
 .bu-tag::before{content:'';width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,var(--bu) 50%,var(--bu-alt) 50%);}
@@ -989,6 +1038,8 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
   <symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="m12 14 3-3"/><circle cx="12" cy="14" r="8"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-user-plus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></symbol>
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
   <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
@@ -1248,9 +1299,12 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <div id="conflictoAlert" style="display:none;background:var(--amber-pale);border:1px solid rgba(217,119,6,0.3);border-radius:var(--radius-xs);padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--amber);animation:dispPulseAmarillo 1.3s ease-in-out infinite;"></div>
             <!-- BLOQUEO DE AGENDA ALERT -->
             <div id="bloqueoAlert" style="display:none;background:var(--iq-green-pale);border:1px solid rgba(5,150,105,0.3);border-radius:var(--radius-xs);padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--iq-green);"></div>
+            <!-- COBERTURA DE LA UNIDAD: anti-bloqueo + empalmes -->
+            <div id="coberturaBox" style="display:none;"></div>
             <div class="field-group">
-              <div class="field-label">Destino</div>
-              <input class="field-input" type="text" id="fDestino" placeholder="Lugar de entrega">
+              <div class="field-label">Destino exacto</div>
+              <input class="field-input" type="text" id="fDestino" maxlength="200" placeholder="Escribe el lugar, banco, paquetería o dirección...">
+              <div class="dest-chips" id="destinoChips"></div>
             </div>
           </div>
           <div class="field-group">
@@ -1296,6 +1350,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             </div>
           </div>
         </div>
+        <button class="btn btn-primary btn-bolsa" id="btnFormBolsa" style="display:none;" onclick="navegarAMensajeros(true)"><svg class=ic><use href=#i-inbox></use></svg> Enviar a Bolsa de Vueltas (Coordinación asignará)</button>
         <button class="btn btn-primary" id="btnFormNext" onclick="navegarAMensajeros()">Ver mensajeros →</button>
         <button class="btn btn-secondary" onclick="goScreen('screen-area-select')">← Cambiar área</button>
       </div>
@@ -1357,8 +1412,8 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
               <div class="cron-leyenda-text"><span class="cron-leyenda-name">Iván — en vuelta (verde)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
             </div>
             <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#3B82F6;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">Moisés — en vuelta (azul)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
+              <div class="cron-leyenda-box" style="background:#0369A1;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
+              <div class="cron-leyenda-text"><span class="cron-leyenda-name">Humberto — en vuelta (azul)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
             </div>
             <div class="cron-leyenda-item">
               <div class="cron-leyenda-box" style="background:#F59E0B;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
@@ -1424,6 +1479,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <div id="shiftNoticeArea" style="display:none;background:var(--blue-pale);border:1px solid rgba(2,132,199,0.2);border-radius:var(--radius-sm);padding:10px 13px;margin-bottom:12px;font-size:12px;color:var(--blue);">
           <svg class=ic><use href=#i-moon></use></svg> <strong>Turno nocturno activo</strong> — Mostrando mensajeros disponibles ahora
         </div>
+        <div id="cascadaNotice" class="cob-box cob-cascada" style="display:none;margin-bottom:12px;"></div>
         <div id="allBusyNotice" class="admin-notice" style="display:none;">
           <span><svg class=ic><use href=#i-alert></use></svg></span>
           <p>Todos los mensajeros están ocupados. Puedes unirte a la <strong>Agenda de Vueltas</strong> de alguno o coordinación te asignará al primero disponible.</p>
@@ -1546,14 +1602,14 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <div class="pin-sub">Ingresa tu nombre y PIN</div>
         <select class="pin-select" id="mWho">
           <option value="">Selecciona tu nombre...</option>
-          <optgroup label="Turno Matutino">
-            <option value="ivan">Iván · 9am-7pm</option>
-            <option value="moises">Moisés · 8am-6pm</option>
-            <option value="pedro">Pedro · 8am-6pm</option>
+          <optgroup label="Turno matutino">
+            <option value="humberto">Humberto · 08:00-17:00</option>
+            <option value="pedro">Pedro · 08:00-18:00</option>
+            <option value="ivan">Iván · 09:00-19:00</option>
           </optgroup>
-          <optgroup label="Turno Nocturno">
-            <option value="victor">Víctor · 7pm-6am</option>
-            <option value="ebert">Ebert · 7pm-6am</option>
+          <optgroup label="Turno nocturno · rotativo 3x3">
+            <option value="ebert">Ebert · 19:00-07:00</option>
+            <option value="victor">Víctor · 19:00-07:00</option>
           </optgroup>
         </select>
         <div class="pin-dots">
@@ -1568,6 +1624,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <button class="pin-key" onclick="mPin('0')">0</button>
           <button class="pin-key" onclick="mPinDel()">⌫</button>
         </div>
+        <button type="button" class="btn-chat" style="margin:14px auto 0;display:flex;" onclick="abrirRegistroMensajero()"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</button>
         <div class="pin-error" id="mPinError"><svg class=ic><use href=#i-x-circle></use></svg> PIN incorrecto</div>
         
         <button class="btn btn-secondary" style="margin-top:12px;" onclick="goRole('home')">← Regresar</button>
@@ -1847,6 +1904,10 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
     <!-- ADMIN: SOLICITUDES -->
     <div class="screen" id="screen-admin-sols">
       <div style="padding-top:14px;">
+        <div id="bolsaCoordWrap" style="display:none;margin-bottom:14px;">
+          <div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas · por asignar <span id="bolsaCount"></span></div>
+          <div id="adminBolsaList"></div>
+        </div>
         <div class="section-label">Todas las solicitudes</div>
         <div class="sol-list" id="adminSolList"></div>
       </div>
@@ -1862,7 +1923,9 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         </div>
         <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
           <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--iq-green);display:inline-block;"></span>Iván</span>
-          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--amber);display:inline-block;"></span>Moisés</span>
+          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:#DB2777;display:inline-block;"></span>Humberto</span>
+          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:#06B6D4;display:inline-block;"></span>Ebert</span>
+          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--bu-hes);display:inline-block;"></span>Víctor</span>
           <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--blue);display:inline-block;"></span>Pedro</span>
           <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:#7C3AED;display:inline-block;"></span>Evento</span>
         </div>
@@ -1978,7 +2041,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
                 <option value="Laboratorio">Laboratorio</option>
                 <option value="Cuentas por Cobrar">Cuentas por Cobrar</option>
                 <option value="Exámenes Médicos">Exámenes Médicos</option>
-                <option value="MSS">MSS</option>
+                <option value="MMS">MMS</option>
                 <option value="RH">RH</option>
                 <option value="Consulta Externa">Consulta Externa</option>
                 <option value="Enfermería">Enfermería</option>
@@ -1990,11 +2053,12 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
               <div class="field-label">Mensajero</div>
               <select class="field-input" id="histMensajero">
                 <option value="">Todos</option>
-                <option value="ivan">Iván</option>
-                <option value="moises">Moisés</option>
+                <option value="humberto">Humberto</option>
                 <option value="pedro">Pedro</option>
-                <option value="victor">Víctor</option>
+                <option value="ivan">Iván</option>
                 <option value="ebert">Ebert</option>
+                <option value="victor">Víctor</option>
+                <option value="moises">Moisés (histórico)</option>
               </select>
             </div>
           </div>
@@ -2041,12 +2105,41 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <div class="field-group"><div class="field-label">PIN Diana</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinDiana" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinDiana',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="field-group"><div class="field-label">PIN Rubén</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinRuben" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinRuben',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="section-label" style="margin-top:8px;">PINs mensajeros</div>
+          <div class="field-group"><div class="field-label">PIN Humberto</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinHumberto" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinHumberto',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="field-group"><div class="field-label">PIN Iván</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinIvan" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinIvan',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <div class="field-group"><div class="field-label">PIN Moisés</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinMoises" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinMoises',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="field-group"><div class="field-label">PIN Pedro</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinPedro" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinPedro',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="section-label" style="margin-top:8px;"><svg class=ic><use href=#i-moon></use></svg> Turno nocturno</div>
           <div class="field-group"><div class="field-label">PIN Víctor</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinVictor" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinVictor',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="field-group"><div class="field-label">PIN Ebert</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinEbert" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinEbert',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
+        </div>
+        <!-- EQUIPO Y PERFILES -->
+        <div class="cfg-section">
+          <div class="section-label"><svg class=ic><use href=#i-users></use></svg> Equipo y Perfiles</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Mensajeros fijos y de apoyo temporal. Los registros hechos desde el celular quedan pendientes hasta que Coordinación los apruebe y les asigne PIN.</p>
+          <div id="equipoList"></div>
+          <div class="section-label" style="margin-top:14px;"><svg class=ic><use href=#i-user-plus></use></svg> Añadir Mensajero</div>
+          <div class="field-group"><div class="field-label">Nombre completo</div><input class="field-input" type="text" id="eqNombre" maxlength="60" placeholder="Nombre y apellido"></div>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Teléfono o correo</div><input class="field-input" type="text" id="eqContacto" maxlength="80" placeholder="10 dígitos o correo"></div>
+            <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="eqTipo"><option value="fijo">Fijo</option><option value="temporal">Apoyo temporal</option></select></div>
+          </div>
+          <div class="field-group"><div class="field-label">Unidades que cubre</div><div class="unit-checks">
+            <label><input type="checkbox" id="eqU_HES"> HES</label><label><input type="checkbox" id="eqU_HLF"> HLF</label><label><input type="checkbox" id="eqU_CYMA"> CYMA / UNIMED</label><label><input type="checkbox" id="eqU_MMS"> MMS</label>
+          </div></div>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Entrada</div><input class="field-input" type="time" id="eqInicio" value="08:00"></div>
+            <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="eqFin" value="18:00"></div>
+          </div>
+          <div class="field-group"><div class="field-label">PIN (4 dígitos, opcional)</div><div class="pin-field-wrap"><input class="field-input" type="password" id="eqPin" placeholder="••••" maxlength="4" inputmode="numeric"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('eqPin',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
+          <button class="btn btn-primary" onclick="guardarNuevoMensajero('coordinacion')"><svg class=ic><use href=#i-user-plus></use></svg> Añadir Mensajero</button>
+        </div>
+        <div class="cfg-section">
+          <div class="section-label"><svg class=ic><use href=#i-moon></use></svg> Rotación nocturna 3x3</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Indica una noche de referencia y quién la cubrió. A partir de ahí se alternan bloques de 3 noches. Sin fecha, Ebert y Víctor cuentan ambos en turno.</p>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Noche de referencia</div><input class="field-input" type="date" id="cfgRotAncla"></div>
+            <div class="field-group"><div class="field-label">La cubrió</div><select class="field-input" id="cfgRotInicia"><option value="ebert">Ebert</option><option value="victor">Víctor</option></select></div>
+          </div>
         </div>
         <div class="cfg-section">
           <div class="section-label">Empresa / Cliente</div>
@@ -2133,9 +2226,9 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <select class="field-input" id="evMensajero">
           <option value="">Seleccionar...</option>
           <optgroup label="Turno Matutino">
-            <option value="ivan">Iván</option>
-            <option value="moises">Moisés</option>
+            <option value="humberto">Humberto</option>
             <option value="pedro">Pedro</option>
+            <option value="ivan">Iván</option>
           </optgroup>
           <optgroup label="Turno Nocturno">
             <option value="victor">Víctor</option>
@@ -2186,13 +2279,48 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
       <div class="field-label">Mensajero</div>
       <select class="field-input" id="asignarSelect">
         <option value="">Seleccionar...</option>
-        <option value="ivan">Iván</option>
-        <option value="moises">Moisés</option>
-        <option value="pedro">Pedro</option>
       </select>
     </div>
     <button class="btn btn-primary" onclick="confirmAsignar()">Confirmar asignación</button>
     <button class="btn btn-secondary" onclick="closeModal('asignarModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- REGISTRO POR PRIMERA VEZ (mensajero) -->
+<div class="modal-overlay" id="registroModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</div>
+    <div class="modal-sub">Tu perfil queda pendiente hasta que Coordinación lo apruebe y te asigne PIN.</div>
+    <div class="field-group"><div class="field-label">Nombre completo</div><input class="field-input" type="text" id="regNombre" maxlength="60" placeholder="Nombre y apellido"></div>
+    <div class="two-col">
+      <div class="field-group"><div class="field-label">Teléfono o correo</div><input class="field-input" type="text" id="regContacto" maxlength="80" placeholder="10 dígitos o correo"></div>
+      <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="regTipo"><option value="temporal">Apoyo temporal</option><option value="fijo">Fijo</option></select></div>
+    </div>
+    <div class="field-group"><div class="field-label">Unidades que cubres</div><div class="unit-checks">
+      <label><input type="checkbox" id="regU_HES"> HES</label><label><input type="checkbox" id="regU_HLF"> HLF</label><label><input type="checkbox" id="regU_CYMA"> CYMA / UNIMED</label><label><input type="checkbox" id="regU_MMS"> MMS</label>
+    </div></div>
+    <div class="two-col">
+      <div class="field-group"><div class="field-label">Entrada</div><input class="field-input" type="time" id="regInicio" value="08:00"></div>
+      <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="regFin" value="18:00"></div>
+    </div>
+    <button class="btn btn-primary" onclick="guardarNuevoMensajero('registro')"><svg class=ic><use href=#i-send></use></svg> Enviar registro</button>
+    <button class="btn btn-secondary" onclick="closeModal('registroModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- CHAT INTERNO POR SOLICITUD -->
+<div class="modal-overlay" id="chatModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><svg class=ic><use href=#i-message></use></svg> Chat de la vuelta</div>
+    <div class="modal-sub" id="chatSub"></div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="chat-input-row">
+      <input class="field-input" id="chatInput" maxlength="1000" autocomplete="off" placeholder="Nota, ubicación o enlace de recolección..." onkeydown="if(event.key==='Enter')enviarChat()">
+      <button class="btn-chat" style="padding:10px 12px;" onclick="enviarChat()"><svg class=ic><use href=#i-send></use></svg> Enviar</button>
+    </div>
+    <button class="btn btn-secondary" style="margin-top:10px;" onclick="cerrarChat()">Cerrar</button>
   </div>
 </div>
 
@@ -2291,7 +2419,7 @@ const AREAS=[
   {id:'laboratorio',name:'Laboratorio',icon:'<svg class=ic><use href=#i-flask></use></svg>',group:'HES'},
   {id:'facturas',name:'Cuentas por Cobrar',icon:'<svg class=ic><use href=#i-receipt></use></svg>',group:'HES'},
   {id:'resultados',name:'Exámenes Médicos',icon:'<svg class=ic><use href=#i-clipboard></use></svg>',group:'HES'},
-  {id:'mms',name:'MSS',icon:'<svg class=ic><use href=#i-building></use></svg>',group:'MSS'},
+  {id:'mms',name:'MMS',icon:'<svg class=ic><use href=#i-building></use></svg>',group:'MMS'},
   {id:'rh',name:'RH',icon:'<svg class=ic><use href=#i-users></use></svg>',group:'HES'},
   {id:'consulta',name:'Consulta Externa',icon:'<svg class=ic><use href=#i-stethoscope></use></svg>',group:'HES'},
   {id:'enfermeria',name:'Enfermería',icon:'<svg class=ic><use href=#i-syringe></use></svg>',group:'HES'},
@@ -2300,24 +2428,69 @@ const AREAS=[
   {id:'transporte',name:'Transporte de Personal',icon:'<svg class=ic><use href=#i-bus></use></svg>',group:'HES'},
 ];
 
-// Unidades de negocio: exactamente estas 4. "Oncológicos" y cualquier aliado
+// Unidades de negocio: exactamente estas 5. "Oncológicos" y cualquier aliado
 // no listado van en OTROS con nombre obligatorio (unidadNegocioOtro).
 const UNIDADES_NEGOCIO=[
   {id:'HES',nombre:'HES',desc:'Hospital de Especialidades Santander',cls:'bu-hes'},
-  {id:'HLF',nombre:'HLF / CYMA / UNIMED',desc:'Hospital 24/7 Las Fuentes y aliados',cls:'bu-hlf'},
-  {id:'MSS',nombre:'MSS',desc:'Multiservicios Médicos Santander',cls:'bu-mss'},
+  {id:'HLF',nombre:'HLF',desc:'Hospital 24/7 Las Fuentes',cls:'bu-hlf'},
+  {id:'CYMA',nombre:'CYMA / UNIMED',desc:'CYMA / UNIMED',cls:'bu-cyma'},
+  {id:'MMS',nombre:'MMS',desc:'Multiservicios Médicos Santander',cls:'bu-mms'},
   {id:'OTROS',nombre:'Otros',desc:'Especifica la unidad o empresa aliada',cls:'bu-otros'},
 ];
+// Retrocompatibilidad: "MSS" (v2 inicial) y "MMS" (pre-v2) son la misma unidad.
+function normUnidadId(id){ return (id==='MSS'||id==='MMS')?'MMS':(id||null); }
+function unidadNombre(id){ const u=UNIDADES_NEGOCIO.find(x=>x.id===normUnidadId(id)); return u?u.nombre:(id||''); }
 
 const ADMINS_DATA={diana:{name:'Diana',pin:'9999'},ruben:{name:'Rubén',pin:'9999'}};
 
-const MENSAJEROS_DATA={
-  ivan:  {name:'Iván',   initials:'IV', zone:'Todas las áreas',      pin:'1234', turno:'matutino', inicio:9,  fin:19},
-  moises:{name:'Moisés', initials:'MO', zone:'Todas las áreas',      pin:'1234', turno:'matutino', inicio:8,  fin:18},
-  pedro: {name:'Pedro',  initials:'PE', zone:'MSS Multiservicios',   pin:'1234', turno:'matutino', inicio:8,  fin:18},
-  victor:{name:'Víctor', initials:'VI', zone:'Turno nocturno',       pin:'1234', turno:'nocturno', inicio:19, fin:6},
-  ebert: {name:'Ebert',  initials:'EB', zone:'Turno nocturno',       pin:'1005', turno:'nocturno', inicio:19, fin:6},
+// ── EQUIPO DE MENSAJERÍA ──
+// Solo los 5 mensajeros base viven en el código. Cualquier alta nueva (fijo o
+// apoyo temporal, p. ej. el teléfono rotativo) se registra en la colección
+// Firestore `mensajeros` desde Coordinación o "Registro por primera vez", con
+// candado anti-duplicados. Nunca escribir altas nuevas aquí.
+// unidades: ids de UNIDADES_NEGOCIO que cubre. rotacion: grupo del turno nocturno 3x3.
+const MENSAJEROS_BASE={
+  humberto:{name:'Humberto', initials:'HU', unidades:['HLF','CYMA'],       turno:'matutino', inicio:8,  fin:17, gps:true, tipo:'fijo'},
+  pedro:   {name:'Pedro',    initials:'PE', unidades:['HES','MMS'],        turno:'matutino', inicio:8,  fin:18, tipo:'fijo'},
+  ivan:    {name:'Iván',     initials:'IV', unidades:['HES'],              turno:'matutino', inicio:9,  fin:19, tipo:'fijo'},
+  ebert:   {name:'Ebert',    initials:'EB', unidades:['HES','HLF','CYMA'], turno:'nocturno', inicio:19, fin:7,  tipo:'fijo', rotacion:true},
+  victor:  {name:'Víctor',   initials:'VI', unidades:['HES','HLF','CYMA'], turno:'nocturno', inicio:19, fin:7,  tipo:'fijo', rotacion:true},
 };
+// Solo lectura histórica: nombres de quienes ya no operan, para que reportes,
+// historial y cronograma sigan mostrando sus vueltas pasadas.
+const MENSAJEROS_HISTORICOS={
+  moises:{name:'Moisés', initials:'MO', unidades:[], turno:'matutino', inicio:8, fin:18, tipo:'fijo', activo:false, historico:true},
+};
+// Mapa en tiempo de ejecución: base + históricos + perfiles de Firestore (rebuildMensajeros()).
+const MENSAJEROS_DATA={};
+function zonaDeUnidades(u){ return (u&&u.length)?u.map(unidadNombre).join(' · '):'Sin unidad asignada'; }
+function horaDec(v){
+  if(typeof v==='number')return v;
+  const m=String(v||'').match(/^(\d{1,2}):(\d{2})/);
+  return m?(+m[1])+(+m[2])/60:null;
+}
+function rebuildMensajeros(){
+  Object.keys(MENSAJEROS_DATA).forEach(k=>delete MENSAJEROS_DATA[k]);
+  const add=(id,m)=>{MENSAJEROS_DATA[id]=Object.assign({zone:zonaDeUnidades(m.unidades)},m);};
+  Object.entries(MENSAJEROS_BASE).forEach(([id,m])=>add(id,m));
+  (APP.mensajerosDyn||[]).forEach(d=>{
+    if(MENSAJEROS_BASE[d.id]||MENSAJEROS_HISTORICOS[d.id])return;
+    const ini=horaDec(d.inicio), fin=horaDec(d.fin);
+    add(d.id,{
+      name:d.nombre||d.id,
+      initials:(d.nombre||d.id).split(/\s+/).map(p=>p[0]).join('').slice(0,2).toUpperCase(),
+      unidades:Array.isArray(d.unidades)?d.unidades:[],
+      turno:(ini!=null&&fin!=null&&fin<ini)?'nocturno':'matutino',
+      inicio:ini==null?8:ini, fin:fin==null?18:fin,
+      tipo:d.tipo==='temporal'?'temporal':'fijo',
+      dinamico:true, estado:d.estado||'pendiente',
+      activo:d.estado==='activo',
+    });
+  });
+  // Históricos al final: solo para mostrar nombres en solicitudes pasadas
+  Object.entries(MENSAJEROS_HISTORICOS).forEach(([id,m])=>add(id,m));
+  if(typeof rebuildCronMensajeros==='function')rebuildCronMensajeros();
+}
 
 
 
@@ -2327,14 +2500,21 @@ let APP={
   calYear:new Date().getFullYear(),calMonth:new Date().getMonth(),
   asignarSolId:null,solicitudes:[],eventos:[],
   mensajeroEstatus:{},agendas:{},timers:{},
-  cfgPins:{diana:'9999',ruben:'9999',ivan:'1234',moises:'1234',pedro:'1234',victor:'1234',ebert:'1005'},
+  cfgPins:{diana:'9999',ruben:'9999',ivan:'1234',pedro:'1234',victor:'1234',ebert:'1005'},
   cfgEmpresa:'',
+  // Rotación nocturna 3x3: {ancla:'YYYY-MM-DD', inicia:'ebert'|'victor'} en config/empresa.
+  // Sin ancla configurada, ambos nocturnos cuentan como en turno.
+  cfgRotacion:null,
+  mensajerosDyn:[], unsubMensajeros:null,
+  enviarABolsa:false,
   unsubSolicitudes:null,unsubEstatus:null,unsubAgendas:null,
   bloqueosAgenda:[],
   selectedRating:null,lastFolio:null,
   mensajeroVehiculo:{},
   unidadNegocio:null,
 };
+rebuildMensajeros();
+try{ renderSelectsMensajeros(); }catch(e){ console.warn('renderSelectsMensajeros:',e); }
 
 // ── INIT ──
 document.addEventListener('firebaseReady',()=>{
@@ -2346,6 +2526,7 @@ document.addEventListener('firebaseReady',()=>{
   checkVersion();
   // Start ALL listeners immediately — no login needed
   setTimeout(()=>{
+    listenMensajeros();
     listenSolicitudes();
     listenEstatus();
     listenAgendas();
@@ -2381,21 +2562,77 @@ setInterval(()=>{
 function getCurrentShift(){
   const h=new Date().getHours(),m=new Date().getMinutes(),dec=h+(m/60);
   if(dec>=18.5&&dec<19){return'overlap';}
-  if(dec>=19||dec<6){return'nocturno';}
+  if(dec>=19||dec<7){return'nocturno';}
   return'matutino';
 }
 
+// Rotación nocturna 3 días laborales x 3 de descanso entre los nocturnos base
+// (Ebert / Víctor). Antes del mediodía cuenta la noche que empezó el día anterior.
+function nocturnoEnRotacion(id,d){
+  const m=MENSAJEROS_DATA[id];
+  if(!m||!m.rotacion)return true;
+  const r=APP.cfgRotacion;
+  if(!r||!r.ancla||!r.inicia)return true; // sin ancla configurada: ambos cuentan
+  const base=new Date(r.ancla+'T00:00:00');
+  const f=new Date(d);if(f.getHours()<12)f.setDate(f.getDate()-1);f.setHours(0,0,0,0);
+  const dias=Math.round((f-base)/86400000);
+  const bloque=((Math.floor(dias/3)%2)+2)%2;
+  const grupo=Object.keys(MENSAJEROS_BASE).filter(k=>MENSAJEROS_BASE[k].rotacion);
+  const enTurnoId=bloque===0?r.inicia:(grupo.find(k=>k!==r.inicia)||r.inicia);
+  return id===enTurnoId;
+}
+// ¿El mensajero está en su horario en el momento d? margen en horas (0.5 = traslape).
+function enTurno(id,d,margen){
+  const m=MENSAJEROS_DATA[id];
+  if(!m||m.activo===false)return false; // dado de baja o pendiente de aprobación
+  margen=margen||0;
+  const dec=d.getHours()+d.getMinutes()/60;
+  const ok=m.turno==='nocturno'
+    ? (dec>=(m.inicio-margen)||dec<(m.fin+margen))
+    : (dec>=(m.inicio-margen)&&dec<(m.fin+margen));
+  return ok&&nocturnoEnRotacion(id,d);
+}
 function getMensajerosActivos(){
-  const h=new Date().getHours(),m=new Date().getMinutes(),dec=h+(m/60);
-  return Object.keys(MENSAJEROS_DATA).filter(k=>{
-    const ms=MENSAJEROS_DATA[k];
-    if(ms.activo===false) return false; // dado de baja — nunca disponible para asignación
-    if(ms.turno==='matutino') return dec>=(ms.inicio-0.5)&&dec<=(ms.fin+0.5);
-    if(ms.turno==='nocturno') return dec>=(ms.inicio-0.5)||dec<=(ms.fin+0.5);
-    return true;
-  });
+  const now=new Date();
+  return Object.keys(MENSAJEROS_DATA).filter(k=>enTurno(k,now,0.5));
 }
 
+// ── COBERTURA POR UNIDAD + CASCADA POR TURNOS ──
+// propia: mensajeros en turno que cubren la unidad. cascada: HLF y CYMA / UNIMED
+// pasan a quien siga en turno cuando sale Humberto (17:00 -> Pedro e Iván;
+// 19:00 -> nocturno activo). bolsa: sin cobertura -> Coordinación asigna.
+const CASCADA_UNIDADES=['HLF','CYMA'];
+function fechaHoraSolicitud(){
+  const f=(typeof getFechaSeleccionada==='function')?getFechaSeleccionada():cronFechaStr(new Date());
+  const h=document.getElementById('fHora')?.value||'';
+  return h?new Date(f+'T'+h+':00'):new Date();
+}
+function coberturaUnidad(unidad,d){
+  unidad=normUnidadId(unidad);
+  const fecha=cronFechaStr(d);
+  const esHoy=fecha===cronFechaStr(new Date());
+  const enT=Object.keys(MENSAJEROS_DATA).filter(k=>{
+    if(!enTurno(k,d,0))return false;
+    if(getAusenciaParaFecha(k,fecha))return false;
+    if(esHoy&&(APP.mensajeroEstatus[k]==='fuera_turno'))return false;
+    return true;
+  });
+  if(!unidad)return {modo:'pendiente',ids:[]};
+  if(unidad==='OTROS')return {modo:'bolsa',ids:[],nota:'Las solicitudes de Otros no tienen mensajero propio: Coordinación asigna.'};
+  const propios=enT.filter(k=>(MENSAJEROS_DATA[k].unidades||[]).includes(unidad));
+  if(propios.length)return {modo:'propia',ids:propios};
+  if(CASCADA_UNIDADES.includes(unidad)&&enT.length){
+    const salieron=Object.keys(MENSAJEROS_BASE).filter(k=>MENSAJEROS_BASE[k].turno==='matutino'&&(MENSAJEROS_BASE[k].unidades||[]).includes(unidad));
+    const quien=salieron.map(k=>MENSAJEROS_DATA[k].name+' (sale '+String(MENSAJEROS_DATA[k].fin).padStart(2,'0')+':00)').join(', ');
+    return {modo:'cascada',ids:enT,nota:(quien?quien+' fuera de turno. ':'')+'Tu vuelta pasa automáticamente a: '+enT.map(k=>MENSAJEROS_DATA[k].name).join(', ')+'.'};
+  }
+  return {modo:'bolsa',ids:[],nota:'Ningún mensajero de '+unidadNombre(unidad)+' está en turno a esa hora: Coordinación asignará.'};
+}
+
+function nombresEnTurno(){
+  const ids=getMensajerosActivos();
+  return ids.length?ids.map(k=>MENSAJEROS_DATA[k].name).join(' · ')+' en turno':'';
+}
 function updateShiftUI(){
   const shift=getCurrentShift();
   const si=document.getElementById('shiftIndicator');
@@ -2408,7 +2645,7 @@ function updateShiftUI(){
     si.style.borderColor='rgba(2,132,199,0.2)';
     if(sIcon)sIcon.innerHTML='<svg class=ic><use href=#i-moon></use></svg>';
     if(sLabel)sLabel.textContent='Turno nocturno activo';
-    if(sTime)sTime.textContent='Víctor · Ebert en turno · 7:00pm — 6:00am';
+    if(sTime)sTime.textContent=(nombresEnTurno()||'Turno nocturno')+' · 7:00pm — 7:00am';
     if(sBadge){sBadge.className='shift-badge night';sBadge.innerHTML='<svg class=ic><use href=#i-moon></use></svg> NOCHE';}
   } else if(shift==='overlap'){
     si.style.borderColor='rgba(217,119,6,0.3)';
@@ -2420,7 +2657,7 @@ function updateShiftUI(){
     si.style.borderColor='rgba(217,119,6,0.2)';
     if(sIcon)sIcon.innerHTML='<svg class=ic><use href=#i-sun></use></svg>';
     if(sLabel)sLabel.textContent='Turno matutino activo';
-    if(sTime)sTime.textContent='Iván · Moisés · Pedro en turno · 8:00am — 7:00pm';
+    if(sTime)sTime.textContent=(nombresEnTurno()||'Turno matutino')+' · 8:00am — 7:00pm';
     if(sBadge){sBadge.className='shift-badge day';sBadge.innerHTML='<svg class=ic><use href=#i-sun></use></svg> DÍA';}
   }
 }
@@ -2484,6 +2721,52 @@ function selArea(id){
   document.getElementById('btnAreaNext').disabled=false;
 }
 
+// ── EQUIPO: colección `mensajeros` (altas dinámicas con candado anti-duplicados) ──
+function listenMensajeros(){
+  if(!window.db||!window.fbFns)return;
+  const{collection,onSnapshot}=window.fbFns;
+  if(APP.unsubMensajeros)APP.unsubMensajeros();
+  APP.unsubMensajeros=onSnapshot(collection(window.db,'mensajeros'),snap=>{
+    APP.mensajerosDyn=snap.docs.map(d=>({id:d.id,...d.data()}));
+    rebuildMensajeros();
+    renderSelectsMensajeros();
+    if(APP.role==='admin'){
+      const cfg=document.getElementById('screen-admin-cfg');
+      if(cfg&&cfg.classList.contains('active'))renderEquipo();
+      renderAdminDash();renderAdminSols();
+    }
+  },e=>console.warn('listenMensajeros:',e));
+}
+function normNombre(s){
+  return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()
+    .replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+}
+function normContacto(s){
+  s=String(s||'').trim().toLowerCase();
+  if(s.includes('@'))return s.replace(/\s+/g,'');
+  const d=s.replace(/\D/g,'');
+  return d.length>=10?d.slice(-10):d;
+}
+// Selectores de mensajero que dependen del equipo vivo
+function renderSelectsMensajeros(){
+  const opt=(k)=>{const m=MENSAJEROS_DATA[k];const h=(x)=>{const hh=Math.floor(x),mm=Math.round((x-hh)*60);return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');};
+    return '<option value="'+escAttr(k)+'">'+escAttr(m.name)+' · '+h(m.inicio)+'-'+h(m.fin)+'</option>';};
+  const vivos=Object.keys(MENSAJEROS_DATA).filter(k=>MENSAJEROS_DATA[k].activo!==false);
+  const grupo=(label,ids)=>ids.length?'<optgroup label="'+label+'">'+ids.map(opt).join('')+'</optgroup>':'';
+  const mat=vivos.filter(k=>MENSAJEROS_DATA[k].tipo!=='temporal'&&MENSAJEROS_DATA[k].turno!=='nocturno');
+  const noc=vivos.filter(k=>MENSAJEROS_DATA[k].tipo!=='temporal'&&MENSAJEROS_DATA[k].turno==='nocturno');
+  const tmp=vivos.filter(k=>MENSAJEROS_DATA[k].tipo==='temporal');
+  const grupos=grupo('Turno matutino',mat)+grupo('Turno nocturno · rotativo 3x3',noc)+grupo('Apoyo temporal',tmp);
+  const mWho=document.getElementById('mWho');
+  if(mWho){const v=mWho.value;mWho.innerHTML='<option value="">Selecciona tu nombre...</option>'+grupos;mWho.value=v;}
+  const ev=document.getElementById('evMensajero');
+  if(ev){const v=ev.value;ev.innerHTML='<option value="">Seleccionar...</option>'+grupos;ev.value=v;}
+  const hist=document.getElementById('histMensajero');
+  if(hist){const v=hist.value;hist.innerHTML='<option value="">Todos</option>'+Object.keys(MENSAJEROS_DATA)
+    .filter(k=>!(MENSAJEROS_DATA[k].dinamico&&MENSAJEROS_DATA[k].estado==='pendiente'))
+    .map(k=>'<option value="'+escAttr(k)+'">'+escAttr(MENSAJEROS_DATA[k].name)+(MENSAJEROS_DATA[k].activo===false?' (histórico)':'')+'</option>').join('');hist.value=v;}
+}
+
 // ── UNIDAD DE NEGOCIO ──
 function renderUnidadPicker(){
   const sel=APP.unidadNegocio;
@@ -2504,9 +2787,10 @@ function unidadFaltante(){
   if(APP.unidadNegocio==='OTROS'&&!document.getElementById('fUnidadOtro').value.trim())return 'Escribe el nombre de la unidad de negocio o empresa aliada';
   return '';
 }
-// Las solicitudes previas a v2 solo traen areaGroup ('HES' | 'MMS' -> MSS)
+// Las solicitudes previas a v2 solo traen areaGroup ('HES' | 'MMS'); las de la
+// v2 inicial pueden traer 'MSS'. Todo se muestra y filtra como MMS.
 function unidadDeSolicitud(s){
-  const id=s.unidadNegocio||(s.areaGroup==='MMS'?'MSS':s.areaGroup);
+  const id=normUnidadId(s.unidadNegocio||s.areaGroup);
   return UNIDADES_NEGOCIO.find(u=>u.id===id)||null;
 }
 function unidadTagHTML(s){
@@ -2517,9 +2801,12 @@ function unidadTagHTML(s){
 
 function goToAreaForm(){
   document.getElementById('formAreaChip').innerHTML=APP.area.icon+' '+APP.area.name;
-  // Solo MSS se deduce del área; el resto (p. ej. Laboratorio HES vs HLF) lo elige el solicitante
-  if(!APP.unidadNegocio&&APP.area.group==='MSS')APP.unidadNegocio='MSS';
+  // Solo MMS se deduce del área; el resto (p. ej. Laboratorio HES vs HLF) lo elige el solicitante
+  if(!APP.unidadNegocio&&APP.area.group==='MMS')APP.unidadNegocio='MMS';
+  APP.enviarABolsa=false;
   renderUnidadPicker();
+  renderDestinoChips();
+  renderCoberturaForm();
   checkTransporteFields();
   goScreen('screen-area-form');
 }
@@ -2548,7 +2835,59 @@ function transporteValida(){
   };
 }
 
+// ── DESTINO EXACTO: texto libre + chips opcionales de llenado rápido ──
+const DESTINO_RAPIDO=[{t:'HES',cls:'bu-hes'},{t:'HLF',cls:'bu-hlf'},{t:'CYMA / UNIMED',cls:'bu-cyma'},{t:'MMS',cls:'bu-mms'},{t:'Bancos',icon:'building'}];
+function renderDestinoChips(){
+  const el=document.getElementById('destinoChips');
+  if(!el)return;
+  el.innerHTML=DESTINO_RAPIDO.map((d,i)=>'<button type="button" class="dest-chip '+(d.cls||'no-dot')+'" onclick="llenarDestino('+i+')">'+(d.icon?ic(d.icon):'')+escAttr(d.t)+'</button>').join('');
+}
+function llenarDestino(i){
+  const d=DESTINO_RAPIDO[i],inp=document.getElementById('fDestino');
+  if(!d||!inp)return;
+  const v=inp.value.trim();
+  inp.value=!v?d.t+' · ':(v.startsWith(d.t)?v:d.t+' · '+v);
+  inp.focus();
+}
+
+// ── COBERTURA EN EL FORMULARIO: anti-bloqueo + bloqueo visual de empalmes ──
+function renderCoberturaForm(){
+  const box=document.getElementById('coberturaBox');
+  const bBolsa=document.getElementById('btnFormBolsa'),bNext=document.getElementById('btnFormNext');
+  if(!box||!bBolsa||!bNext)return null;
+  const mostrar=bolsa=>{bBolsa.style.display=bolsa?'block':'none';bNext.style.display=bolsa?'none':'block';};
+  if(!APP.unidadNegocio){box.style.display='none';mostrar(false);APP.cobertura=null;return null;}
+  const d=fechaHoraSolicitud(),fecha=cronFechaStr(d);
+  const hora=document.getElementById('fHora')?.value||'';
+  const cob=coberturaUnidad(APP.unidadNegocio,d);
+  APP.cobertura=cob;
+  if(cob.modo==='bolsa'){
+    box.className='cob-box cob-warn';
+    box.innerHTML='<div class="cob-title">'+ic('inbox')+' Sin mensajero propio en turno</div>'+escAttr(cob.nota)
+      +'<br>Tu solicitud no se bloquea: envíala a la Bolsa de Vueltas.';
+    box.style.display='block';mostrar(true);return cob;
+  }
+  const filas=cob.ids.map(k=>({k,libre:hora?evalDisponibilidadMensajero(k,fecha,hora).libre:true}));
+  const todosOcupados=!!hora&&filas.length>0&&filas.every(f=>!f.libre);
+  box.className='cob-box'+(cob.modo==='cascada'?' cob-cascada':'')+(todosOcupados?' cob-warn':'');
+  box.innerHTML='<div class="cob-title">'+ic(cob.modo==='cascada'?'refresh':'users')
+      +(cob.modo==='cascada'?' Cascada por turno':' Mensajeros de '+escAttr(unidadNombre(APP.unidadNegocio))+' en turno')+'</div>'
+    +(cob.nota?'<div style="margin-bottom:6px;">'+escAttr(cob.nota)+'</div>':'')
+    +filas.map(f=>'<div class="cob-row"><span class="cob-name">'+escAttr(MENSAJEROS_DATA[f.k].name)+'</span>'
+      +(hora?'<span class="cob-st '+(f.libre?'libre':'ocupado')+'">'+(f.libre?'Libre':'Ocupado')+' a las '+escAttr(hora)+'</span>':'')+'</div>').join('')
+    +(todosOcupados?'<div style="margin-top:6px;font-weight:700;color:var(--amber);">'+ic('alert')
+      +' Todos tienen vuelta a esa hora (margen de traslado de 30 min). Cambia la hora o envíala a la Bolsa de Vueltas.</div>':'');
+  box.style.display='block';
+  mostrar(todosOcupados);
+  return cob;
+}
+
 function checkAreaForm(){
+  const ok=checkAreaFormBase();
+  try{renderCoberturaForm();}catch(e){console.warn('renderCoberturaForm:',e);}
+  return ok;
+}
+function checkAreaFormBase(){
   const nombre=document.getElementById('fNombre').value.trim();
   if(APP.area?.id==='transporte'){
     const t=transporteValida();
@@ -2573,7 +2912,7 @@ function checkAreaForm(){
   return ok;
 }
 
-function navegarAMensajeros(){
+function navegarAMensajeros(aBolsa){
   // Read prioridad from DOM - most reliable method
   const prioEl = document.querySelector('.prio-btn.sel');
   if(prioEl){
@@ -2618,11 +2957,25 @@ function navegarAMensajeros(){
     if(!hora){showToast('Selecciona hora requerida','warn');return;}
   }
 
-  // Bolsa de Vueltas: solicitud programada sin mensajero — solo aplica a fecha futura
+  // Anti-bloqueo: sin mensajero propio en turno (o todos con empalme) -> Bolsa de Vueltas
+  let cob=null;
+  try{ cob=renderCoberturaForm(); }catch(e){ console.warn(e); }
+  const bolsaBtn=document.getElementById('btnFormBolsa');
+  const irABolsa = aBolsa || (cob&&cob.modo==='bolsa') || (bolsaBtn&&bolsaBtn.style.display==='block');
+  if(irABolsa){
+    APP.mensajero = null;
+    APP.enviarABolsa = true;
+    try{ goToPreview(); }catch(e){ console.warn(e); }
+    return;
+  }
+  APP.enviarABolsa = false;
+
+  // Bolsa de Vueltas: solicitud programada sin mensajero (fecha futura)
   if(fechaMode==='futura'){
     if(!asigModo){showToast('Elige cómo asignar el mensajero: Bolsa de Vueltas o directamente','warn');return;}
     if(asigModo==='bolsa'){
       APP.mensajero = null;
+      APP.enviarABolsa = true;
       try{ goToPreview(); }catch(e){ console.warn(e); }
       return;
     }
@@ -2657,15 +3010,15 @@ function tryGoToMensajeroSelect(){
   const hora=document.getElementById('fHora').value;
   if(APP.area?.id==='transporte'){
     const t=transporteValida();
-    if(!nombre){showToast('\u26a0\ufe0f Ingresa tu nombre');return;}
-    if(!APP.prioridad){showToast('\u26a0\ufe0f Selecciona prioridad \ud83d\udd34\ud83d\udfe1\ud83d\udfe2');return;}
-    if(!t.ok){showToast('\u26a0\ufe0f Completa empresa, direcci\u00f3n, traslado 1 y contacto');return;}
+    if(!nombre){showToast('Ingresa tu nombre');return;}
+    if(!APP.prioridad){showToast('Selecciona prioridad');return;}
+    if(!t.ok){showToast('Completa empresa, direcci\u00f3n, traslado 1 y contacto');return;}
     goToMensajeroSelect();return;
   }
-  if(!nombre){showToast('\u26a0\ufe0f Ingresa tu nombre');return;}
-  if(!APP.prioridad){showToast('\u26a0\ufe0f Selecciona prioridad \ud83d\udd34\ud83d\udfe1\ud83d\udfe2');return;}
-  if(!necesidad){showToast('\u26a0\ufe0f Describe lo que necesitas');return;}
-  if(!hora){showToast('\u26a0\ufe0f Selecciona la hora requerida');return;}
+  if(!nombre){showToast('Ingresa tu nombre');return;}
+  if(!APP.prioridad){showToast('Selecciona prioridad');return;}
+  if(!necesidad){showToast('Describe lo que necesitas');return;}
+  if(!hora){showToast('Selecciona la hora requerida');return;}
   goToMensajeroSelect();
 }
 
@@ -2693,58 +3046,84 @@ function generateFolio(){
   return`MSJ-${date}-${Math.floor(100+Math.random()*900)}`;
 }
 
-async function consultarEstatus(){
+// Seguimiento en tiempo real del folio (onSnapshot sobre el documento, sin consultas compuestas)
+function consultarEstatus(){
   const folio=document.getElementById('consultaFolio').value.trim().toUpperCase();
   if(!folio){showToast('Ingresa tu número de folio','warn');return;}
-  document.getElementById('consultaResult').style.display='none';
   if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
-  const{doc,getDoc}=window.fbFns;
-  try{
-    const snap=await getDoc(doc(window.db,'solicitudes',folio));
+  if(APP.unsubConsulta){try{APP.unsubConsulta();}catch(e){} APP.unsubConsulta=null;}
+  document.getElementById('consultaResult').style.display='none';
+  const{doc,onSnapshot}=window.fbFns;
+  APP.unsubConsulta=onSnapshot(doc(window.db,'solicitudes',folio),snap=>{
     if(!snap.exists()){
+      APP.consultaSol=null;
       document.getElementById('consultaResult').style.display='block';
       document.getElementById('consultaCard').innerHTML=`<div style="text-align:center;padding:16px;"><div style="font-size:32px;margin-bottom:8px;"><svg class=ic><use href=#i-help></use></svg></div><div style="font-size:15px;font-weight:700;color:var(--red);">Folio no encontrado</div><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Verifica el número e intenta de nuevo</div></div>`;
       return;
     }
-    const s=snap.data();
-    const mNombre = s.mensajeroNombre && s.mensajeroNombre !== 'Por asignar' ? s.mensajeroNombre : null;
-    const stMap={
-      pendiente:{icon:'<svg class=ic><use href=#i-hourglass></use></svg>', label: mNombre ? mNombre+' lo atenderá en breve' : 'Tu solicitud fue recibida, asignando mensajero...', cls:'pendiente'},
-      en_proceso:{icon:'<svg class=ic><use href=#i-bike></use></svg>', label: mNombre ? mNombre+' va en camino (58)' : 'Mensajero en camino (58)', cls:'en_proceso'},
-      completada:{icon:'<svg class=ic><use href=#i-check></use></svg>', label: mNombre ? 'Entrega completada por '+mNombre+' ✓' : 'Entrega completada (59)', cls:'completada'},
-      cancelada:{icon:'<svg class=ic><use href=#i-ban></use></svg>', label:'Solicitud cancelada', cls:'pendiente'},
-    };
-    const st=stMap[s.status]||stMap['pendiente'];
-    const pLabel=s.prioridad==='alta'?'<i class=dot-r></i> Alta':s.prioridad==='media'?'<i class=dot-a></i> Media':'<i class=dot-g></i> Baja';
-    document.getElementById('consultaResult').style.display='block';
-    document.getElementById('consultaCard').innerHTML=`
-      <div style="text-align:center;margin-bottom:14px;">
-        <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px;">Folio</div>
-        <div style="font-size:22px;font-weight:800;color:var(--iq-green);font-family:var(--mono);letter-spacing:2px;">${folio}</div>
-      </div>
-      <div class="status-display ${st.cls}">
-        <div class="status-emoji">${st.icon}</div>
-        <div class="status-text ${st.cls}">${st.label}</div>
-        ${s.status==='en_proceso'?`<div style="font-size:11px;color:var(--blue);margin-top:4px;"><svg class=ic><use href=#i-bike></use></svg> ${s.mensajeroNombre} va en camino</div>`:''}
-      </div>
-      <div class="detail-row"><span class="detail-key"><svg class=ic><use href=#i-map-pin></use></svg> Área</span><span class="detail-val">${s.area}</span></div>
-      <div class="detail-row"><span class="detail-key"><svg class=ic><use href=#i-clipboard></use></svg> Solicitud</span><span class="detail-val">${s.necesidad}</span></div>
-      <div class="detail-row"><span class="detail-key"><svg class=ic><use href=#i-zap></use></svg> Prioridad</span><span class="detail-val">${pLabel}</span></div>
-      <div class="detail-row"><span class="detail-key"><svg class=ic><use href=#i-clock></use></svg> Para las</span><span class="detail-val">${s.hora} hrs</span></div>
-      <div class="detail-row"><span class="detail-key"><svg class=ic><use href=#i-bike></use></svg> Mensajero</span><span class="detail-val">${s.mensajeroNombre||'Por asignar'}</span></div>
-      <div class="track-list" style="margin-top:12px;">
-        <div class="track-item ${['pendiente','en_proceso','completada'].includes(s.status)?'done':''}"><div class="track-dot"></div>Solicitud recibida ✓</div>
-        <div class="track-item ${s.status==='en_proceso'?'active':s.status==='completada'?'done':''}"><div class="track-dot"></div>Mensajero en ruta ${s.mensajeroNombre&&s.status!=='pendiente'?'· '+s.mensajeroNombre:''}</div>
-        <div class="track-item ${s.status==='completada'?'done':''}"><div class="track-dot"></div>Entrega completada (59)</div>
-      </div>
-      <button class="btn btn-primary" style="margin-top:12px;" onclick="consultarEstatus()"><svg class=ic><use href=#i-refresh></use></svg> Actualizar</button>
-      ${s.status!=='completada'&&!s.cancelada?`<button class="btn" style="background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,0.2);margin-top:6px;" onclick="openCancel('${folio}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-ban></use></svg> Cancelar mi solicitud</button>`:''}
-      ${s.status==='completada'?`<button class="btn btn-secondary" onclick="goScreen('screen-rating');APP.lastFolio='${folio}';"><svg class=ic><use href=#i-star></use></svg> Calificar servicio</button>`:''}`;
-  }catch(e){console.error(e);showToast('Error al consultar','warn');}
+    APP.consultaSol={id:snap.id,...snap.data()};
+    renderConsulta();
+  },e=>{console.error(e);showToast('Error al consultar','warn');});
+}
+
+// Lo que el área ve del mensajero asignado. Nunca revela el protocolo de Apoyo Operativo.
+function consultaAsignado(s){
+  if(s.pendienteAsignar||!s.mensajeroId||s.mensajeroId==='admin')return null;
+  if(s.apoyoOperativo)return {nombre:'Asignada por Coordinación',veh:''};
+  const m=MENSAJEROS_DATA[s.mensajeroId];
+  const nombre=m?m.name:(s.mensajeroNombre||'');
+  const v=getVehiculoHoy(s.mensajeroId)||s.vehiculoAsignado||null;
+  return {nombre,veh:v?vehiculoHoyLabel(v):''};
+}
+
+function renderConsulta(){
+  const s=APP.consultaSol;
+  if(!s)return;
+  const folio=s.id;
+  const asig=consultaAsignado(s);
+  const mNombre=asig?escAttr(asig.nombre):null;
+  const enBolsa=s.pendienteAsignar===true;
+  const stMap={
+    pendiente:{icon:ic('hourglass'), label: enBolsa ? 'En Bolsa de Vueltas: Coordinación asignará mensajero' : mNombre ? mNombre+' lo atenderá en breve' : 'Tu solicitud fue recibida, asignando mensajero...', cls:'pendiente'},
+    en_proceso:{icon:ic('bike'), label: mNombre ? (s.codigo==='58'?mNombre+' va en camino (58)':mNombre+' tomó tu vuelta') : 'Vuelta asignada', cls:'en_proceso'},
+    completada:{icon:ic('check'), label: mNombre ? 'Entrega completada por '+mNombre : 'Entrega completada (59)', cls:'completada'},
+  };
+  const st=s.cancelada?{icon:ic('ban'),label:'Solicitud cancelada',cls:'pendiente'}:(stMap[s.status]||stMap['pendiente']);
+  const pLabel=s.prioridad==='alta'?'<i class=dot-r></i> Alta':s.prioridad==='media'?'<i class=dot-a></i> Media':'<i class=dot-g></i> Baja';
+  const fila=(icon,k,v)=>`<div class="detail-row"><span class="detail-key">${ic(icon)} ${k}</span><span class="detail-val">${v}</span></div>`;
+  document.getElementById('consultaResult').style.display='block';
+  document.getElementById('consultaCard').innerHTML=`
+    <div style="text-align:center;margin-bottom:14px;">
+      <div style="font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:4px;">Folio</div>
+      <div style="font-size:22px;font-weight:800;color:var(--iq-green);font-family:var(--mono);letter-spacing:2px;">${escAttr(folio)}</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">${ic('refresh')} Se actualiza en tiempo real</div>
+    </div>
+    <div class="status-display ${st.cls}">
+      <div class="status-emoji">${st.icon}</div>
+      <div class="status-text ${st.cls}">${st.label}</div>
+      ${s.asignadaPorCoordinacion&&!s.cancelada?'<div style="margin-top:6px;"><span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span></div>':''}
+    </div>
+    ${fila('map-pin','Área',escAttr(s.area))}
+    ${unidadTagHTML(s)?fila('hospital','Unidad',unidadTagHTML(s)):''}
+    ${fila('clipboard','Solicitud',escAttr(s.necesidad))}
+    ${s.destino?fila('pin','Destino',escAttr(s.destino)):''}
+    ${fila('zap','Prioridad',pLabel)}
+    ${fila('clock','Para las',escAttr(s.hora)+' hrs'+(s.fechaProgramada?' · '+escAttr(s.fechaProgramada):''))}
+    ${fila('bike','Mensajero',mNombre||(enBolsa?'Bolsa de Vueltas':'Por asignar'))}
+    ${asig&&asig.veh?fila('car','Vehículo',escAttr(asig.veh)):''}
+    <div class="track-list" style="margin-top:12px;">
+      <div class="track-item done"><div class="track-dot"></div>Solicitud recibida</div>
+      <div class="track-item ${asig?'done':''}"><div class="track-dot"></div>Mensajero asignado ${mNombre?'· '+mNombre:''}</div>
+      <div class="track-item ${s.status==='en_proceso'&&s.codigo==='58'?'active':s.status==='completada'?'done':''}"><div class="track-dot"></div>En ruta (58)</div>
+      <div class="track-item ${s.status==='completada'?'done':''}"><div class="track-dot"></div>Entrega completada (59)</div>
+    </div>
+    ${!s.cancelada?`<button class="btn btn-secondary" style="margin-top:12px;" onclick="abrirChat('${escAttr(folio)}')">${ic('message')} Chat con mensajero y Coordinación</button>`:''}
+    ${s.status!=='completada'&&!s.cancelada?`<button class="btn" style="background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,0.2);margin-top:6px;" onclick="openCancel('${escAttr(folio)}','${escAttr(s.area)}','${escAttr(s.hora)}')">${ic('ban')} Cancelar mi solicitud</button>`:''}
+    ${s.status==='completada'?`<button class="btn btn-secondary" onclick="goScreen('screen-rating');APP.lastFolio='${escAttr(folio)}';">${ic('star')} Calificar servicio</button>`:''}`;
 }
 
 function resetArea(){
-  APP.area=null;APP.prioridad=null;APP.mensajero=null;APP.unidadNegocio=null;
+  APP.area=null;APP.prioridad=null;APP.mensajero=null;APP.unidadNegocio=null;APP.enviarABolsa=false;APP.cobertura=null;
   ['fNombre','fUnidadOtro','fNecesidad','fHora','fDestino','fObs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('sel'));
   document.getElementById('btnAreaNext').disabled=true;
@@ -2764,10 +3143,14 @@ function verifyMPin(){
   const who=document.getElementById('mWho').value;
   if(!who){showPinErr('mPinError','Selecciona tu nombre');mPinBuf='';updMDots();return;}
   if(MENSAJEROS_DATA[who]?.activo===false){
-    showPinErr('mPinError','Cuenta inactiva. Contacta a Coordinación.');
+    showPinErr('mPinError',MENSAJEROS_DATA[who]?.estado==='pendiente'?'Tu registro está pendiente de aprobación por Coordinación.':'Cuenta inactiva. Contacta a Coordinación.');
     mPinBuf='';updMDots();return;
   }
-  const pin=APP.cfgPins[who]||MENSAJEROS_DATA[who]?.pin||'1234';
+  const pin=APP.cfgPins[who]||'';
+  if(!pin){
+    showPinErr('mPinError','Aún no tienes PIN asignado. Pide a Coordinación que te lo asigne.');
+    mPinBuf='';updMDots();return;
+  }
   if(normalizePin(mPinBuf)===normalizePin(pin)){
     mPinIntentos=0;
     APP.user={id:who,...MENSAJEROS_DATA[who]};
@@ -2929,6 +3312,7 @@ function listenEstatus(){
     }
     if(APP.role==='admin')renderAdminDash();
     renderMensajeroListArea();
+    if(APP.consultaSol)try{renderConsulta();}catch(e){}
   });
 }
 
@@ -3195,10 +3579,12 @@ function renderMVueltas(){
         </div>
         <div style="display:flex;gap:6px;margin-top:6px;">
           <button class="edit-btn" onclick="openEditVuelta('${s.id}')"><svg class=ic><use href=#i-pencil></use></svg> Editar</button>
+          <button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>
           ${!s.necesitaApoyo?`<button class="btn-apoyo" onclick="pedirApoyo('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-lifebuoy></use></svg> Pedir apoyo</button>`:'<div style="font-size:10px;color:var(--red);font-family:var(--mono);padding:4px 0;"><svg class=ic><use href=#i-lifebuoy></use></svg> Apoyo solicitado...</div>'}
         </div>`;
     return`<div class="vuelta-card ${s.prioridad||'baja'} ${isComp?'completada':''}">
       <div class="vuelta-header"><span>${getAreaIcon(s.areaId)}</span><span class="vuelta-area">${s.area}</span>${unidadTagHTML(s)}<span class="vuelta-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
+      ${s.asignadaPorCoordinacion?'<div style="margin:2px 0 6px;"><span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span></div>':''}
       <div class="vuelta-detail">${s.transporte
         ?`<strong><svg class=ic><use href=#i-clipboard></use></svg></strong> ${s.necesidad}${transporteDetalleHTML(s.transporte)}`
         :`<strong><svg class=ic><use href=#i-clipboard></use></svg></strong> ${s.necesidad}<br><strong><svg class=ic><use href=#i-pin></use></svg></strong> ${s.destino||'—'}<br><strong><svg class=ic><use href=#i-clock></use></svg></strong> Para las ${s.hora} hrs`}</div>
@@ -3498,44 +3884,134 @@ function renderAdminDash(){
     + renderSemaforoConAusencias(sols);
 }
 
+// ── ASIGNACIÓN DESDE COORDINACIÓN (Bolsa, cascada, apoyos temporales) ──
+function cargaMensajero(k){
+  return (APP.solicitudes||[]).filter(s=>s.mensajeroId===k&&s.status!=='completada'&&!s.cancelada).length;
+}
+function etiquetaMensajeroOpcion(k){
+  const m=MENSAJEROS_DATA[k];
+  const st=APP.mensajeroEstatus[k]||'disponible';
+  const c=cargaMensajero(k);
+  return m.name+(m.tipo==='temporal'?' (apoyo temporal)':'')+' · '+stLabel(st,false)+' · '+c+' vuelta'+(c!==1?'s':'')+' activa'+(c!==1?'s':'');
+}
+function opcionesAsignacionHTML(placeholder){
+  const ahora=new Date();
+  const hoy=cronFechaStr(ahora);
+  const activos=Object.keys(MENSAJEROS_DATA).filter(k=>MENSAJEROS_DATA[k].activo!==false);
+  const enT=activos.filter(k=>{try{return enTurno(k,ahora,0.5)&&!getAusenciaParaFecha(k,hoy);}catch(e){return false;}});
+  const resto=activos.filter(k=>!enT.includes(k)&&!getAusenciaParaFecha(k,hoy));
+  const opt=k=>'<option value="'+k+'">'+escAttr(etiquetaMensajeroOpcion(k))+'</option>';
+  return '<option value="">'+(placeholder||'Asignar mensajero...')+'</option>'
+    +(enT.length?'<optgroup label="En turno ahora">'+enT.map(opt).join('')+'</optgroup>':'')
+    +(resto.length?'<optgroup label="Fuera de turno">'+resto.map(opt).join('')+'</optgroup>':'');
+}
+async function asignarMensajeroASolicitud(solId,mid){
+  const m=MENSAJEROS_DATA[mid];
+  if(!m){showToast('Selecciona mensajero','warn');return false;}
+  const v=getVehiculoHoy(mid);
+  const data={
+    mensajeroId:mid, mensajeroNombre:m.name, status:'en_proceso',
+    pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:false,
+    asignadaEn:new Date().toISOString(), asignadaPor:APP.user?.name||'Coordinación',
+    vehiculoAsignado:v?{id:v.id,nombre:v.nombre,placas:v.placas||''}:null,
+  };
+  if(window.db&&window.fbFns){
+    const{doc,updateDoc}=window.fbFns;
+    try{ await updateDoc(doc(window.db,'solicitudes',solId),data); }
+    catch(e){ console.error('asignar:',e); showToast('No se pudo asignar. Revisa la conexión.','warn'); return false; }
+  }
+  const loc=(APP.solicitudes||[]).find(s=>s.id===solId); if(loc)Object.assign(loc,data);
+  showToast('Asignada a '+m.name,'ok');
+  try{renderAdminSols();}catch(e){}
+  return true;
+}
+// Protocolo privado: solo existe en el panel de Coordinación. El área solo ve "Asignada por Coordinación".
+async function asignarApoyoOperativo(solId){
+  if(APP.role!=='admin')return;
+  if(!confirm('Asignar esta vuelta a Apoyo Operativo / Paramédicos?\n\nUsar solo cuando no hay mensajero disponible y el caso es crítico. El área verá únicamente que la vuelta fue asignada.'))return;
+  const data={
+    mensajeroId:'apoyo_operativo', mensajeroNombre:'Asignada por Coordinación', status:'en_proceso',
+    pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:true,
+    asignadaEn:new Date().toISOString(), asignadaPor:APP.user?.name||'Coordinación', vehiculoAsignado:null,
+  };
+  if(window.db&&window.fbFns){
+    const{doc,updateDoc}=window.fbFns;
+    try{ await updateDoc(doc(window.db,'solicitudes',solId),data); }
+    catch(e){ console.error('apoyo operativo:',e); showToast('No se pudo asignar. Revisa la conexión.','warn'); return; }
+  }
+  const loc=(APP.solicitudes||[]).find(s=>s.id===solId); if(loc)Object.assign(loc,data);
+  showToast('Asignada a Apoyo Operativo / Paramédicos','ok');
+  try{renderAdminSols();}catch(e){}
+}
+function nombreAsignadoAdmin(s){
+  if(s.apoyoOperativo)return 'Apoyo Operativo / Paramédicos';
+  return s.mensajeroId&&MENSAJEROS_DATA[s.mensajeroId]?MENSAJEROS_DATA[s.mensajeroId].name:(s.mensajeroNombre||'—');
+}
+function solsEnBolsa(){
+  return (APP.solicitudes||[]).filter(s=>s.pendienteAsignar===true&&!s.cancelada&&s.status!=='completada')
+    .sort((a,b)=>((a.fechaProgramada||'')+(a.hora||'')).localeCompare((b.fechaProgramada||'')+(b.hora||'')));
+}
+function renderBolsaCoordinacion(bolsa){
+  const wrap=document.getElementById('bolsaCoordWrap');
+  const el=document.getElementById('adminBolsaList');
+  if(!wrap||!el)return;
+  if(!bolsa.length){wrap.style.display='none';el.innerHTML='';return;}
+  wrap.style.display='block';
+  const cnt=document.getElementById('bolsaCount'); if(cnt)cnt.textContent='('+bolsa.length+')';
+  el.innerHTML=bolsa.map(s=>{
+    const u=unidadDeSolicitud(s);
+    const prio=s.prioridad||'baja';
+    return '<div class="bolsa-card '+(u?u.cls:'')+'">'
+      +'<div class="bolsa-head">'+getAreaIcon(s.areaId)+'<strong style="font-size:13px;">'+escAttr(s.area)+'</strong>'+unidadTagHTML(s)
+      +'<span class="sol-prio '+prio+'">'+prio.toUpperCase()+'</span>'
+      +'<span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--iq-green);">'+escAttr(s.folio||s.id)+'</span></div>'
+      +'<div class="bolsa-det">'+ic('clipboard')+' '+escAttr(s.necesidad)
+      +'<br>'+ic('user')+' '+escAttr(s.solicitante)+' · '+ic('clock')+' '+escAttr(s.hora||'—')+' hrs'
+      +(s.fechaProgramada?' · '+ic('calendar')+' '+escAttr(s.fechaProgramada):'')
+      +(s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):'')+'</div>'
+      +'<div class="sol-assign-row"><select class="sol-select" id="ssel-'+s.id+'">'+opcionesAsignacionHTML()+'</select>'
+      +'<button class="sol-btn" onclick="asignarSol(\''+s.id+'\')">Asignar</button></div>'
+      +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'
+      +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat</button>'
+      +'<button class="btn-cancel" onclick="openCancel(\''+s.id+'\',\''+escAttr(s.area)+'\',\''+escAttr(s.hora)+'\')">'+ic('ban')+' Cancelar</button></div>'
+      +'<button class="btn-paramedico" onclick="asignarApoyoOperativo(\''+s.id+'\')">'+ic('siren')+' Asignar Apoyo Operativo / Paramédicos</button>'
+      +'</div>';
+  }).join('');
+}
+
 function renderAdminSols(){
   const list=document.getElementById('adminSolList');
-  if(!APP.solicitudes.length){list.innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-inbox></use></svg></div><p>Sin solicitudes aún</p></div>';return;}
-  list.innerHTML=APP.solicitudes.map(s=>{
-    const mName=s.mensajeroId&&MENSAJEROS_DATA[s.mensajeroId]?MENSAJEROS_DATA[s.mensajeroId].name:s.mensajeroNombre||'—';
-    // Logic: show assign only if no mensajero assigned yet
+  if(!list)return;
+  const bolsa=solsEnBolsa();
+  renderBolsaCoordinacion(bolsa);
+  const resto=(APP.solicitudes||[]).filter(s=>!bolsa.includes(s));
+  if(!resto.length){list.innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-inbox></use></svg></div><p>Sin solicitudes aún</p></div>';return;}
+  list.innerHTML=resto.map(s=>{
+    const mName=escAttr(nombreAsignadoAdmin(s));
     const yaAsignado = s.mensajeroId && s.mensajeroId !== 'admin';
-    const statusHtml = s.cancelada ? `<div style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> Cancelada · ${s.motivoCancelacion||''}</div>`
-      : s.status==='completada' ? `<div class="sol-status completado">✓ 59 Completada</div>`
-      : s.status==='en_proceso' ? `<div class="sol-status asignado"><svg class=ic><use href=#i-bike></use></svg> En ruta · ${mName}
-          <button class="btn-cancel" style="margin-left:8px;" onclick="openCancel('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-ban></use></svg></button>
+    const chatBtn = `<button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>`;
+    const coordBadge = s.asignadaPorCoordinacion ? '<span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span>' : '';
+    const statusHtml = s.cancelada ? `<div style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> Cancelada · ${escAttr(s.motivoCancelacion||'')}</div>`
+      : s.status==='completada' ? `<div class="sol-status completado">${ic('check')} 59 Completada · ${mName}</div>`
+      : s.status==='en_proceso' ? `<div class="sol-status asignado" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><svg class=ic><use href=#i-bike></use></svg> ${mName}
+          <button class="sol-btn" style="font-size:10px;padding:4px 8px;" onclick="openAsignar('${s.id}','${escAttr(s.area)}')">Reasignar</button>
         </div>`
-      : yaAsignado ? `<div class="sol-status asignado" style="display:flex;align-items:center;gap:8px;">
+      : yaAsignado ? `<div class="sol-status asignado" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <svg class=ic><use href=#i-bike></use></svg> Asignado: ${mName}
-          <button class="sol-btn" style="font-size:10px;padding:4px 8px;" onclick="openAsignar('${s.id}','${s.area}')">Reasignar</button>
-          <button class="btn-cancel" onclick="openCancel('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-ban></use></svg></button>
+          <button class="sol-btn" style="font-size:10px;padding:4px 8px;" onclick="openAsignar('${s.id}','${escAttr(s.area)}')">Reasignar</button>
         </div>`
       : `<div class="sol-assign-row">
-          <select class="sol-select" id="ssel-${s.id}">
-            <option value="">Asignar a...</option>
-            ${getMensajerosActivos().map(k=>{
-              const ausencia = getAusenciaParaFecha(k, new Date().toISOString().slice(0,10));
-              if(ausencia) return '';
-              const st = APP.mensajeroEstatus[k]||'disponible';
-              const pending = (APP.solicitudes||[]).filter(s=>s.mensajeroId===k&&s.status!=='completada'&&s.status!=='cancelada').length;
-              const stLbl = stLabel(st,false);
-              return '<option value="'+k+'">'+MENSAJEROS_DATA[k].name+' · '+stLbl+' · '+pending+' vuelta'+(pending!==1?'s':'')+' pendiente'+(pending!==1?'s':'')+'</option>';
-            }).filter(Boolean).join('')}
-          </select>
+          <select class="sol-select" id="ssel-${s.id}">${opcionesAsignacionHTML()}</select>
           <button class="sol-btn" onclick="asignarSol('${s.id}')">Asignar</button>
-          <button class="btn-cancel" onclick="openCancel('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-ban></use></svg></button>
         </div>`;
     return`<div class="sol-card ${s.prioridad||'baja'} ${s.status==='completada'?'completada':''}">
-      <div class="sol-header"><span>${getAreaIcon(s.areaId)}</span><span class="sol-area">${s.area}</span>${unidadTagHTML(s)}<span class="sol-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
-      <div class="sol-detail"><svg class=ic><use href=#i-clipboard></use></svg> ${s.necesidad}<br><svg class=ic><use href=#i-user></use></svg> ${s.solicitante} · <svg class=ic><use href=#i-clock></use></svg> ${s.hora} hrs · Folio: <span style="font-family:var(--mono);color:var(--iq-green);">${s.folio||s.id}</span>
-        ${s.cancelada?'<br><span style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> CANCELADA — '+s.motivoCancelacion+'</span>':''}
+      <div class="sol-header"><span>${getAreaIcon(s.areaId)}</span><span class="sol-area">${escAttr(s.area)}</span>${unidadTagHTML(s)}<span class="sol-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
+      <div class="sol-detail"><svg class=ic><use href=#i-clipboard></use></svg> ${escAttr(s.necesidad)}<br><svg class=ic><use href=#i-user></use></svg> ${escAttr(s.solicitante)} · <svg class=ic><use href=#i-clock></use></svg> ${escAttr(s.hora)} hrs · Folio: <span style="font-family:var(--mono);color:var(--iq-green);">${escAttr(s.folio||s.id)}</span>
+        ${s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):''}
+        ${s.cancelada?'<br><span style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> CANCELADA — '+escAttr(s.motivoCancelacion)+'</span>':''}
       </div>
-      ${!s.cancelada&&s.status!=='completada'?`<div style="margin-bottom:6px;"><button class="btn-cancel" onclick="openCancel('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-ban></use></svg> Cancelar vuelta</button></div>`:''}
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px;">${coordBadge}${chatBtn}
+      ${!s.cancelada&&s.status!=='completada'?`<button class="btn-cancel" onclick="openCancel('${s.id}','${escAttr(s.area)}','${escAttr(s.hora)}')"><svg class=ic><use href=#i-ban></use></svg> Cancelar vuelta</button>`:''}</div>
       ${statusHtml}
     </div>`;
   }).join('');
@@ -3544,33 +4020,81 @@ function renderAdminSols(){
 async function asignarSol(id){
   const sel=document.getElementById('ssel-'+id);
   if(!sel?.value){showToast('Selecciona mensajero','warn');return;}
-  if(window.db&&window.fbFns){
-    const{doc,updateDoc}=window.fbFns;
-    await updateDoc(doc(window.db,'solicitudes',id),{mensajeroId:sel.value,mensajeroNombre:MENSAJEROS_DATA[sel.value].name,status:'en_proceso'});
-  }
-  showToast(`Asignado a ${MENSAJEROS_DATA[sel.value].name}`,'ok');
+  await asignarMensajeroASolicitud(id,sel.value);
 }
 
 function openAsignar(id,area){APP.asignarSolId=id;document.getElementById('asignarSub').textContent=area;openModal('asignarModal');}
-function openAsignarDirect(mid){APP.asignarSolId=null;document.getElementById('asignarSelect').value=mid;document.getElementById('asignarSub').textContent='Asignación directa';openModal('asignarModal');}
+function openAsignarDirect(mid){APP.asignarSolId=null;openModal('asignarModal');document.getElementById('asignarSelect').value=mid;document.getElementById('asignarSub').textContent='Asignación directa';}
 async function confirmAsignar(){
   const val=document.getElementById('asignarSelect').value;
   if(!val){showToast('Selecciona mensajero','warn');return;}
-  if(APP.asignarSolId&&window.db&&window.fbFns){
-    const{doc,updateDoc}=window.fbFns;
-    await updateDoc(doc(window.db,'solicitudes',APP.asignarSolId),{mensajeroId:val,mensajeroNombre:MENSAJEROS_DATA[val].name,status:'en_proceso'});
+  if(APP.asignarSolId){
+    const ok=await asignarMensajeroASolicitud(APP.asignarSolId,val);
+    if(!ok)return;
   }
   closeModal('asignarModal');
-  showToast(`Asignado a ${MENSAJEROS_DATA[val].name}`,'ok');
 }
 
 // ── ASIGNAR MODAL OPTIONS ──
-// Update asignarSelect with active mensajeros
 function updateAsignarOptions(){
   const sel=document.getElementById('asignarSelect');
   if(!sel)return;
-  sel.innerHTML=`<option value="">Seleccionar...</option>`+
-    getMensajerosActivos().map(k=>`<option value="${k}">${MENSAJEROS_DATA[k].name} · ${APP.mensajeroEstatus[k]||'disponible'} · Agenda:${(APP.agendas[k]||[]).length}/3</option>`).join('');
+  sel.innerHTML=opcionesAsignacionHTML('Seleccionar...');
+}
+
+// ── CHAT INTERNO POR SOLICITUD (subcolección solicitudes/{id}/mensajes) ──
+const CHAT={solId:null,unsub:null,sol:null};
+function chatAutor(){
+  if(APP.role==='admin')return {rol:'coordinacion',nombre:APP.user?.name||'Coordinación'};
+  if(APP.role==='mensajero')return {rol:'mensajero',nombre:APP.user?.name||'Mensajero'};
+  const s=CHAT.sol||{};
+  return {rol:'area',nombre:s.solicitante||s.area||'Área solicitante'};
+}
+function chatTextoHTML(t){
+  return escAttr(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;">$1</a>');
+}
+function abrirChat(solId){
+  if(!solId)return;
+  cerrarChat(true);
+  CHAT.solId=solId;
+  CHAT.sol=(APP.solicitudes||[]).find(s=>s.id===solId)||(APP.consultaSol&&APP.consultaSol.id===solId?APP.consultaSol:null);
+  const sub=document.getElementById('chatSub');
+  if(sub)sub.textContent='Folio '+solId+(CHAT.sol?' · '+(CHAT.sol.area||''):'');
+  const list=document.getElementById('chatList');
+  if(list)list.innerHTML='<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">Cargando mensajes...</div>';
+  openModal('chatModal');
+  if(!window.db||!window.fbFns){if(list)list.innerHTML='<div style="font-size:12px;color:var(--red);text-align:center;padding:12px;">Sin conexión</div>';return;}
+  const{collection,query,orderBy,onSnapshot}=window.fbFns;
+  const yo=chatAutor();
+  CHAT.unsub=onSnapshot(query(collection(window.db,'solicitudes',solId,'mensajes'),orderBy('creadoEn')),snap=>{
+    const msgs=snap.docs.map(d=>d.data());
+    if(!list)return;
+    if(!msgs.length){list.innerHTML='<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">Sin mensajes. Escribe notas, ubicaciones o enlaces de recolección.</div>';return;}
+    const rolLbl={area:'Área',mensajero:'Mensajero',coordinacion:'Coordinación'};
+    list.innerHTML=msgs.map(m=>{
+      const mio=m.autorRol===yo.rol&&m.autorNombre===yo.nombre;
+      const hora=m.creadoEn?new Date(m.creadoEn).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):'';
+      return '<div class="chat-msg'+(mio?' mio':'')+'">'+chatTextoHTML(m.texto)
+        +'<div class="chat-meta">'+escAttr(m.autorNombre||'')+' · '+(rolLbl[m.autorRol]||'')+' · '+hora+'</div></div>';
+    }).join('');
+    list.scrollTop=list.scrollHeight;
+  },err=>{console.error('chat:',err);if(list)list.innerHTML='<div style="font-size:12px;color:var(--red);text-align:center;padding:12px;">No se pudo cargar el chat</div>';});
+}
+async function enviarChat(){
+  const inp=document.getElementById('chatInput');
+  const texto=(inp?.value||'').trim().slice(0,1000);
+  if(!texto||!CHAT.solId)return;
+  if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
+  const{collection,addDoc}=window.fbFns;
+  const yo=chatAutor();
+  inp.value='';
+  try{
+    await addDoc(collection(window.db,'solicitudes',CHAT.solId,'mensajes'),{autorRol:yo.rol,autorNombre:yo.nombre,texto,creadoEn:new Date().toISOString()});
+  }catch(e){console.error('enviarChat:',e);inp.value=texto;showToast('No se pudo enviar el mensaje','warn');}
+}
+function cerrarChat(soloDetener){
+  if(CHAT.unsub){try{CHAT.unsub();}catch(e){} CHAT.unsub=null;}
+  if(!soloDetener){CHAT.solId=null;CHAT.sol=null;closeModal('chatModal');}
 }
 
 // ── CALENDARIO ──
@@ -3595,7 +4119,7 @@ function renderCal(){
 function calChange(dir){APP.calMonth+=dir;if(APP.calMonth<0){APP.calMonth=11;APP.calYear--;}if(APP.calMonth>11){APP.calMonth=0;APP.calYear++;}renderCal();}
 function renderEventos(){
   const tLabel={evento:'Evento',traslado:'Traslado VIP',descanso:'Descanso (D)',vacaciones:'Vacaciones (V)',comision:'Comisión (C)',guardia:'Guardia (G)'};
-  const mNames={ivan:'Iván',moises:'Moisés',pedro:'Pedro',victor:'Víctor',ebert:'Ebert'};
+  const mNames={}; Object.keys(MENSAJEROS_DATA).forEach(k=>{mNames[k]=MENSAJEROS_DATA[k].name;});
   const sorted=[...APP.eventos].filter(e=>!e.esSolicitud).sort((a,b)=>a.fecha.localeCompare(b.fecha));
   if(!sorted.length){document.getElementById('eventosList').innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-calendar></use></svg></div><p>Sin eventos programados</p></div>';return;}
   document.getElementById('eventosList').innerHTML=sorted.map(e=>{
@@ -3625,13 +4149,15 @@ function renderIndicadores(){
   if(hd&&!hd.value) hd.value = hace30;
   if(hh&&!hh.value) hh.value = hoy;
 
-  const mens=[
-    {name:'Iván',initials:'IV',color:'#059669',id:'ivan'},
-    {name:'Moisés',initials:'MO',color:'#D97706',id:'moises'},
-    {name:'Pedro',initials:'PE',color:'#0284C7',id:'pedro'},
-    {name:'Víctor',initials:'VI',color:'#DC2626',id:'victor'},
-    {name:'Ebert',initials:'EB',color:'#06B6D4',id:'ebert'},
-  ];
+  // Equipo vivo + históricos que sí tienen vueltas en el periodo
+  const IND_COLORES={humberto:'#0369A1',pedro:'#0284C7',ivan:'#059669',ebert:'#06B6D4',victor:'#7C1D36',moises:'#D97706'};
+  const IND_EXTRA=['#7C3AED','#DB2777','#65A30D','#EA580C','#475569'];
+  let iExtra=0;
+  const mens=Object.keys(MENSAJEROS_DATA).filter(k=>{
+    const m=MENSAJEROS_DATA[k];
+    if(m.activo!==false)return true;
+    return APP.solicitudes.some(s=>s.mensajeroId===k);
+  }).map(k=>({name:MENSAJEROS_DATA[k].name,initials:MENSAJEROS_DATA[k].initials,id:k,color:IND_COLORES[k]||IND_EXTRA[(iExtra++)%IND_EXTRA.length]}));
   const total=APP.solicitudes.length||0;
   const comp=APP.solicitudes.filter(s=>s.status==='completada').length||0;
   const urg=APP.solicitudes.filter(s=>s.prioridad==='alta').length||0;
@@ -3646,7 +4172,7 @@ function renderIndicadores(){
   const maxV=Math.max(...vData.map(m=>m.v),1);
   document.getElementById('iBarMens').innerHTML=vData.map(m=>`<div class="bar-wrap"><div class="bar" style="height:${Math.round((m.v/maxV)*90)}px;background:${m.color};position:relative;"><span class="bar-val" style="color:${m.color};">${m.v}</span></div><span class="bar-label">${m.name}</span></div>`).join('');
   const medals=['<b class=medal>1</b>','<b class=medal>2</b>','<b class=medal>3</b>','4°','5°'];
-  document.getElementById('iRanking').innerHTML=[...vData].sort((a,b)=>b.v-a.v).map((m,i)=>`<div class="rank-row"><div class="rank-medal">${medals[i]}</div><div class="rank-avatar" style="background:${m.color}20;color:${m.color};">${m.initials}</div><div class="rank-info"><div class="rank-name">${m.name}</div><div class="rank-detail">${m.v} vueltas · ${MENSAJEROS_DATA[m.id]?.turno==='nocturno'?'<svg class=ic><use href=#i-moon></use></svg> Nocturno':'<svg class=ic><use href=#i-sun></use></svg> Matutino'}</div></div><div class="rank-score">${m.v}</div></div>`).join('');
+  document.getElementById('iRanking').innerHTML=[...vData].sort((a,b)=>b.v-a.v).map((m,i)=>`<div class="rank-row"><div class="rank-medal">${medals[i]||(i+1)+'°'}</div><div class="rank-avatar" style="background:${m.color}20;color:${m.color};">${m.initials}</div><div class="rank-info"><div class="rank-name">${m.name}</div><div class="rank-detail">${m.v} vueltas · ${MENSAJEROS_DATA[m.id]?.turno==='nocturno'?'<svg class=ic><use href=#i-moon></use></svg> Nocturno':'<svg class=ic><use href=#i-sun></use></svg> Matutino'}</div></div><div class="rank-score">${m.v}</div></div>`).join('');
   const areas=AREAS.map(a=>({...a,c:APP.solicitudes.filter(s=>s.areaId===a.id).length})).sort((a,b)=>b.c-a.c);
   const maxA=Math.max(...areas.map(a=>a.c),1);
   document.getElementById('iAreaChart').innerHTML=areas.map(a=>`<div class="area-row-i"><span style="font-size:16px;">${a.icon}</span><span style="font-size:12px;font-weight:500;flex:1;">${a.name}</span><div class="area-bar-mini"><div class="area-bar-fill" style="width:${Math.round((a.c/maxA)*100)}%;"></div></div><div class="area-count-i">${a.c}</div></div>`).join('');
@@ -3709,7 +4235,7 @@ async function loadConfig(){
     if(areaSnap.exists()) APP.cfgAreaPins = areaSnap.data();
   }catch(e){}
     const snapE=await getDoc(doc(window.db,'config','empresa'));
-    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';}
+    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;}
   }catch(e){console.log('Config not set');}
   // Si la pantalla de Configuración ya está abierta (recarga en caliente), refresca los campos
   const cfgScreen=document.getElementById('screen-admin-cfg');
@@ -3746,14 +4272,173 @@ function renderCfgFields(){
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
   set('cfgPinDiana',APP.cfgPins.diana);
   set('cfgPinRuben',APP.cfgPins.ruben);
+  set('cfgPinHumberto',APP.cfgPins.humberto);
   set('cfgPinIvan',APP.cfgPins.ivan);
-  set('cfgPinMoises',APP.cfgPins.moises);
   set('cfgPinPedro',APP.cfgPins.pedro);
   set('cfgPinVictor',APP.cfgPins.victor);
   set('cfgPinEbert',APP.cfgPins.ebert);
   set('cfgEmpresa',APP.cfgEmpresa);
+  set('cfgRotAncla',APP.cfgRotacion?.ancla);
+  const ri=document.getElementById('cfgRotInicia'); if(ri&&APP.cfgRotacion?.inicia)ri.value=APP.cfgRotacion.inicia;
+  renderEquipo();
   renderCfgAreaPins();
 }
+
+// ════════════════════════════════════════════════════
+// EQUIPO Y PERFILES — colección `mensajeros` (fijos y apoyos temporales)
+// Bloqueo anti-duplicado: id determinista por nombre normalizado + una sola
+// consulta where('contactoNorm','==',x) (nunca dos where en la misma consulta).
+// ════════════════════════════════════════════════════
+function slugMensajero(nombre){
+  return 'm_'+normNombre(nombre).replace(/ /g,'_').slice(0,40);
+}
+function hDec2Txt(x){
+  if(x==null)return '—';
+  const hh=Math.floor(x),mm=Math.round((x-hh)*60);
+  return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+}
+function unidadesTxt(arr){
+  return (arr||[]).map(u=>unidadNombre(u)).join(', ')||'Sin unidad';
+}
+function leerUnidadesChecks(prefix){
+  return ['HES','HLF','CYMA','MMS'].filter(u=>document.getElementById(prefix+u)?.checked);
+}
+// Devuelve '' si no hay duplicado; si lo hay, el mensaje de bloqueo.
+async function buscarDuplicadoMensajero(nombre,contacto){
+  const nn=normNombre(nombre);
+  const choque=Object.keys(MENSAJEROS_DATA).find(k=>{
+    const m=MENSAJEROS_DATA[k];
+    if(m.historico)return false;
+    if(m.dinamico&&m.estado==='baja')return false;
+    return normNombre(m.name)===nn;
+  });
+  if(choque)return 'Ya existe un perfil activo con el nombre "'+MENSAJEROS_DATA[choque].name+'".';
+  const cn=normContacto(contacto);
+  if(cn){
+    const local=(APP.mensajerosDyn||[]).find(d=>d.contactoNorm===cn&&d.estado!=='baja');
+    if(local)return 'El contacto ya está registrado en el perfil de '+(local.nombre||local.id)+'.';
+    if(window.db&&window.fbFns){
+      const{collection,query,where,getDocs}=window.fbFns;
+      try{
+        const snap=await getDocs(query(collection(window.db,'mensajeros'),where('contactoNorm','==',cn)));
+        const vivo=snap.docs.find(d=>d.data().estado!=='baja');
+        if(vivo)return 'El contacto ya está registrado en el perfil de '+(vivo.data().nombre||vivo.id)+'.';
+      }catch(e){console.warn('dup contacto:',e);}
+    }
+  }
+  return '';
+}
+// origen: 'coordinacion' (alta directa, queda activo) | 'registro' (autoregistro, queda pendiente)
+async function guardarNuevoMensajero(origen){
+  const esCoord=origen==='coordinacion';
+  const p=esCoord?'eq':'reg';
+  const nombre=(document.getElementById(p+'Nombre')?.value||'').trim().replace(/\s+/g,' ');
+  const contacto=(document.getElementById(p+'Contacto')?.value||'').trim();
+  const tipo=document.getElementById(p+'Tipo')?.value==='temporal'?'temporal':'fijo';
+  const unidades=leerUnidadesChecks(p+'U_');
+  const inicio=document.getElementById(p+'Inicio')?.value||'';
+  const fin=document.getElementById(p+'Fin')?.value||'';
+  const pin=esCoord?normalizePin(document.getElementById('eqPin')?.value||''):'';
+  if(normNombre(nombre).length<3){showToast('Escribe el nombre completo','warn');return;}
+  if(!normContacto(contacto)){showToast('Escribe un teléfono o correo de contacto','warn');return;}
+  if(!unidades.length){showToast('Selecciona al menos una unidad de negocio','warn');return;}
+  if(!inicio||!fin){showToast('Indica el horario de entrada y salida','warn');return;}
+  if(esCoord&&pin&&!/^\d{4}$/.test(pin)){showToast('El PIN debe tener 4 dígitos','warn');return;}
+  if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
+  const dup=await buscarDuplicadoMensajero(nombre,contacto);
+  if(dup){showToast(dup+' No se creó un perfil duplicado.','warn');return;}
+  const{doc,getDoc,setDoc}=window.fbFns;
+  const id=slugMensajero(nombre);
+  try{
+    const prev=await getDoc(doc(window.db,'mensajeros',id));
+    if(prev.exists()&&prev.data().estado!=='baja'){showToast('Ya existe un perfil con ese nombre. No se creó un duplicado.','warn');return;}
+    const data={
+      nombre, nombreNorm:normNombre(nombre), contacto, contactoNorm:normContacto(contacto),
+      tipo, unidades, inicio, fin,
+      estado:esCoord?'activo':'pendiente', origen,
+      creadoEn:new Date().toISOString(), creadoPor:esCoord?(APP.user?.name||'Coordinación'):'autoregistro',
+    };
+    if(prev.exists())data.reactivadoEn=new Date().toISOString();
+    await setDoc(doc(window.db,'mensajeros',id),data);
+    if(esCoord&&pin){
+      APP.cfgPins[id]=pin;
+      await setDoc(doc(window.db,'config','pins'),{[id]:pin},{merge:true});
+    }
+    if(esCoord){
+      ['eqNombre','eqContacto','eqPin'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
+      showToast(nombre+' añadido al equipo'+(pin?'':' · asígnale un PIN para que pueda entrar'),'ok');
+    } else {
+      closeModal('registroModal');
+      ['regNombre','regContacto'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
+      showToast('Registro enviado. Coordinación debe aprobarlo y asignarte un PIN.','ok');
+    }
+  }catch(e){console.error('guardarNuevoMensajero:',e);showToast('No se pudo guardar el perfil','warn');}
+}
+async function cambiarEstadoMensajero(id,estado){
+  const d=(APP.mensajerosDyn||[]).find(x=>x.id===id);
+  if(!d)return;
+  if(estado==='baja'&&!confirm('Dar de baja a '+(d.nombre||id)+'? Su historial se conserva.'))return;
+  if(estado==='activo'){
+    const dup=Object.keys(MENSAJEROS_DATA).find(k=>k!==id&&!MENSAJEROS_DATA[k].historico&&MENSAJEROS_DATA[k].activo!==false&&normNombre(MENSAJEROS_DATA[k].name)===d.nombreNorm);
+    if(dup){showToast('Ya hay un perfil activo con ese nombre ('+MENSAJEROS_DATA[dup].name+').','warn');return;}
+  }
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'mensajeros',id),{estado,actualizadoEn:new Date().toISOString(),actualizadoPor:APP.user?.name||'Coordinación'});
+    showToast(estado==='activo'?'Perfil activo':'Perfil dado de baja','ok');
+  }catch(e){console.error(e);showToast('No se pudo actualizar el perfil','warn');}
+}
+async function asignarPinMensajero(id){
+  const m=MENSAJEROS_DATA[id];
+  if(!m)return;
+  const pin=normalizePin(prompt('PIN de 4 dígitos para '+m.name+':')||'');
+  if(!pin)return;
+  if(!/^\d{4}$/.test(pin)){showToast('El PIN debe tener 4 dígitos','warn');return;}
+  APP.cfgPins[id]=pin;
+  if(window.db&&window.fbFns){
+    const{doc,setDoc}=window.fbFns;
+    try{await setDoc(doc(window.db,'config','pins'),{[id]:pin},{merge:true});}
+    catch(e){console.error(e);showToast('No se pudo guardar el PIN','warn');return;}
+  }
+  showToast('PIN asignado a '+m.name,'ok');
+  renderEquipo();
+}
+function renderEquipo(){
+  const el=document.getElementById('equipoList');
+  if(!el)return;
+  const ids=Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico);
+  const orden={pendiente:0,activo:1,baja:2};
+  ids.sort((a,b)=>{
+    const ea=MENSAJEROS_DATA[a].dinamico?MENSAJEROS_DATA[a].estado:'activo', eb=MENSAJEROS_DATA[b].dinamico?MENSAJEROS_DATA[b].estado:'activo';
+    return (orden[ea]-orden[eb])||MENSAJEROS_DATA[a].name.localeCompare(MENSAJEROS_DATA[b].name);
+  });
+  el.innerHTML=ids.map(k=>{
+    const m=MENSAJEROS_DATA[k];
+    const estado=m.dinamico?m.estado:'activo';
+    const d=m.dinamico?(APP.mensajerosDyn||[]).find(x=>x.id===k):null;
+    const tienePin=!!APP.cfgPins[k];
+    const estLbl=estado==='pendiente'?'<span class="badge-temp">Pendiente de aprobar</span>':estado==='baja'?'<span class="badge-temp" style="color:var(--text-muted);background:var(--iq-surface);">Baja</span>':'';
+    let acciones='';
+    if(m.dinamico){
+      if(estado==='pendiente')acciones+='<button class="sol-btn" onclick="cambiarEstadoMensajero(\''+k+'\',\'activo\')">Aprobar</button>';
+      if(estado==='activo')acciones+='<button class="btn-cancel" onclick="cambiarEstadoMensajero(\''+k+'\',\'baja\')">Dar de baja</button>';
+      if(estado==='baja')acciones+='<button class="sol-btn" onclick="cambiarEstadoMensajero(\''+k+'\',\'activo\')">Reactivar</button>';
+    }
+    if(estado!=='baja')acciones+='<button class="btn-chat" onclick="asignarPinMensajero(\''+k+'\')">'+ic('lock')+(tienePin?' Cambiar PIN':' Asignar PIN')+'</button>';
+    return '<div class="team-row"'+(estado==='baja'?' style="opacity:.55;"':'')+'>'
+      +'<div class="team-av">'+escAttr(m.initials)+'</div>'
+      +'<div class="team-info"><div class="team-name">'+escAttr(m.name)
+      +(m.tipo==='temporal'?'<span class="badge-temp">Apoyo temporal</span>':'')+estLbl+'</div>'
+      +escAttr(unidadesTxt(m.unidades))+'<br>'+hDec2Txt(m.inicio)+' – '+hDec2Txt(m.fin)
+      +(m.turno==='nocturno'?' · nocturno'+(m.rotacion?' 3x3':''):'')
+      +(m.gps?' · rastreo GPS habilitado':'')
+      +(d&&d.contacto?'<br>'+escAttr(d.contacto):'')
+      +(!tienePin&&estado!=='baja'?'<br><span style="color:var(--amber);font-weight:700;">Sin PIN asignado</span>':'')
+      +'</div><div class="team-actions">'+acciones+'</div></div>';
+  }).join('')||'<div style="font-size:12px;color:var(--text-muted);">Sin mensajeros</div>';
+}
+function abrirRegistroMensajero(){openModal('registroModal');}
 
 const CFG_AREA_ROTACION_DIAS=60;
 function renderCfgAreaPins(){
@@ -3788,12 +4473,16 @@ async function saveCfg(){
     diana:normalizePin(document.getElementById('cfgPinDiana').value)||APP.cfgPins.diana,
     ruben:normalizePin(document.getElementById('cfgPinRuben').value)||APP.cfgPins.ruben,
     ivan:normalizePin(document.getElementById('cfgPinIvan').value)||APP.cfgPins.ivan,
-    moises:normalizePin(document.getElementById('cfgPinMoises').value)||APP.cfgPins.moises,
+    humberto:normalizePin(document.getElementById('cfgPinHumberto').value)||APP.cfgPins.humberto||'',
     pedro:normalizePin(document.getElementById('cfgPinPedro').value)||APP.cfgPins.pedro,
     victor:normalizePin(document.getElementById('cfgPinVictor').value)||APP.cfgPins.victor,
     ebert:normalizePin(document.getElementById('cfgPinEbert').value)||APP.cfgPins.ebert,
   };
   const empresa={nombre:document.getElementById('cfgEmpresa').value};
+  const rotAncla=document.getElementById('cfgRotAncla')?.value||'';
+  empresa.rotacionNocturna=rotAncla?{ancla:rotAncla,inicia:document.getElementById('cfgRotInicia')?.value==='victor'?'victor':'ebert'}:null;
+  APP.cfgRotacion=empresa.rotacionNocturna;
+  if(!pins.humberto)delete pins.humberto;
   Object.assign(APP.cfgPins,pins);APP.cfgEmpresa=empresa.nombre;
   // Save area PINs — 1 solo usuario/PIN por área. lastPinUpdate solo se
   // actualiza si el PIN realmente cambió, para poder rastrear su rotación.
@@ -4297,7 +4986,7 @@ async function buscarHistorial(){
     if(desde) all = all.filter(s => s.tiempoCreado >= desde);
     if(hasta) all = all.filter(s => s.tiempoCreado <= hasta+'T23:59:59');
     // Las solicitudes previas a v2 guardaron el área como "MMS"
-    if(area) all = all.filter(s => s.area === area || (area === 'MSS' && s.area === 'MMS'));
+    if(area) all = all.filter(s => s.area === area || ((area === 'MSS' || area === 'MMS') && (s.area === 'MMS' || s.area === 'MSS')));
     if(mens) all = all.filter(s => s.mensajeroId === mens);
     if(status === 'cancelada') all = all.filter(s => s.cancelada||s.status==='cancelada');
     else if(status) all = all.filter(s => s.status === status);
@@ -4508,6 +5197,7 @@ function checkConflictos(){
     }
   }
   }catch(e){console.warn('checkConflictos:',e);}
+  try{renderCoberturaForm();}catch(e){}
 }
 
 // ════════════════════════════════════════════════════
@@ -4642,10 +5332,13 @@ function checkUltimoDisponible(newStatus){
 // ════════════════════════════════════════════════════
 
 // Override goToPreview to include fecha futura
+function esPendienteAsignar(esFutura){
+  return !!(APP.enviarABolsa || (esFutura && !APP.mensajero) || APP.mensajero?.id==='admin' || !APP.mensajero);
+}
 function goToPreview(){
   // BLOQUEO DURO: si la flotilla activa está 100% saturada (rojo) a esa hora,
   // no se permite avanzar al envío — se fuerza a corregir hora/mensajero o llamar a Coordinación.
-  try{
+  if(!APP.enviarABolsa) try{
     const dispInfo = renderDisponibilidadInteligente();
     if(dispInfo && dispInfo.estado==='ocupado'){
       const nombreSel = MENSAJEROS_DATA[dispInfo.selId]?.name || dispInfo.selId;
@@ -4669,10 +5362,10 @@ function goToPreview(){
   const fecha = getFechaSeleccionada ? getFechaSeleccionada() : cronFechaStr(new Date());
   const hoy = cronFechaStr(new Date());
   APP._esFutura = fecha !== hoy;
-  const pendienteAsignar = APP._esFutura && !APP.mensajero;
+  const pendienteAsignar = esPendienteAsignar(APP._esFutura);
   const prevEl = document.getElementById('msgPreview');
   if(prevEl) prevEl.innerHTML = resumenSolicitudHTML({nombre,necesidad,hora,destino,obs,fecha,
-    esFutura:APP._esFutura, mName:pendienteAsignar?'Pendiente de asignar (Coordinación)':mName});
+    esFutura:APP._esFutura, mName:pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName});
   APP._pendienteAsignar = pendienteAsignar;
   goScreen('screen-preview');
   const backBtn = document.getElementById('btnPreviewBack');
@@ -4724,7 +5417,7 @@ async function sendSolicitud(){
   const fecha = getFechaSeleccionada ? getFechaSeleccionada() : cronFechaStr(new Date());
   const hoy = cronFechaStr(new Date());
   const esFutura = fecha !== hoy;
-  const pendienteAsignar = esFutura && !APP.mensajero;
+  const pendienteAsignar = esPendienteAsignar(esFutura);
   const unidadOtro = APP.unidadNegocio==='OTROS' ? (document.getElementById('fUnidadOtro')?.value.trim()||'') : null;
 
   // Save folio references
@@ -4748,7 +5441,7 @@ async function sendSolicitud(){
       observaciones:obs,
       mensajeroId:pendienteAsignar?null:(APP.mensajero?.id||null),
       mensajeroNombre:pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
-      pendienteAsignar,
+      pendienteAsignar, enviadaABolsa:pendienteAsignar,
       status:'pendiente', codigo:null, cancelada:false,
       transporte:APP.area?.id==='transporte'?collectTransporte():null,
       timestamp:serverTimestamp(), tiempoCreado:new Date().toISOString(),
@@ -5161,9 +5854,20 @@ function renderMensajeroListAreaConAusencias(){
     const tb = document.getElementById('turnoBadgeArea');
     if(tb) tb.textContent = shift==='nocturno'?'Turno Nocturno':shift==='overlap'?'Cambio de turno':'Turno Matutino';
 
+    // Pool por unidad de negocio y horario de la solicitud (cascada por turnos)
     let activoKeys = [];
-    try{ activoKeys = getMensajerosActivos(); }catch(e){}
-    if(!activoKeys||activoKeys.length===0) activoKeys = Object.keys(MENSAJEROS_DATA);
+    let cob = null;
+    try{ cob = coberturaUnidad(APP.unidadNegocio, fechaHoraSolicitud()); }catch(e){console.warn('coberturaUnidad:',e);}
+    if(cob && cob.ids && cob.ids.length) activoKeys = cob.ids.slice();
+    else { try{ activoKeys = getMensajerosActivos(); }catch(e){} }
+    if(!activoKeys||activoKeys.length===0) activoKeys = Object.keys(MENSAJEROS_DATA).filter(k=>MENSAJEROS_DATA[k].activo!==false);
+    const cn = document.getElementById('cascadaNotice');
+    if(cn){
+      if(cob && cob.modo==='cascada'){
+        cn.innerHTML = '<div class="cob-title">'+ic('alert')+' Cobertura por cascada de turnos</div><div style="font-size:12px;">'+escAttr(cob.nota||'')+'</div>';
+        cn.style.display = 'block';
+      } else cn.style.display = 'none';
+    }
 
     const hayDisp = activoKeys.some(k => {
       const ausencia = getAusenciaParaFecha(k, fecha);
@@ -5252,6 +5956,15 @@ function renderMensajeroListAreaConAusencias(){
     });
 
     container.innerHTML = cards.join('');
+
+    // En cascada, preseleccionar al recomendado si aún no se eligió a nadie del pool
+    if(cob && cob.modo==='cascada' && (!APP.mensajero || !activoKeys.includes(APP.mensajero.id))){
+      try{
+        const rec = (typeof getMensajeroRecomendado==='function') ? getMensajeroRecomendado(activoKeys, fecha) : null;
+        const recId = rec && (rec.id||rec);
+        if(recId && MENSAJEROS_DATA[recId] && document.getElementById('mc-'+recId)?.getAttribute('onclick')) selMensajeroArea(recId);
+      }catch(e){}
+    }
 
     if(!hayDisp){
       APP.mensajero={id:'admin',name:'Por asignar (Coordinación)'};
@@ -5639,7 +6352,7 @@ async function eliminarEvento(eventoId){
 // ════════════════════════════════════════════════════
 // VERSION CHECK
 // ════════════════════════════════════════════════════
-const ROUTEIQ_VERSION = '2.3.0';
+const ROUTEIQ_VERSION = '2.4.0';
 function checkVersion(){
   try{
     const stored = localStorage.getItem('routeiq_version');
@@ -6147,13 +6860,26 @@ function limpiarAreaPinError(){
 ══════════════════════════════════════════════════ */
 
 // ── Datos de mensajeros ──────────────────────────
-const CRON_MENSAJEROS = [
-  { id:'ivan',   nombre:'Iván',   color:'#10B981', turnoIni:9,  turnoFin:19, turno:'Mat' },
-  { id:'moises', nombre:'Moisés', color:'#3B82F6', turnoIni:8,  turnoFin:18, turno:'Mat' },
-  { id:'pedro',  nombre:'Pedro',  color:'#F59E0B', turnoIni:8,  turnoFin:18, turno:'Mat' },
-  { id:'victor', nombre:'Víctor', color:'#94A3B8', turnoIni:19, turnoFin:30, turno:'Noc' },
-  { id:'ebert',  nombre:'Ebert',  color:'#06B6D4', turnoIni:19, turnoFin:30, turno:'Noc' }
-];
+// Se deriva de MENSAJEROS_DATA (base + Firestore `mensajeros` + históricos al final).
+const CRON_COLORES = { humberto:'#0369A1', pedro:'#F59E0B', ivan:'#10B981', ebert:'#06B6D4', victor:'#94A3B8', moises:'#3B82F6' };
+const CRON_PALETA_EXTRA = ['#7C3AED','#DB2777','#65A30D','#EA580C','#0EA5E9'];
+const CRON_MENSAJEROS = [];
+function rebuildCronMensajeros(){
+  try{
+    const vivos = Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico);
+    const hist  = Object.keys(MENSAJEROS_DATA).filter(k=>MENSAJEROS_DATA[k].historico);
+    let extra = 0;
+    const lista = [...vivos, ...hist].map(k=>{
+      const m = MENSAJEROS_DATA[k];
+      const noc = m.turno==='nocturno';
+      return { id:k, nombre:m.name, color:CRON_COLORES[k]||CRON_PALETA_EXTRA[(extra++)%CRON_PALETA_EXTRA.length],
+               turnoIni:m.inicio, turnoFin:noc?m.fin+24:m.fin, turno:noc?'Noc':'Mat' };
+    });
+    CRON_MENSAJEROS.length = 0;
+    lista.forEach(x=>CRON_MENSAJEROS.push(x));
+  }catch(e){ /* aún no inicializado (TDZ al cargar): se reconstruye abajo */ }
+}
+rebuildCronMensajeros();
 
 // ── Estado global del cronograma ─────────────────
 const cronState = {
