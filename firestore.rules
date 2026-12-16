@@ -1,33 +1,27 @@
 rules_version = '2';
 
 // ════════════════════════════════════════════════════════════════
-// RouteIQ's Mensajería — Firestore Security Rules (borrador "deny-by-default")
+// RouteIQ's Mensajería — Firestore Security Rules (Fase 3: roles por cuenta)
 //
-// NO DESPLEGAR TODAVÍA. Estas reglas se publican hasta la Fase 2, cuando
-// los PINs se migren a Firebase Auth (Cloud Function + custom claims).
-// Hoy la app sigue leyendo config/pins y config/areaPins con getDoc
-// directo desde el cliente; estas reglas los cierran, así que desplegarlas
-// antes de la Fase 2 deja sin acceso a Coordinación, mensajeros y áreas.
+// Cada persona entra con Firebase Auth (correo o teléfono + contraseña). Su
+// rol y estado viven en usuarios/{uid}:
+//   rol:    'solicitante' | 'mensajero' | 'coordinacion'
+//   estado: 'pendiente'   | 'activo'    | 'baja'
+// El registro por primera vez crea su perfil 'pendiente'; solo Coordinación
+// lo aprueba y cambia roles (Config > Equipo y Perfiles > Usuarios y roles).
+// Ya no hay PINs: config/pins y config/areaPins quedan cerrados.
 //
-// Cuando llegue el momento:
-//   1) Confirmar que la sesión anónima de Firebase Auth funciona en el
-//      dominio de producción (Authentication → Settings → Authorized
-//      domains, y restricciones de referrer de la API key).
-//   2) Publicar la Cloud Function de verificación de PIN y cambiar
-//      loadConfig()/saveCfg() para que no lean/escriban config/pins ni
-//      config/areaPins directamente.
-//   3) Solo entonces: firebase deploy --only firestore:rules
+// ANTES DE DESPLEGAR (firebase deploy --only firestore:rules):
+//   1) Habilitar "Correo electrónico/contraseña" en Authentication.
+//   2) Las cuentas de Coordinación deben existir y tener en usuarios/{uid}
+//      rol 'coordinacion' y estado 'activo' (primera vez: desde la consola
+//      de Firebase, que ignora estas reglas).
+//   3) La versión publicada en `main` debe ser ya la de Fase 3: la v1/v2
+//      anterior usa sesión anónima y PINs y deja de funcionar con estas reglas.
 //
-// Etapa 2 (custom claims): reemplazar isSignedIn() por hasRole(...) en los
-// bloques marcados con "// TODO ETAPA 2".
-//
-// Fase 2A (rama v2-mensajeria): 5 unidades de negocio (HES, HLF, CYMA, MMS,
-// OTROS), colección `mensajeros`, chat por solicitud en
-// solicitudes/{id}/mensajes. Sigue sin desplegarse.
-// Fase 2B: ubicaciones_mensajeros (GPS en vivo para Coordinación) y
-// avisos_logisticos (modal obligatorio para solicitantes).
-// Fase 2C: retroalimentacion (buzón de quejas/sugerencias) y campos de
-// resolución/auditoría en solicitudes (resolucion, autoservicio_area).
+// Regla de la app que estas reglas no pueden imponer: nunca dos where() en la
+// misma consulta (sin índices compuestos). Firestore ya rechaza esas consultas
+// sin índice; las reglas solo deciden quién puede leer qué.
 // ════════════════════════════════════════════════════════════════
 
 service cloud.firestore {
@@ -37,34 +31,103 @@ service cloud.firestore {
     function isSignedIn() {
       return request.auth != null;
     }
+    function perfilPath() {
+      return /databases/$(database)/documents/usuarios/$(request.auth.uid);
+    }
+    function perfil() {
+      return get(perfilPath()).data;
+    }
+    function activo() {
+      return isSignedIn() && exists(perfilPath()) && perfil().get('estado', '') == 'activo';
+    }
+    function isCoord() {
+      return activo() && perfil().get('rol', '') == 'coordinacion';
+    }
+    function isMensajero() {
+      return activo() && perfil().get('rol', '') == 'mensajero'
+        && perfil().get('mensajeroId', null) is string;
+    }
+    function isSolicitante() {
+      return activo() && perfil().get('rol', '') == 'solicitante';
+    }
+    function miMensajeroId() {
+      return perfil().get('mensajeroId', '');
+    }
+    function esMiFicha(mensajeroId) {
+      return isMensajero() && miMensajeroId() == mensajeroId;
+    }
 
-    // TODO ETAPA 2 — descomentar cuando la Cloud Function asigne
-    // custom claims (ej: { role: 'coordinacion' }) tras validar el PIN.
-    // function hasRole(role) {
-    //   return isSignedIn() && request.auth.token.role == role;
-    // }
-    // function isCoordinacion() { return hasRole('coordinacion'); }
-
-    // Bloqueo global por defecto: cualquier colección no listada abajo
-    // (incluida checklists_vehiculos, histórica) queda cerrada al cliente.
+    // Bloqueo global por defecto: lo que no esté listado abajo queda cerrado
+    // (incluida checklists_vehiculos, histórica).
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // ---------- usuarios/{uid} (perfil y rol de cada cuenta) ----------
+    match /usuarios/{uid} {
+      // Cada quien lee su perfil; Coordinación lee todos para administrarlos.
+      allow read: if (isSignedIn() && request.auth.uid == uid) || isCoord();
+      // Registro por primera vez: solo el propio perfil, siempre 'pendiente',
+      // nunca con rol de Coordinación ni ficha vinculada por su cuenta (salvo la
+      // ficha que crea en el mismo lote con su uid).
+      allow create: if isSignedIn() && request.auth.uid == uid
+        && isValidRegistro(request.resource.data, uid);
+      // Aprobar, cambiar rol, vincular ficha o dar de baja: solo Coordinación,
+      // y nunca sobre su propia cuenta (evita quedarse sin Coordinación por error).
+      allow update: if isCoord() && request.auth.uid != uid
+        && request.resource.data.rol in ['solicitante', 'mensajero', 'coordinacion']
+        && request.resource.data.estado in ['pendiente', 'activo', 'baja']
+        && (request.resource.data.rol != 'solicitante'
+            || request.resource.data.get('unidadNegocio', null) == null
+            || request.resource.data.unidadNegocio in ['HES', 'HLF', 'CYMA', 'MMS', 'OTROS']);
+      allow delete: if false;
+    }
+
+    function isValidRegistro(d, uid) {
+      return d.keys().hasOnly(['nombre', 'nombreNorm', 'contacto', 'contactoNorm', 'rol', 'estado', 'creadoEn',
+                               'areaId', 'area', 'unidadNegocio', 'unidadNegocioOtro',
+                               'mensajeroId', 'mensajeroSolicitado'])
+        && d.estado == 'pendiente'
+        && d.rol in ['solicitante', 'mensajero']
+        && d.nombre is string && d.nombre.size() >= 3 && d.nombre.size() <= 60
+        && d.contactoNorm is string && d.contactoNorm.size() > 0 && d.contactoNorm.size() <= 80
+        && d.creadoEn is string
+        && (d.rol != 'solicitante'
+            || (d.areaId is string && d.areaId.size() > 0 && d.areaId.size() <= 40
+                && isValidUnidadNegocio(d)))
+        && (d.get('mensajeroId', null) == null || d.mensajeroId == uid);
     }
 
     // ---------- solicitudes ----------
     // Folio MSJ-DDMMYY-NNN como ID de documento (setDoc en sendSolicitud()).
     match /solicitudes/{solId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && isValidSolicitud(request.resource.data);
-      allow update: if isSignedIn(); // TODO ETAPA 2: restringir por rol/campo
-      allow delete: if isSignedIn(); // checkAutoArchive() mueve a solicitudes_archivo y borra aquí
+      // Todo usuario activo lee: el solicitante ve carga y disponibilidad de los
+      // mensajeros para elegir; el mensajero, la Bolsa de Vueltas.
+      allow read: if activo();
+      allow create: if (isSolicitante() || isCoord())
+        && request.resource.data.get('creadorUid', null) == request.auth.uid
+        && (isCoord() || request.resource.data.areaId == perfil().get('areaId', ''))
+        && isValidSolicitud(request.resource.data);
+      // Coordinación y mensajeros operan la vuelta (52/58/59, tomar de la Bolsa,
+      // resultado). El solicitante solo cancela o ajusta solicitudes de su área,
+      // sin tocar la asignación, el mapa compartido ni el apoyo operativo.
+      allow update: if keepsUnidadValida()
+        && (isCoord()
+            || isMensajero()
+            || (isSolicitante()
+                && resource.data.get('areaId', '') == perfil().get('areaId', '')
+                && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+                     'mensajeroId', 'mensajeroNombre', 'apoyoOperativo', 'compartirMapa',
+                     'asignadaPorCoordinacion', 'asignadaPor', 'asignadaEn', 'vehiculoAsignado',
+                     'creadorUid', 'areaId', 'resolucion', 'pendienteAsignar'])));
+      // checkAutoArchive() (Coordinación) mueve a solicitudes_archivo y borra aquí.
+      allow delete: if isCoord();
 
       // Chat interno por solicitud (Solicitante / Mensajero / Coordinación).
-      // abrirChat() lo lee con onSnapshot + orderBy('creadoEn'); enviarChat() agrega.
       // Mensajes inmutables: no se editan ni se borran.
       match /mensajes/{msgId} {
-        allow read: if isSignedIn();
-        allow create: if isSignedIn()
+        allow read: if activo();
+        allow create: if activo()
           && request.resource.data.keys().hasOnly(['autorRol', 'autorNombre', 'texto', 'creadoEn'])
           && request.resource.data.keys().hasAll(['autorRol', 'autorNombre', 'texto', 'creadoEn'])
           && request.resource.data.autorRol in ['area', 'mensajero', 'coordinacion']
@@ -76,14 +139,38 @@ service cloud.firestore {
           && request.resource.data.creadoEn is string;
         allow update, delete: if false;
       }
+
+      // Ubicación compartida con el solicitante (excepción a "mapa solo
+      // Coordinación"): existe solo si Coordinación activó compartirMapa en la
+      // solicitud. La escribe el mensajero asignado; la lee Coordinación o quien
+      // creó la solicitud, y solo mientras compartirMapa siga en true.
+      match /ubicacion_compartida/{docId} {
+        allow read: if isCoord()
+          || (activo()
+              && get(/databases/$(database)/documents/solicitudes/$(solId)).data.get('compartirMapa', false) == true
+              && get(/databases/$(database)/documents/solicitudes/$(solId)).data.get('creadorUid', '') == request.auth.uid);
+        allow create, update: if docId == 'actual'
+          && isMensajero()
+          && get(/databases/$(database)/documents/solicitudes/$(solId)).data.get('mensajeroId', '') == miMensajeroId()
+          && get(/databases/$(database)/documents/solicitudes/$(solId)).data.get('compartirMapa', false) == true
+          && request.resource.data.keys().hasOnly(['lat', 'lng', 'timestamp', 'precision', 'activo', 'mensajeroId'])
+          && request.resource.data.mensajeroId == miMensajeroId()
+          && isValidCoordenadas(request.resource.data);
+        allow delete: if false;
+      }
+    }
+
+    function keepsUnidadValida() {
+      return !('unidadNegocio' in request.resource.data)
+        || request.resource.data.unidadNegocio == resource.data.get('unidadNegocio', null)
+        || isValidUnidadNegocio(request.resource.data);
     }
 
     // ---------- solicitudes_archivo (vueltas > 15 días, ya cerradas) ----------
-    // checkAutoArchive() copia el documento tal cual + archivadoEn, y
-    // buscarHistorial() lo consulta. El archivo es de solo-agregar.
+    // Solo Coordinación archiva y consulta (indicadores e historial).
     match /solicitudes_archivo/{solId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn()
+      allow read: if isCoord();
+      allow create: if isCoord()
         && request.resource.data.archivadoEn is string
         && (request.resource.data.get('status', '') == 'completada'
             || request.resource.data.get('status', '') == 'cancelada'
@@ -98,6 +185,8 @@ service cloud.firestore {
         && d.prioridad in ['alta', 'media', 'baja']
         && (!('status' in d) || d.status in ['pendiente', 'en_proceso', 'completada'])
         && (!('codigo' in d) || d.codigo == null || d.codigo in ['52', '58', '59', 52, 58, 59])
+        && d.get('compartirMapa', false) == false
+        && d.get('apoyoOperativo', false) == false
         && isValidUnidadNegocio(d)
         && isValidFechaProgramada(d)
         && isValidTransporte(d)
@@ -151,18 +240,17 @@ service cloud.firestore {
         : d.get('transporte', null) == null;
     }
 
-    // ---------- mensajeros (Equipo y Perfiles: fijos y apoyos temporales) ----------
-    // ID determinista 'm_<nombre normalizado>' (anti-duplicado por nombre);
-    // el duplicado por contacto se revisa con una sola consulta where('contactoNorm').
-    // Coordinación crea perfiles 'activo'; el registro por primera vez desde el
-    // celular crea 'pendiente'. El PIN NUNCA vive aquí (va en config/pins).
+    // ---------- mensajeros (fichas: fijos y apoyos temporales) ----------
+    // Coordinación crea fichas 'm_<nombre normalizado>' activas. El registro por
+    // primera vez de un mensajero nuevo crea su ficha con id = su uid, en estado
+    // 'pendiente', en el mismo lote que sus índices de unicidad. Sin PIN.
     match /mensajeros/{mensajeroId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn()
-        && mensajeroId.matches('^m_[a-z0-9_]{3,40}$')
-        && isValidMensajero(request.resource.data);
-      allow update: if isSignedIn() // TODO ETAPA 2: solo coordinación aprueba / da de baja
-        && isValidMensajero(request.resource.data);
+      allow read: if activo() || (isSignedIn() && request.auth.uid == mensajeroId);
+      allow create: if isValidMensajero(request.resource.data)
+        && ((isCoord() && mensajeroId.matches('^m_[a-z0-9_]{3,40}$'))
+            || (isSignedIn() && request.auth.uid == mensajeroId
+                && request.resource.data.estado == 'pendiente'));
+      allow update: if isCoord() && isValidMensajero(request.resource.data);
       allow delete: if false; // se da de baja (estado 'baja'), nunca se borra
     }
 
@@ -178,39 +266,53 @@ service cloud.firestore {
         && d.estado in ['activo', 'pendiente', 'baja'];
     }
 
+    // ---------- indices_mensajeros (candado anti-duplicados) ----------
+    // n_<nombre normalizado> y c_<contacto normalizado>. Solo se crean, nunca se
+    // sobrescriben: si ya existe uno, el lote completo del alta se rechaza.
+    match /indices_mensajeros/{indiceId} {
+      allow read: if isCoord();
+      allow create: if (isCoord() || isSignedIn())
+        && indiceId.matches('^[nc]_[a-z0-9_]{3,90}$')
+        && request.resource.data.keys().hasOnly(['tipo', 'mensajeroId', 'uid', 'creadoEn'])
+        && request.resource.data.tipo in ['nombre', 'contacto']
+        && (isCoord() || request.resource.data.mensajeroId == request.auth.uid);
+      allow update, delete: if false;
+    }
+
     // ---------- ubicaciones_mensajeros (GPS en vivo) ----------
-    // Un documento por mensajero, sobrescrito mientras tiene turno o circuito
-    // activo; al cerrar turno se marca activo:false. El mapa en vivo solo se
-    // muestra en Coordinación; el solicitante solo lo ve si Coordinación activa
-    // `compartirMapa` en su solicitud.
-    // TODO ETAPA 2: write solo el propio mensajero (auth.uid ↔ mensajeroId) y
-    // read solo coordinación o el solicitante con compartirMapa == true.
+    // Solo Coordinación ve el mapa en vivo. Cada mensajero escribe únicamente su
+    // propia ubicación. El solicitante nunca lee esta colección: cuando
+    // Coordinación activa compartirMapa recibe una copia por solicitud
+    // (solicitudes/{id}/ubicacion_compartida/actual).
     match /ubicaciones_mensajeros/{mensajeroId} {
-      allow read: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidUbicacion(request.resource.data);
+      allow read: if isCoord();
+      allow create, update: if esMiFicha(mensajeroId) && isValidUbicacion(request.resource.data);
       allow delete: if false;
     }
 
     function isValidUbicacion(d) {
       return d.keys().hasOnly(['lat', 'lng', 'timestamp', 'precision', 'activo', 'nombre'])
-        && d.timestamp is string
+        && isValidCoordenadas(d)
+        && (!('nombre' in d) || (d.nombre is string && d.nombre.size() <= 60));
+    }
+    function isValidCoordenadas(d) {
+      return d.timestamp is string
         && d.activo is bool
         && (d.activo == false
             || (d.lat is number && d.lat >= -90 && d.lat <= 90
                 && d.lng is number && d.lng >= -180 && d.lng <= 180))
-        && (!('precision' in d) || d.precision is number)
-        && (!('nombre' in d) || (d.nombre is string && d.nombre.size() <= 60));
+        && (!('precision' in d) || d.precision is number);
     }
 
     // ---------- avisos_logisticos ----------
-    // Publicados por Coordinación; el solicitante los consulta con una sola
-    // where('fecha','==',hoy). Se retiran con activo:false, nunca se borran.
+    // Publicados y retirados solo por Coordinación; todos los usuarios activos
+    // los leen (una sola where('fecha',...)). Nunca se borran.
     match /avisos_logisticos/{avisoId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() // TODO ETAPA 2: solo coordinación
+      allow read: if activo();
+      allow create: if isCoord()
         && isValidAviso(request.resource.data)
         && request.resource.data.activo == true;
-      allow update: if isSignedIn() // TODO ETAPA 2: solo coordinación
+      allow update: if isCoord()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo', 'retiradoEn', 'retiradoPor'])
         && request.resource.data.activo == false;
       allow delete: if false;
@@ -226,15 +328,16 @@ service cloud.firestore {
     }
 
     // ---------- retroalimentacion (Quejas, Comentarios y Sugerencias) ----------
-    // El área crea; Coordinación responde (respuestas[]) y cambia el estado.
-    // `confidencial` = solo Coordinación lo lee (el conector de Sheets lo
-    // exporta sin autor ni texto). El área consulta lo suyo con una sola
-    // where('areaId','==',x).
-    // TODO ETAPA 2: read de confidenciales solo coordinación; update solo coordinación.
+    // Coordinación lee todo (incluidos los confidenciales) y responde. Cada autor
+    // lee solo lo que él envió (where('autorUid','==',uid)); un confidencial
+    // nunca lo lee nadie más que Coordinación y su propio autor.
     match /retroalimentacion/{retroId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn() && isValidRetro(request.resource.data);
-      allow update: if isSignedIn()
+      allow read: if isCoord() || (activo() && resource.data.get('autorUid', '') == request.auth.uid);
+      allow create: if isSolicitante()
+        && isValidRetro(request.resource.data)
+        && request.resource.data.autorUid == request.auth.uid
+        && request.resource.data.areaId == perfil().get('areaId', '');
+      allow update: if isCoord()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'respuestas', 'actualizadoEn'])
         && request.resource.data.estado in ['nuevo', 'en_revision', 'resuelto']
         && request.resource.data.respuestas is list
@@ -243,7 +346,7 @@ service cloud.firestore {
     }
 
     function isValidRetro(d) {
-      return d.keys().hasOnly(['tipo', 'folio', 'mensaje', 'confidencial', 'areaId', 'area', 'autorNombre', 'estado', 'respuestas', 'creadoEn'])
+      return d.keys().hasOnly(['tipo', 'folio', 'mensaje', 'confidencial', 'areaId', 'area', 'autorNombre', 'autorUid', 'estado', 'respuestas', 'creadoEn'])
         && d.tipo in ['sugerencia', 'queja', 'reconocimiento', 'falla']
         && (d.get('folio', null) == null || (d.folio is string && d.folio.matches('^MSJ-[0-9]{4,6}-[0-9]{3}$')))
         && d.mensaje is string && d.mensaje.size() > 0 && d.mensaje.size() <= 1500
@@ -256,103 +359,96 @@ service cloud.firestore {
 
     // ---------- estatus (estado en vivo de cada mensajero + vehiculoHoy) ----------
     match /estatus/{mensajeroId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn(); // TODO ETAPA 2: solo el propio mensajero o coordinación
+      allow read: if activo();
+      allow write: if isCoord() || esMiFicha(mensajeroId);
     }
 
     // ---------- agendas (vueltas futuras por mensajero) ----------
     match /agendas/{mensajeroId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn(); // TODO ETAPA 2: solo coordinación asigna
+      allow read: if activo();
+      allow write: if isCoord() || esMiFicha(mensajeroId);
     }
 
     // ---------- timers (cronómetros de alimentos/descanso) ----------
     match /timers/{mensajeroId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn(); // TODO ETAPA 2: solo el propio mensajero
+      allow read: if activo();
+      allow write: if isCoord() || esMiFicha(mensajeroId);
     }
 
-    // ---------- Flota (HISTÓRICO) ----------
-    // v2 ya no escribe en estas colecciones: se conservan intactas como
-    // histórico y quedan de solo lectura para el cliente.
+    // ---------- Flota (HISTÓRICO, solo lectura para Coordinación) ----------
     match /flotaMovimientos/{movId} {
-      allow read: if isSignedIn();
+      allow read: if isCoord();
       allow write: if false;
     }
     match /flotaConfig/main {
-      allow read: if isSignedIn();
+      allow read: if isCoord();
       allow write: if false;
     }
     match /flotaDocs/main {
-      allow read: if isSignedIn();
+      allow read: if isCoord();
       allow write: if false;
     }
 
     // ---------- bitacoras (registro personal del mensajero) ----------
     match /bitacoras/{entryId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
+      allow read: if isCoord() || (isMensajero() && resource.data.get('mensajeroId', '') == miMensajeroId());
+      allow create: if (isMensajero() && request.resource.data.get('mensajeroId', '') == miMensajeroId()) || isCoord();
       allow update, delete: if false; // bitácora es de solo-agregar
     }
 
     // ---------- tiempoExtra ----------
     match /tiempoExtra/{id} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn(); // aprobación/edición por coordinación
+      allow read: if isCoord() || (isMensajero() && resource.data.get('mensajeroId', '') == miMensajeroId());
+      allow create: if (isMensajero() && request.resource.data.get('mensajeroId', '') == miMensajeroId()) || isCoord();
+      allow update: if isCoord(); // aprobación / rechazo
       allow delete: if false;
     }
 
     // ---------- eventos (ausencias / bloqueos de agenda) ----------
     match /eventos/{eventoId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn(); // se observa deleteDoc en la app
+      allow read: if activo();
+      allow create, update: if isCoord() || isMensajero();
+      allow delete: if isCoord();
     }
 
     // ---------- bloqueos_agenda (mensajero apartando su propio tiempo) ----------
     match /bloqueos_agenda/{bloqueoId} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn(); // TODO ETAPA 2: solo el propio mensajero o coordinación
-      allow delete: if isSignedIn(); // "Liberar horario / Terminé antes" borra el bloqueo
+      allow read: if activo();
+      allow create: if isCoord() || (isMensajero() && request.resource.data.get('idMensajero', '') == miMensajeroId());
+      allow update, delete: if isCoord() || (isMensajero() && resource.data.get('idMensajero', '') == miMensajeroId());
     }
 
     // ---------- calificaciones (rating al cerrar folio) ----------
     match /calificaciones/{folio} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn(); // una calificación por folio
+      allow read: if activo();
+      allow create: if activo(); // una calificación por folio
       allow update, delete: if false;
     }
 
     // ---------- cronogramaVueltas ----------
     match /cronogramaVueltas/{id} {
-      allow read: if isSignedIn();
-      allow create: if isSignedIn();
+      allow read: if activo();
+      allow create: if activo();
       allow update, delete: if false;
     }
 
-    // ---------- config/* — AQUÍ VIVEN LOS PIN REALES ----------
-    // config/pins y config/areaPins quedan cerrados al cliente. En la
-    // Fase 2 solo la Cloud Function (Admin SDK, que ignora estas reglas)
-    // los lee y escribe.
+    // ---------- config/* ----------
+    // Ya no hay PINs. Los documentos antiguos quedan cerrados al cliente y se
+    // pueden borrar desde la consola cuando la Fase 3 esté en producción.
     match /config/pins {
       allow read, write: if false;
     }
     match /config/areaPins {
       allow read, write: if false;
     }
-
-    // config/whatsapp: v2 ya no lo usa (sin envíos a grupos). Se conserva
-    // el documento como histórico, de solo lectura.
+    // config/whatsapp: histórico (v2 no envía a grupos).
     match /config/whatsapp {
-      allow read: if isSignedIn();
+      allow read: if isCoord();
       allow write: if false;
     }
     match /config/empresa {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn(); // TODO ETAPA 2: solo coordinación
+      allow read: if activo();
+      allow write: if isCoord();
     }
   }
 }

@@ -29,8 +29,9 @@
  *     Apoyo Paramédicos (apoyoOperativo o resolucion = apoyo_paramedicos),
  *     Cascada (resolucion = cascada), Mensajero (cualquier otra con mensajero),
  *     Pendiente (en Bolsa sin asignar).
- *   - Incidencias imputables al Área: sin_paquete ("Paquete no listo"),
- *     cerrado ("Lugar cerrado"). Imputables a Ruta: reprogramada, otro.
+ *   - Incidencias imputables al Área: sin_paquete ("Paquete no listo").
+ *     Imputables a Ruta / Externo: cerrado ("Lugar cerrado": banco, proveedor
+ *     o paquetería cerrados no dependen del área), reprogramada, otro.
  *   - "Agrupada en circuito": la vuelta estuvo en ruta (58 -> 59) al mismo
  *     tiempo que otra vuelta del mismo mensajero.
  */
@@ -45,7 +46,7 @@ const CONFIG = {
 
 const UNIDADES = { HES: 'HES', HLF: 'HLF', CYMA: 'CYMA / UNIMED', MMS: 'MMS', MSS: 'MMS', OTROS: 'Otros' };
 const UNIDADES_ORDEN = ['HES', 'HLF', 'CYMA', 'MMS', 'OTROS'];
-const IMPUTABLE = { sin_paquete: 'Área', cerrado: 'Área', reprogramada: 'Ruta', otro: 'Ruta' };
+const IMPUTABLE = { sin_paquete: 'Área', cerrado: 'Ruta / Externo', reprogramada: 'Ruta / Externo', otro: 'Ruta / Externo' };
 const RESULTADO_LABEL = {
   completada: 'Completada', sin_paquete: 'Paquete no listo', cerrado: 'Lugar cerrado',
   reprogramada: 'Reprogramada', otro: 'Otro', autoservicio_area: 'Autoservicio del área',
@@ -265,7 +266,7 @@ function hojaProductividad_(vueltas, tiempoExtra, mensajeros, tz) {
     fila(t.mensajeroId, t.mensajeroNombre || t.mensajeroId, per).teMin += Number(t.minutos) || 0;
   });
   const filas = [['Periodo', 'Mensajero', 'Tipo', 'Vueltas asignadas', 'Vueltas completadas', 'Agrupadas en circuito',
-    'Prom. min atención', 'Prom. min entrega', 'Incidencias reportadas', 'Imputables al área', 'Imputables a ruta', 'Horas de tiempo extra']];
+    'Prom. min atención', 'Prom. min entrega', 'Incidencias reportadas', 'Imputables al área', 'Imputables a ruta / externo', 'Horas de tiempo extra']];
   Object.keys(agg).sort().forEach(function (k) {
     const f = agg[k];
     filas.push([f.periodo, f.nombre, tipoPorId[f.mid] || 'Fijo', f.asignadas, f.comp, f.circ,
@@ -282,7 +283,7 @@ function hojaIncidencias_(vueltas, retro, califs, tz) {
   vueltas.forEach(function (s) {
     if (!s.resultado || s.resultado === 'completada' || s.resultado === 'autoservicio_area' || s.cancelada) return;
     filas.push([fmt_(t59_(s) || tCreacion_(s), tz, 'yyyy-MM-dd HH:mm'), s.folio || s._id, 'Mensajero -> Área',
-      RESULTADO_LABEL[s.resultado] || s.resultado, IMPUTABLE[s.resultado] || 'Ruta', s.area || '', unidadLabel_(s),
+      RESULTADO_LABEL[s.resultado] || s.resultado, IMPUTABLE[s.resultado] || 'Ruta / Externo', s.area || '', unidadLabel_(s),
       nombreMensajero_(s), s.resultadoNota || '', 'Registrada', '', 'No']);
   });
   retro.forEach(function (r) {

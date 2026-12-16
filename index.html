@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.16-v2-fase2c';
+window.APP_VERSION='2026.12.16-v2-fase3';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -42,10 +42,11 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import {
     getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc,
-    query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs
+    query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import {
-    getAuth, signInAnonymously, onAuthStateChanged
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+    signOut, sendPasswordResetEmail
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
   const firebaseConfig = {
@@ -63,30 +64,21 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
 
   window.db = db;
   window.auth = auth;
-  window.fbFns = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs };
+  window.fbFns = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch };
+  window.authFns = { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail };
 
-  // Espera a que exista sesión (aunque sea anónima) antes de avisarle al
-  // resto de la app que puede leer/escribir Firestore.
+  // Fase 3: sin sesión anónima. Cada persona entra con su cuenta (correo o
+  // teléfono + contraseña). firebaseReady se emite en cuanto Auth conoce el
+  // estado inicial; authChanged avisa cada inicio/cierre de sesión.
   let firebaseReadyDispatched = false;
   onAuthStateChanged(auth, (user) => {
-    if (user && !firebaseReadyDispatched) {
-      firebaseReadyDispatched = true;
-      window.firebaseReady = true;
-      document.dispatchEvent(new Event('firebaseReady'));
-    }
-  });
-
-  signInAnonymously(auth).catch((err) => {
-    console.error('No se pudo iniciar sesión anónima:', err);
-    // Fallback: no dejar la app colgada en la pantalla de carga si el
-    // login anónimo falla (ej. restricción de referrer de la API key).
-    // Preserva el comportamiento previo a este cambio: la app arranca
-    // igual, solo sin sesión confirmada.
+    window.authReadyUser = user || null;
     if (!firebaseReadyDispatched) {
       firebaseReadyDispatched = true;
       window.firebaseReady = true;
       document.dispatchEvent(new Event('firebaseReady'));
     }
+    document.dispatchEvent(new CustomEvent('authChanged', { detail: user || null }));
   });
 </script>
 
@@ -1043,6 +1035,18 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .veh-chip.sel{border-color:var(--iq-green);background:var(--iq-green-pale);}
 .veh-chip.sel .ic,.veh-chip.sel .veh-chip-name{color:var(--iq-green);}
 .veh-tag{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:10.5px;font-family:var(--mono);color:var(--text-secondary);background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:20px;padding:2px 8px;}
+/* Fase 3 — inicio de sesión, sub-pestañas */
+.login-card{background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:16px;padding:18px 16px;margin:4px 0 12px;}
+.login-error{display:none;font-size:12px;font-weight:700;color:var(--red);background:var(--red-pale);border-radius:10px;padding:8px 10px;margin-bottom:10px;}
+.login-link{display:block;margin:8px auto 0;background:none;border:0;color:var(--iq-green);font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;}
+.login-note{font-size:11px;color:var(--text-muted);line-height:1.5;text-align:center;margin:0 6px;}
+.sub-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.sub-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-family:var(--font);font-size:12px;font-weight:800;padding:9px 10px;border-radius:12px;border:1px solid var(--iq-border);background:#FFFFFF;color:var(--text-secondary);cursor:pointer;}
+.sub-tab.destacado{border-color:var(--iq-green);color:var(--iq-green);}
+.sub-tab.sel{background:var(--iq-green);border-color:var(--iq-green);color:var(--on-primary,#FFFFFF);}
+.sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#FFFFFF;font-size:10px;font-weight:800;}
+.nav-icon{position:relative;}
+.nav-dot{position:absolute;top:-2px;right:-4px;width:8px;height:8px;border-radius:50%;background:var(--red);}
 </style>
 </head>
 <body>
@@ -1154,49 +1158,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 </div>
 <!-- APP -->
 <div id="app" style="display:none;">
-  <!-- PIN ACCESO GLOBAL -->
-  <div id="accessScreen" style="position:fixed;inset:0;background:#F8FAFC;z-index:8000;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Sora',sans-serif;">
-  <div style="background:#FFFFFF;border:1px solid rgba(15,23,42,0.12);border-radius:20px;padding:32px 24px;max-width:320px;width:100%;text-align:center;">
-    <div style="width:64px;height:64px;background:linear-gradient(135deg,#059669,#047857);border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;box-shadow:0 4px 20px rgba(5,150,105,0.3);">
-      <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
-        <circle cx="6" cy="16" r="3" fill="white"/>
-        <circle cx="26" cy="8" r="3" fill="white"/>
-        <circle cx="26" cy="24" r="3" fill="white"/>
-        <path d="M9 16 Q16 16 23 9" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
-        <path d="M9 16 Q16 16 23 23" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <div style="font-size:22px;font-weight:800;letter-spacing:-0.8px;color:#0F172A;margin-bottom:6px;">RouteIQ's <span style="color:#059669;">Mensajería</span></div>
-    <div style="font-size:13px;color:rgba(15,23,42,0.5);margin-bottom:24px;line-height:1.5;">Ingresa tu código de acceso<br>para continuar</div>
-    <div style="display:flex;gap:10px;justify-content:center;margin-bottom:24px;">
-      <div id="ad0" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="ad1" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="ad2" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="ad3" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="ad4" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="ad5" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;">
-      <button onclick="accessPin('1')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">1</button>
-      <button onclick="accessPin('2')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">2</button>
-      <button onclick="accessPin('3')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">3</button>
-      <button onclick="accessPin('4')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">4</button>
-      <button onclick="accessPin('5')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">5</button>
-      <button onclick="accessPin('6')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">6</button>
-      <button onclick="accessPin('7')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">7</button>
-      <button onclick="accessPin('8')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">8</button>
-      <button onclick="accessPin('9')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">9</button>
-      <div></div>
-      <button onclick="accessPin('0')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:22px;font-weight:700;color:#0F172A;cursor:pointer;">0</button>
-      <button onclick="accessPinDel()" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:14px;padding:16px;font-size:18px;font-weight:700;color:#0F172A;cursor:pointer;">⌫</button>
-    </div>
-    <div id="accessError" style="font-size:12px;color:#DC2626;min-height:18px;margin-bottom:8px;"></div>
-    <div style="font-size:12px;color:rgba(15,23,42,0.4);margin-top:8px;line-height:1.6;">
-      ¿No tienes código de acceso?<br>
-      <a href="tel:8991227489" style="color:#059669;text-decoration:none;font-weight:700;">899 122 7489</a>
-    </div>
-  </div>
-</div>
 
 
   <div class="header" id="mainHeader">
@@ -1224,7 +1185,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 
   <div id="content">
 
-    <!-- HOME -->
+    <!-- HOME: INICIO DE SESIÓN -->
     <div class="screen active" id="screen-home">
       <div class="role-selector">
         <div class="role-hero">
@@ -1241,51 +1202,71 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <div class="role-brand-name">RouteIQ's <span class="iq">Mensajería</span></div>
           </div>
           <div class="role-tagline">Despacho inteligente de mensajería</div>
-          <div class="role-desc">Selecciona tu rol para continuar</div>
+          <div class="role-desc">Inicia sesión con tu correo o teléfono</div>
         </div>
-        <div class="role-cards">
-          <div class="role-card green" onclick="goRole('area')">
-            <div class="role-card-icon green"><svg class=ic><use href=#i-hospital></use></svg></div>
-            <div class="role-card-info"><h3>Solicitar mensajero</h3><p>Llena tu solicitud desde tu área</p></div>
-            <div class="role-arrow">›</div>
-          </div>
-          <div class="role-card" onclick="goScreen('screen-consulta')" style="border-color:rgba(5,150,105,0.15);">
-            <div class="role-card-icon teal"><svg class=ic><use href=#i-search></use></svg></div>
-            <div class="role-card-info"><h3>Consultar mi solicitud</h3><p>Ingresa tu número de folio</p></div>
-            <div class="role-arrow">›</div>
-          </div>
-          <div class="role-card blue" onclick="goRole('mensajero')">
-            <div class="role-card-icon blue"><svg class=ic><use href=#i-bike></use></svg></div>
-            <div class="role-card-info"><h3>Panel mensajero</h3><p>Ver mis vueltas y estatus</p></div>
-            <div class="role-arrow">›</div>
-          </div>
-          <div class="role-card purple" onclick="goRole('admin')">
-            <div class="role-card-icon purple"><svg class=ic><use href=#i-shield></use></svg></div>
-            <div class="role-card-info"><h3>Coordinación</h3><p>Acceso coordinadores</p></div>
-            <div class="role-arrow">›</div>
-          </div>
+        <div class="login-card">
+          <div class="field-group"><div class="field-label">Correo o teléfono</div><input class="field-input" type="text" id="loginId" autocomplete="username" maxlength="80" placeholder="nombre@correo.com o 10 dígitos"></div>
+          <div class="field-group"><div class="field-label">Contraseña</div><input class="field-input" type="password" id="loginPass" autocomplete="current-password" maxlength="100" placeholder="Tu contraseña" onkeydown="if(event.key==='Enter')iniciarSesion()"></div>
+          <div class="login-error" id="loginError"></div>
+          <button class="btn btn-primary" id="btnLogin" onclick="iniciarSesion()"><svg class=ic><use href=#i-lock></use></svg> Iniciar sesión</button>
+          <button class="btn btn-secondary" onclick="abrirRegistro()"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</button>
+          <button type="button" class="login-link" onclick="recuperarContrasena()">Olvidé mi contraseña</button>
         </div>
+        <div class="login-note">Coordinación asigna tu rol (solicitante, mensajero o Coordinación). La cuenta es de la persona, no del celular: si cambias de teléfono de la empresa, entra con la misma cuenta.</div>
       </div>
     </div>
 
-    <!-- AREA: SELECCIÓN -->
-    <div class="screen" id="screen-area-select">
+    <!-- REGISTRO POR PRIMERA VEZ -->
+    <div class="screen" id="screen-registro">
       <div style="padding-top:14px;">
-        <div class="steps">
-          <div class="step active"><div class="step-num">1</div><span class="step-label">Área</span></div>
-          <div class="step-line"></div>
-          <div class="step"><div class="step-num">2</div><span class="step-label">Solicitud</span></div>
-          <div class="step-line"></div>
-          <div class="step"><div class="step-num">3</div><span class="step-label">Mensajero</span></div>
-          <div class="step-line"></div>
-          <div class="step"><div class="step-num">4</div><span class="step-label">Envío</span></div>
+        <div class="section-label"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</div>
+        <p class="login-note" style="text-align:left;margin:0 0 12px;">Tu cuenta queda pendiente hasta que Coordinación la apruebe.</p>
+        <input type="hidden" id="regTipo" value="solicitante">
+        <div class="field-label">Me registro como</div>
+        <div class="ind-chips" id="regTipoBtns" style="margin:6px 0 14px;">
+          <button type="button" class="ind-chip sel" data-t="solicitante" onclick="selTipoRegistro('solicitante')">Solicitante de un área</button>
+          <button type="button" class="ind-chip" data-t="mensajero" onclick="selTipoRegistro('mensajero')">Mensajero</button>
         </div>
-        <div class="section-label">¿De qué área eres?</div>
-        <div class="area-grid" id="areaGrid"></div>
-        <button class="btn btn-primary" id="btnAreaNext" disabled onclick="areaNext()">Continuar →</button>
-        <button class="btn btn-secondary" onclick="goRole('home')">← Regresar</button>
+        <div class="field-group"><div class="field-label">Nombre completo</div><input class="field-input" type="text" id="regNombre" maxlength="60" autocomplete="name" placeholder="Nombre y apellido"></div>
+        <div class="field-group"><div class="field-label">Correo o teléfono (será tu usuario)</div><input class="field-input" type="text" id="regId" maxlength="80" autocomplete="username" placeholder="nombre@correo.com o 10 dígitos"></div>
+        <div class="two-col">
+          <div class="field-group"><div class="field-label">Contraseña</div><input class="field-input" type="password" id="regPass" maxlength="100" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div>
+          <div class="field-group"><div class="field-label">Repite la contraseña</div><input class="field-input" type="password" id="regPass2" maxlength="100" autocomplete="new-password"></div>
+        </div>
+        <div id="regSolicitante">
+          <div class="field-group"><div class="field-label">Departamento / área</div><select class="field-input" id="regArea"><option value="">Selecciona tu departamento / área...</option></select></div>
+          <div class="field-group"><div class="field-label">Unidad de negocio</div><div class="bu-picker" id="regUnidades"></div>
+            <input class="field-input" type="text" id="regUnidadOtro" maxlength="80" placeholder="Nombre de la unidad o empresa aliada" style="display:none;margin-top:8px;"></div>
+        </div>
+        <div id="regMensajero" style="display:none;">
+          <div class="field-group"><div class="field-label">¿Coordinación ya te dio de alta?</div><select class="field-input" id="regFicha" onchange="selFichaRegistro()"></select></div>
+          <div id="regMensajeroNuevo">
+            <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="regTipoM"><option value="temporal">Apoyo temporal</option><option value="fijo">Fijo</option></select></div>
+            <div class="field-group"><div class="field-label">Unidades que cubres</div><div class="unit-checks">
+              <label><input type="checkbox" id="regU_HES"> HES</label><label><input type="checkbox" id="regU_HLF"> HLF</label><label><input type="checkbox" id="regU_CYMA"> CYMA / UNIMED</label><label><input type="checkbox" id="regU_MMS"> MMS</label>
+            </div></div>
+            <div class="two-col">
+              <div class="field-group"><div class="field-label">Entrada</div><input class="field-input" type="time" id="regInicio" value="08:00"></div>
+              <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="regFin" value="18:00"></div>
+            </div>
+          </div>
+        </div>
+        <div class="login-error" id="regError"></div>
+        <button class="btn btn-primary" id="btnRegistrar" onclick="registrarCuenta()"><svg class=ic><use href=#i-send></use></svg> Enviar registro</button>
+        <button class="btn btn-secondary" onclick="mostrarLogin()">← Regresar</button>
       </div>
     </div>
+
+    <!-- CUENTA PENDIENTE / SIN PERFIL -->
+    <div class="screen" id="screen-pendiente">
+      <div class="pin-wrap">
+        <div class="pin-logo admin"><svg class=ic><use href=#i-hourglass></use></svg></div>
+        <div class="pin-title">Cuenta en revisión</div>
+        <div class="pin-sub" id="pendienteTexto"></div>
+        <button class="btn btn-secondary" style="margin-top:12px;" onclick="cerrarSesion()">Cerrar sesión</button>
+      </div>
+    </div>
+
 
     <!-- AREA: FORMULARIO -->
     <div class="screen" id="screen-area-form">
@@ -1424,7 +1405,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <button class="btn btn-primary btn-bolsa" id="btnFormBolsa" style="display:none;" onclick="navegarAMensajeros(true)"><svg class=ic><use href=#i-inbox></use></svg> Enviar a Bolsa de Vueltas (Coordinación asignará)</button>
         <button class="btn btn-auto" id="btnFormAuto" style="display:none;" onclick="elegirAutoservicio()"><svg class=ic><use href=#i-car></use></svg> Hacer vuelta por cuenta propia (Autoservicio)</button>
         <button class="btn btn-primary" id="btnFormNext" onclick="navegarAMensajeros()">Ver mensajeros →</button>
-        <button class="btn btn-secondary" onclick="goScreen('screen-area-select')">← Cambiar área</button>
       </div>
     </div>
 
@@ -1523,7 +1503,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <div class="cron-status-list" id="cronInfoStatusList"></div>
 
         <button class="btn btn-primary" onclick="goToAreaForm()">Continuar con mi solicitud →</button>
-        <button class="btn btn-secondary" onclick="goScreen('screen-area-select')">← Cambiar área</button>
       </div>
     </div>
 
@@ -1618,7 +1597,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <button class="btn btn-secondary" onclick="goScreen('screen-consulta')"><svg class=ic><use href=#i-search></use></svg> Consultar por folio</button>
           <button class="btn btn-secondary" onclick="goScreen('screen-rating')"><svg class=ic><use href=#i-star></use></svg> Calificar servicio</button>
           <button class="btn btn-secondary" onclick="resetArea()">Nueva solicitud</button>
-          <button class="btn btn-secondary" onclick="goRole('home')">Ir al inicio</button>
+          <button class="btn btn-secondary" onclick="irAActivasArea()">Ver mis solicitudes de hoy</button>
         </div>
       </div>
     </div>
@@ -1701,42 +1680,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
       </div>
     </div>
 
-    <!-- MENSAJERO: PIN -->
-    <div class="screen" id="screen-mensajero-pin">
-      <div class="pin-wrap">
-        <div class="pin-logo mensajero"><svg class=ic><use href=#i-bike></use></svg></div>
-        <div class="pin-title">Panel Mensajero</div>
-        <div class="pin-sub">Ingresa tu nombre y PIN</div>
-        <select class="pin-select" id="mWho">
-          <option value="">Selecciona tu nombre...</option>
-          <optgroup label="Turno matutino">
-            <option value="humberto">Humberto · 08:00-17:00</option>
-            <option value="pedro">Pedro · 08:00-18:00</option>
-            <option value="ivan">Iván · 09:00-19:00</option>
-          </optgroup>
-          <optgroup label="Turno nocturno · rotativo 3x3">
-            <option value="ebert">Ebert · 19:00-07:00</option>
-            <option value="victor">Víctor · 19:00-07:00</option>
-          </optgroup>
-        </select>
-        <div class="pin-dots">
-          <div class="pin-dot" id="md0"></div><div class="pin-dot" id="md1"></div>
-          <div class="pin-dot" id="md2"></div><div class="pin-dot" id="md3"></div>
-        </div>
-        <div class="pin-pad">
-          <button class="pin-key" onclick="mPin('1')">1</button><button class="pin-key" onclick="mPin('2')">2</button><button class="pin-key" onclick="mPin('3')">3</button>
-          <button class="pin-key" onclick="mPin('4')">4</button><button class="pin-key" onclick="mPin('5')">5</button><button class="pin-key" onclick="mPin('6')">6</button>
-          <button class="pin-key" onclick="mPin('7')">7</button><button class="pin-key" onclick="mPin('8')">8</button><button class="pin-key" onclick="mPin('9')">9</button>
-          <button class="pin-key" style="opacity:0;pointer-events:none;"></button>
-          <button class="pin-key" onclick="mPin('0')">0</button>
-          <button class="pin-key" onclick="mPinDel()">⌫</button>
-        </div>
-        <button type="button" class="btn-chat" style="margin:14px auto 0;display:flex;" onclick="abrirRegistroMensajero()"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</button>
-        <div class="pin-error" id="mPinError"><svg class=ic><use href=#i-x-circle></use></svg> PIN incorrecto</div>
-        
-        <button class="btn btn-secondary" style="margin-top:12px;" onclick="goRole('home')">← Regresar</button>
-      </div>
-    </div>
 
     <!-- MENSAJERO: CHECKIN DE TURNO -->
     <div class="screen" id="screen-mensajero-checkin">
@@ -1955,36 +1898,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
       </div>
     </div>
 
-    <!-- ADMIN: PIN -->
-    <div class="screen" id="screen-admin-pin">
-      <div class="pin-wrap">
-        <div class="pin-logo admin"><svg class=ic><use href=#i-shield></use></svg></div>
-        <div class="pin-title">Panel Admin</div>
-        <div class="pin-sub">Acceso exclusivo para coordinadores</div>
-        <select class="pin-select" id="aWho">
-          <option value="">Selecciona tu rol...</option>
-          <option value="diana">Coordinadora</option>
-          <option value="ruben">Director Operativo</option>
-        </select>
-        <div class="pin-dots">
-          <div class="pin-dot" id="apd0" style="transition:all 0.2s;"></div>
-          <div class="pin-dot" id="apd1" style="transition:all 0.2s;"></div>
-          <div class="pin-dot" id="apd2" style="transition:all 0.2s;"></div>
-          <div class="pin-dot" id="apd3" style="transition:all 0.2s;"></div>
-        </div>
-        <div class="pin-pad">
-          <button class="pin-key" onclick="aPin('1')">1</button><button class="pin-key" onclick="aPin('2')">2</button><button class="pin-key" onclick="aPin('3')">3</button>
-          <button class="pin-key" onclick="aPin('4')">4</button><button class="pin-key" onclick="aPin('5')">5</button><button class="pin-key" onclick="aPin('6')">6</button>
-          <button class="pin-key" onclick="aPin('7')">7</button><button class="pin-key" onclick="aPin('8')">8</button><button class="pin-key" onclick="aPin('9')">9</button>
-          <button class="pin-key" style="opacity:0;pointer-events:none;"></button>
-          <button class="pin-key" onclick="aPin('0')">0</button>
-          <button class="pin-key" onclick="aPinDel()">⌫</button>
-        </div>
-        <div class="pin-error" id="aPinError"><svg class=ic><use href=#i-x-circle></use></svg> PIN incorrecto</div>
-        
-        <button class="btn btn-secondary" style="margin-top:12px;" onclick="goRole('home')">← Regresar</button>
-      </div>
-    </div>
 
     <!-- ADMIN: DASH -->
     <div class="screen" id="screen-admin-dash">
@@ -2083,17 +1996,34 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
     <!-- ADMIN: INDICADORES -->
     <div class="screen" id="screen-admin-indicadores">
       <div style="padding-top:14px;">
+        <div class="sub-tabs">
+          <button type="button" class="sub-tab sel" id="indSub-indicadores" onclick="verSubIndicadores('indicadores')"><svg class=ic><use href=#i-chart></use></svg> Indicadores</button>
+          <button type="button" class="sub-tab destacado" id="indSub-buzon" onclick="verSubIndicadores('buzon')"><svg class=ic><use href=#i-message></use></svg> Buzón <span class="sub-badge" id="buzonBadge" style="display:none;">0</span></button>
+        </div>
+        <div id="indPanel-buzon" style="display:none;">
+          <div class="section-label"><svg class=ic><use href=#i-message></use></svg> Quejas, Comentarios y Sugerencias</div>
+          <div class="ind-chips" id="buzonFiltros" style="margin-bottom:12px;">
+          <button class="ind-chip sel" data-f="abiertos" onclick="filtroBuzon('abiertos')">Abiertos</button>
+          <button class="ind-chip" data-f="nuevo" onclick="filtroBuzon('nuevo')">Nuevos</button>
+          <button class="ind-chip" data-f="en_revision" onclick="filtroBuzon('en_revision')">En revisión</button>
+          <button class="ind-chip" data-f="resuelto" onclick="filtroBuzon('resuelto')">Resueltos</button>
+          <button class="ind-chip" data-f="todos" onclick="filtroBuzon('todos')">Todos</button>
+        </div>
+        <div id="buzonAdminList"></div>
+        </div>
+        <div id="indPanel-indicadores">
         <div class="section-label"><svg class=ic><use href=#i-chart></use></svg> Indicadores directivos</div>
         <div class="ind-filtros">
           <div class="two-col">
-            <div class="field-group" style="margin-bottom:0;"><div class="field-label">Desde</div><input class="field-input" type="date" id="indDesde" onchange="renderIndicadoresDirectivos()"></div>
+            <div class="field-group" style="margin-bottom:0;"><div class="field-label">Desde</div><input class="field-input" type="date" id="indDesde" onchange="cambioRangoIndicadores()"></div>
             <div class="field-group" style="margin-bottom:0;"><div class="field-label">Hasta</div><input class="field-input" type="date" id="indHasta" onchange="renderIndicadoresDirectivos()"></div>
           </div>
           <div class="ind-chips" id="indUnidades"></div>
         </div>
         <div id="indDirectivos"></div>
         <button class="btn btn-primary" onclick="exportarReporteCSV()"><svg class=ic><use href=#i-file></use></svg> Exportar Reporte CSV / Excel</button>
-        <button class="btn btn-secondary" onclick="cargarDatosIndicadores(true)"><svg class=ic><use href=#i-refresh></use></svg> Recargar histórico archivado</button>
+        <div class="exec-note" id="indArchivoNota"></div>
+        <button class="btn btn-secondary" onclick="ampliarHistoricoIndicadores()"><svg class=ic><use href=#i-archive></use></svg> Ampliar a todo el histórico archivado</button>
         <div class="section-label" style="margin-top:16px;">Vista rápida</div>
         <div class="period-row">
           <button class="period-btn" onclick="setPeriod('hoy',this)">Hoy</button>
@@ -2241,41 +2171,21 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
       </div>
     </div>
 
-    <!-- ADMIN: BUZÓN DE RETROALIMENTACIÓN -->
-    <div class="screen" id="screen-admin-buzon">
-      <div style="padding-top:14px;">
-        <div class="section-label"><svg class=ic><use href=#i-message></use></svg> Quejas, Comentarios y Sugerencias</div>
-        <div class="ind-chips" id="buzonFiltros" style="margin-bottom:12px;">
-          <button class="ind-chip sel" data-f="abiertos" onclick="filtroBuzon('abiertos')">Abiertos</button>
-          <button class="ind-chip" data-f="nuevo" onclick="filtroBuzon('nuevo')">Nuevos</button>
-          <button class="ind-chip" data-f="en_revision" onclick="filtroBuzon('en_revision')">En revisión</button>
-          <button class="ind-chip" data-f="resuelto" onclick="filtroBuzon('resuelto')">Resueltos</button>
-          <button class="ind-chip" data-f="todos" onclick="filtroBuzon('todos')">Todos</button>
-        </div>
-        <div id="buzonAdminList"></div>
-      </div>
-    </div>
 
     <!-- ADMIN: CONFIG -->
     <div class="screen" id="screen-admin-cfg">
       <div style="padding-top:14px;">
         <div class="section-label">Configuración del sistema</div>
+        <!-- USUARIOS Y ROLES -->
         <div class="cfg-section">
-          <div class="section-label">PINs de acceso</div>
-          <div class="field-group"><div class="field-label">PIN Diana</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinDiana" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinDiana',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <div class="field-group"><div class="field-label">PIN Rubén</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinRuben" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinRuben',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <div class="section-label" style="margin-top:8px;">PINs mensajeros</div>
-          <div class="field-group"><div class="field-label">PIN Humberto</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinHumberto" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinHumberto',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <div class="field-group"><div class="field-label">PIN Iván</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinIvan" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinIvan',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <div class="field-group"><div class="field-label">PIN Pedro</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinPedro" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinPedro',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <div class="section-label" style="margin-top:8px;"><svg class=ic><use href=#i-moon></use></svg> Turno nocturno</div>
-          <div class="field-group"><div class="field-label">PIN Víctor</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinVictor" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinVictor',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <div class="field-group"><div class="field-label">PIN Ebert</div><div class="pin-field-wrap"><input class="field-input" type="password" id="cfgPinEbert" placeholder="••••" maxlength="4"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('cfgPinEbert',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
+          <div class="section-label"><svg class=ic><use href=#i-shield></use></svg> Usuarios y roles</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Cuentas de Firebase Auth. Aprueba los registros nuevos, asigna el rol (Solicitante, Mensajero o Coordinación) y vincula a cada mensajero con su ficha. Si un mensajero cambia de teléfono o correo, vincula la cuenta nueva a su ficha: la anterior se da de baja.</p>
+          <div id="usuariosList"></div>
         </div>
         <!-- EQUIPO Y PERFILES -->
         <div class="cfg-section">
           <div class="section-label"><svg class=ic><use href=#i-users></use></svg> Equipo y Perfiles</div>
-          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Mensajeros fijos y de apoyo temporal. Los registros hechos desde el celular quedan pendientes hasta que Coordinación los apruebe y les asigne PIN.</p>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Fichas de mensajeros fijos y de apoyo temporal. Cada ficha se vincula a una cuenta en "Usuarios y roles"; las fichas autoregistradas se activan al aprobar la cuenta.</p>
           <div id="equipoList"></div>
           <div class="section-label" style="margin-top:14px;"><svg class=ic><use href=#i-user-plus></use></svg> Añadir Mensajero</div>
           <div class="field-group"><div class="field-label">Nombre completo</div><input class="field-input" type="text" id="eqNombre" maxlength="60" placeholder="Nombre y apellido"></div>
@@ -2290,8 +2200,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <div class="field-group"><div class="field-label">Entrada</div><input class="field-input" type="time" id="eqInicio" value="08:00"></div>
             <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="eqFin" value="18:00"></div>
           </div>
-          <div class="field-group"><div class="field-label">PIN (4 dígitos, opcional)</div><div class="pin-field-wrap"><input class="field-input" type="password" id="eqPin" placeholder="••••" maxlength="4" inputmode="numeric"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility('eqPin',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
-          <button class="btn btn-primary" onclick="guardarNuevoMensajero('coordinacion')"><svg class=ic><use href=#i-user-plus></use></svg> Añadir Mensajero</button>
+          <button class="btn btn-primary" onclick="guardarNuevoMensajero()"><svg class=ic><use href=#i-user-plus></use></svg> Añadir Mensajero</button>
         </div>
         <div class="cfg-section">
           <div class="section-label"><svg class=ic><use href=#i-moon></use></svg> Rotación nocturna 3x3</div>
@@ -2308,16 +2217,11 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-moon></use></svg> Duración descanso mensajeros (minutos)</div><input class="field-input" type="number" id="cfgDescansoMins" value="60" min="15" max="120" placeholder="60"></div>
         </div>
 
-        <!-- AREA PINS -->
-        <div class="cfg-section">
-          <div class="section-label">Acceso por área — Usuario autorizado</div>
-          <p style="font-size:11px;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Cada área tiene 1 solo usuario autorizado. Solo él puede generar solicitudes. El PIN debe ser el número de empleado. Se recomienda rotar el PIN cada 60 días.</p>
-          <div id="cfgAreaPinsContainer"></div>
-        </div>
-                <button class="btn btn-primary" onclick="saveCfg()"><svg class=ic><use href=#i-save></use></svg> Guardar configuración</button>
+        <button class="btn btn-primary" onclick="saveCfg()"><svg class=ic><use href=#i-save></use></svg> Guardar configuración</button>
         <div style="height:16px;"></div>
       </div>
-    </div>
+    </div><!-- /indPanel-indicadores -->
+      </div>
 
   </div>
 
@@ -2446,28 +2350,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
   </div>
 </div>
 
-<!-- REGISTRO POR PRIMERA VEZ (mensajero) -->
-<div class="modal-overlay" id="registroModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div class="modal-title"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</div>
-    <div class="modal-sub">Tu perfil queda pendiente hasta que Coordinación lo apruebe y te asigne PIN.</div>
-    <div class="field-group"><div class="field-label">Nombre completo</div><input class="field-input" type="text" id="regNombre" maxlength="60" placeholder="Nombre y apellido"></div>
-    <div class="two-col">
-      <div class="field-group"><div class="field-label">Teléfono o correo</div><input class="field-input" type="text" id="regContacto" maxlength="80" placeholder="10 dígitos o correo"></div>
-      <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="regTipo"><option value="temporal">Apoyo temporal</option><option value="fijo">Fijo</option></select></div>
-    </div>
-    <div class="field-group"><div class="field-label">Unidades que cubres</div><div class="unit-checks">
-      <label><input type="checkbox" id="regU_HES"> HES</label><label><input type="checkbox" id="regU_HLF"> HLF</label><label><input type="checkbox" id="regU_CYMA"> CYMA / UNIMED</label><label><input type="checkbox" id="regU_MMS"> MMS</label>
-    </div></div>
-    <div class="two-col">
-      <div class="field-group"><div class="field-label">Entrada</div><input class="field-input" type="time" id="regInicio" value="08:00"></div>
-      <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="regFin" value="18:00"></div>
-    </div>
-    <button class="btn btn-primary" onclick="guardarNuevoMensajero('registro')"><svg class=ic><use href=#i-send></use></svg> Enviar registro</button>
-    <button class="btn btn-secondary" onclick="closeModal('registroModal')">Cancelar</button>
-  </div>
-</div>
 
 <!-- AVISOS LOGÍSTICOS (obligatorio para solicitantes) -->
 <div class="modal-overlay" id="avisosModal">
@@ -2508,45 +2390,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 </div>
 
 <div class="toast" id="toast"></div>
-<!-- AREA PIN MODAL -->
-<div class="modal-overlay" id="areaPinModal">
-  <div class="modal-sheet">
-    <div class="modal-handle"></div>
-    <div style="text-align:center;margin-bottom:16px;">
-      <div style="font-size:18px;font-weight:800;color:var(--text-primary);" id="areaPinTitle">Acceso al área</div>
-      <div id="areaPinSub" style="font-size:12px;color:var(--text-muted);margin-top:4px;">Ingresa el PIN de acceso asignado a tu área.</div>
-    </div>
-    <!-- PIN dots -->
-    <div style="display:flex;gap:14px;justify-content:center;margin-bottom:20px;" id="areaPinDots">
-      <div id="apnd0" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="apnd1" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="apnd2" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-      <div id="apnd3" style="width:14px;height:14px;border-radius:50%;background:rgba(15,23,42,0.15);transition:all 0.2s;"></div>
-    </div>
-    <input type="hidden" id="areaPinInput" value="">
-    <div id="areaPinError" style="font-size:12px;color:var(--red);text-align:center;min-height:18px;margin-bottom:12px;"></div>
-    <!-- Keypad -->
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;">
-      <button onclick="areaPinKey('1')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">1</button>
-      <button onclick="areaPinKey('2')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">2</button>
-      <button onclick="areaPinKey('3')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">3</button>
-      <button onclick="areaPinKey('4')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">4</button>
-      <button onclick="areaPinKey('5')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">5</button>
-      <button onclick="areaPinKey('6')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">6</button>
-      <button onclick="areaPinKey('7')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">7</button>
-      <button onclick="areaPinKey('8')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">8</button>
-      <button onclick="areaPinKey('9')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">9</button>
-      <div></div>
-      <button onclick="areaPinKey('0')" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:20px;font-weight:700;color:#0F172A;cursor:pointer;">0</button>
-      <button onclick="areaPinKeyDel()" style="background:#F8FAFC;border:1px solid rgba(15,23,42,0.1);border-radius:12px;padding:14px;font-size:18px;font-weight:700;color:#0F172A;cursor:pointer;">⌫</button>
-    </div>
-    <button class="btn btn-secondary" onclick="closeModal('areaPinModal');areaPinReset();">Cancelar</button>
-    <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:14px;line-height:1.6;">
-      ¿No tienes acceso?<br>
-      <a href="tel:8991227489" style="color:var(--iq-green);text-decoration:none;font-weight:700;">899 122 7489</a>
-    </div>
-  </div>
-</div>
 
 <!-- CANCEL VUELTA MODAL -->
 <div class="modal-overlay" id="cancelModal">
@@ -2624,7 +2467,6 @@ const UNIDADES_NEGOCIO=[
 function normUnidadId(id){ return (id==='MSS'||id==='MMS')?'MMS':(id||null); }
 function unidadNombre(id){ const u=UNIDADES_NEGOCIO.find(x=>x.id===normUnidadId(id)); return u?u.nombre:(id||''); }
 
-const ADMINS_DATA={diana:{name:'Diana',pin:'9999'},ruben:{name:'Rubén',pin:'9999'}};
 
 // ── EQUIPO DE MENSAJERÍA ──
 // Solo los 5 mensajeros base viven en el código. Cualquier alta nueva (fijo o
@@ -2683,7 +2525,6 @@ let APP={
   calYear:new Date().getFullYear(),calMonth:new Date().getMonth(),
   asignarSolId:null,solicitudes:[],eventos:[],
   mensajeroEstatus:{},agendas:{},timers:{},
-  cfgPins:{diana:'9999',ruben:'9999',ivan:'1234',pedro:'1234',victor:'1234',ebert:'1005'},
   cfgEmpresa:'',
   // Rotación nocturna 3x3: {ancla:'YYYY-MM-DD', inicia:'ebert'|'victor'} en config/empresa.
   // Sin ancla configurada, ambos nocturnos cuentan como en turno.
@@ -2705,17 +2546,8 @@ document.addEventListener('firebaseReady',()=>{
     document.getElementById('loadingScreen').style.opacity='0';
     setTimeout(()=>{document.getElementById('loadingScreen').style.display='none';document.getElementById('app').style.display='flex';},400);
   },1200);
-  loadConfig();
   checkVersion();
-  // Start ALL listeners immediately — no login needed
-  setTimeout(()=>{
-    listenMensajeros();
-    listenSolicitudes();
-    listenEstatus();
-    listenAgendas();
-    listenEventos();
-    listenBloqueosAgenda();
-  }, 500);
+  // Fase 3: los listeners arrancan solo después de iniciar sesión (entrarSegunRol)
 });
 setTimeout(()=>{
   if(!window.firebaseReady){
@@ -2730,7 +2562,6 @@ const fbCheck=setInterval(()=>{
   if(window.firebaseReady||fbRetry>5){clearInterval(fbCheck);return;}
   if(window.db&&window.fbFns){
     window.firebaseReady=true;
-    loadConfig();
   }
 },3000);
 
@@ -2852,14 +2683,12 @@ function goScreen(id){
   document.getElementById('content').scrollTop=0;
 }
 
+// Fase 3: ya no hay selección de rol. "Inicio" lleva a la pantalla principal del rol de la sesión.
 function goRole(role){
-  APP.role=role;
-  const badge=document.getElementById('hBadge'),logout=document.getElementById('hLogout'),nav=document.getElementById('bottomNav');
-  badge.style.display='none';logout.style.display='none';nav.style.display='none';nav.innerHTML='';
-  if(role==='home'){APP.areaSesion=null;goScreen('screen-home');return;}
-  if(role==='area'){renderAreaGrid();goScreen('screen-area-select');return;}
-  if(role==='mensajero'){goScreen('screen-mensajero-pin');return;}
-  if(role==='admin'){goScreen('screen-admin-pin');return;}
+  if(APP.role==='area'){irAActivasArea();return;}
+  if(APP.role==='admin'){goTab('dash');return;}
+  if(APP.role==='mensajero'){goTab('home');return;}
+  mostrarLogin();
 }
 
 function goTab(tab){
@@ -2871,41 +2700,18 @@ function goTab(tab){
     if(tab==='dash'){renderAdminDash();listenAvisosAdmin();setTimeout(initMapaEquipo,50);}
     if(tab==='sols')renderAdminSols();
     if(tab==='cal'){renderCal();renderProgramacionesFuturas();}
-    if(tab==='indicadores'){renderIndicadores();renderIndicadoresDirectivos();cargarDatosIndicadores();}
-    if(tab==='buzon')renderBuzonAdmin();
-    if(tab==='cfg')renderCfgFields();
+    if(tab==='indicadores'){renderIndicadores();renderIndicadoresDirectivos();cargarDatosIndicadores();actualizarBadgeBuzon();}
+    if(tab==='cfg'){renderCfgFields();listenUsuariosAdmin();}
   } else if(APP.role==='mensajero' && tab==='bitacora'){
     renderVehiculoHoyUI();
   }
 }
 
 function logout(){
-  try{gpsDetener();detenerUbicacionesAdmin();detenerAvisosAdmin();detenerRetroAdmin();}catch(e){}
-  APP.areaSesion=null;
-  if(APP.unsubSolicitudes)APP.unsubSolicitudes();
-  if(APP.unsubEstatus)APP.unsubEstatus();
-  APP.user=null;APP.role=null;
-  document.getElementById('hBadge').style.display='none';
-  document.getElementById('hLogout').style.display='none';
-  document.getElementById('bottomNav').style.display='none';
-  goRole('home');
+  cerrarSesion();
 }
 
-// ── AREA FLOW ──
-function renderAreaGrid(){
-  document.getElementById('areaGrid').innerHTML=AREAS.map(a=>`
-    <div class="area-card" id="area-${a.id}" onclick="selArea('${a.id}')">
-      <span class="area-icon">${a.icon}</span>
-      <span class="area-name">${a.name}</span>
-    </div>`).join('');
-}
 
-function selArea(id){
-  APP.area=AREAS.find(a=>a.id===id);
-  document.querySelectorAll('.area-card').forEach(c=>c.classList.remove('selected'));
-  document.getElementById('area-'+id).classList.add('selected');
-  document.getElementById('btnAreaNext').disabled=false;
-}
 
 // ── EQUIPO: colección `mensajeros` (altas dinámicas con candado anti-duplicados) ──
 function listenMensajeros(){
@@ -2916,9 +2722,10 @@ function listenMensajeros(){
     APP.mensajerosDyn=snap.docs.map(d=>({id:d.id,...d.data()}));
     rebuildMensajeros();
     renderSelectsMensajeros();
+    reintentarEntradaMensajero();
     if(APP.role==='admin'){
       const cfg=document.getElementById('screen-admin-cfg');
-      if(cfg&&cfg.classList.contains('active'))renderEquipo();
+      if(cfg&&cfg.classList.contains('active')){renderEquipo();renderUsuarios();}
       renderAdminDash();renderAdminSols();
     }
   },e=>console.warn('listenMensajeros:',e));
@@ -2943,8 +2750,6 @@ function renderSelectsMensajeros(){
   const noc=vivos.filter(k=>MENSAJEROS_DATA[k].tipo!=='temporal'&&MENSAJEROS_DATA[k].turno==='nocturno');
   const tmp=vivos.filter(k=>MENSAJEROS_DATA[k].tipo==='temporal');
   const grupos=grupo('Turno matutino',mat)+grupo('Turno nocturno · rotativo 3x3',noc)+grupo('Apoyo temporal',tmp);
-  const mWho=document.getElementById('mWho');
-  if(mWho){const v=mWho.value;mWho.innerHTML='<option value="">Selecciona tu nombre...</option>'+grupos;mWho.value=v;}
   const ev=document.getElementById('evMensajero');
   if(ev){const v=ev.value;ev.innerHTML='<option value="">Seleccionar...</option>'+grupos;ev.value=v;}
   const hist=document.getElementById('histMensajero');
@@ -3320,44 +3125,15 @@ function renderConsulta(){
 }
 
 function resetArea(){
-  APP.area=null;APP.prioridad=null;APP.mensajero=null;APP.unidadNegocio=null;APP.enviarABolsa=false;APP.cobertura=null;
+  APP.prioridad=null;APP.mensajero=null;APP.unidadNegocio=null;APP.enviarABolsa=false;APP.cobertura=null;APP.autoservicio=false;
   ['fNombre','fUnidadOtro','fNecesidad','fHora','fDestino','fObs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
   const rec=document.getElementById('fRecoleccion'); if(rec)rec.checked=false;
   document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('sel'));
-  document.getElementById('btnAreaNext').disabled=true;
   document.getElementById('btnFormNext').disabled=true;
   document.getElementById('btnMensajeroNext').disabled=true;
-  renderAreaGrid();
-  goScreen('screen-area-select');
+  entrarAreaSolicitante();
 }
 
-// ── MENSAJERO PIN ──
-let mPinBuf='';
-function mPin(k){if(mPinBuf.length>=4)return;mPinBuf+=k;updMDots();if(mPinBuf.length===4)verifyMPin();}
-function mPinDel(){mPinBuf=mPinBuf.slice(0,-1);updMDots();document.getElementById('mPinError').style.display='none';}
-function updMDots(){for(let i=0;i<4;i++)document.getElementById('md'+i).classList.toggle('filled',i<mPinBuf.length);}
-function verifyMPin(){
-  if(checkPinBloqueado('m')){mPinBuf='';updMDots();return;}
-  const who=document.getElementById('mWho').value;
-  if(!who){showPinErr('mPinError','Selecciona tu nombre');mPinBuf='';updMDots();return;}
-  if(MENSAJEROS_DATA[who]?.activo===false){
-    showPinErr('mPinError',MENSAJEROS_DATA[who]?.estado==='pendiente'?'Tu registro está pendiente de aprobación por Coordinación.':'Cuenta inactiva. Contacta a Coordinación.');
-    mPinBuf='';updMDots();return;
-  }
-  const pin=APP.cfgPins[who]||'';
-  if(!pin){
-    showPinErr('mPinError','Aún no tienes PIN asignado. Pide a Coordinación que te lo asigne.');
-    mPinBuf='';updMDots();return;
-  }
-  if(normalizePin(mPinBuf)===normalizePin(pin)){
-    mPinIntentos=0;
-    APP.user={id:who,...MENSAJEROS_DATA[who]};
-    mLoginOk();
-  } else {
-    registrarIntentoPinFallido('m');
-    mPinBuf='';updMDots();
-  }
-}
 function renderMensajeroNav(){
   const nav=document.getElementById('bottomNav');nav.style.display='flex';
   nav.innerHTML=`<div class="nav-item active" onclick="goTab('home')" id="tab-home"><span class="nav-icon"><svg class=ic><use href=#i-home></use></svg></span><span class="nav-label">Inicio</span></div><div class="nav-item" onclick="goTab('bitacora')" id="tab-bitacora"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Bitácora</span></div>`;
@@ -4012,35 +3788,12 @@ async function saveBitacora(){
   showToast('Bitácora guardada','ok');
 }
 
-// ── ADMIN PIN ──
-let aPinBuf='';
-function aPin(k){if(aPinBuf.length>=4)return;aPinBuf+=k;updADots();if(aPinBuf.length===4)verifyAPin();}
-function aPinDel(){aPinBuf=aPinBuf.slice(0,-1);updADots();document.getElementById('aPinError').style.display='none';}
-function updADots(){
-  for(let i=0;i<4;i++){
-    const d=document.getElementById('apd'+i);
-    if(d) d.classList.toggle('filled', i<aPinBuf.length);
-  }
-}
-function verifyAPin(){
-  if(checkPinBloqueado('a')){aPinBuf='';updADots();return;}
-  const who=document.getElementById('aWho').value;
-  if(!who){showPinErr('aPinError','Selecciona tu nombre');aPinBuf='';updADots();return;}
-  const pin=APP.cfgPins[who]||ADMINS_DATA[who]?.pin||'9999';
-  if(normalizePin(aPinBuf)===normalizePin(pin)){
-    aPinIntentos=0;
-    APP.user={id:who,...ADMINS_DATA[who]};
-    aLoginOk();
-  } else {
-    registrarIntentoPinFallido('a');
-    aPinBuf='';updADots();
-  }
-}
 function aLoginOk(){
   document.getElementById('hLogout').style.display='block';
-  const b=document.getElementById('hBadge');b.className='h-badge admin';b.textContent='ADMIN';b.style.display='block';
+  const b=document.getElementById('hBadge');b.className='h-badge admin';b.textContent='COORDINACIÓN';b.style.display='block';
   renderAdminNav();
   listenRetroAdmin();
+  listenUsuariosAdmin();
   listenSolicitudes();
   listenEstatus();
   listenAgendas();
@@ -4053,7 +3806,7 @@ function aLoginOk(){
 }
 function renderAdminNav(){
   const nav=document.getElementById('bottomNav');nav.style.display='flex';
-  nav.innerHTML=`<div class="nav-item active" onclick="goTab('dash')" id="tab-dash"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Dashboard</span></div><div class="nav-item" onclick="goTab('sols')" id="tab-sols"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Solicitudes</span></div><div class="nav-item" onclick="goTab('cal')" id="tab-cal"><span class="nav-icon"><svg class=ic><use href=#i-calendar></use></svg></span><span class="nav-label">Calendario</span></div><div class="nav-item" onclick="goTab('indicadores')" id="tab-indicadores"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Indicadores</span></div><div class="nav-item" onclick="goTab('buzon')" id="tab-buzon"><span class="nav-icon"><svg class=ic><use href=#i-message></use></svg></span><span class="nav-label">Buzón</span></div><div class="nav-item" onclick="goTab('cfg')" id="tab-cfg"><span class="nav-icon"><svg class=ic><use href=#i-settings></use></svg></span><span class="nav-label">Config</span></div>`;
+  nav.innerHTML=`<div class="nav-item active" onclick="goTab('dash')" id="tab-dash"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Dashboard</span></div><div class="nav-item" onclick="goTab('sols')" id="tab-sols"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Solicitudes</span></div><div class="nav-item" onclick="goTab('cal')" id="tab-cal"><span class="nav-icon"><svg class=ic><use href=#i-calendar></use></svg></span><span class="nav-label">Calendario</span></div><div class="nav-item" onclick="goTab('indicadores')" id="tab-indicadores"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Indicadores</span></div><div class="nav-item" onclick="goTab('cfg')" id="tab-cfg"><span class="nav-icon"><svg class=ic><use href=#i-settings></use></svg></span><span class="nav-label">Config</span></div>`;
 }
 
 function renderAdminDash(){
@@ -4434,64 +4187,32 @@ async function downloadCSV(){
 
 // ── CONFIG ──
 async function loadConfig(){
+  // Fase 3: los PINs ya no existen. config/pins y config/areaPins quedan cerrados por reglas.
   if(!window.db||!window.fbFns)return;
   const{doc,getDoc}=window.fbFns;
   try{
-    const snap=await getDoc(doc(window.db,'config','pins'));
-    if(snap.exists())Object.assign(APP.cfgPins,normalizePinMap(snap.data()));
-  // Load area PINs
-  try{
-    const areaSnap = await getDoc(doc(window.db,'config','areaPins'));
-    if(areaSnap.exists()) APP.cfgAreaPins = areaSnap.data();
-  }catch(e){}
     const snapE=await getDoc(doc(window.db,'config','empresa'));
     if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;}
   }catch(e){console.log('Config not set');}
-  // Si la pantalla de Configuración ya está abierta (recarga en caliente), refresca los campos
   const cfgScreen=document.getElementById('screen-admin-cfg');
   if(cfgScreen&&cfgScreen.classList.contains('active'))renderCfgFields();
 }
 
-// Todos los PINs se guardan/leen como string normalizado — evita el mismatch
-// String vs Number si algún PIN llegó a Firestore con otro tipo.
-function normalizePin(pin){
-  return String(pin==null?'':pin).trim();
-}
-function normalizePinMap(obj){
-  const out={};
-  Object.keys(obj||{}).forEach(k=>{out[k]=normalizePin(obj[k]);});
-  return out;
-}
 
-function togglePinVisibility(inputId,btn){
-  const el=document.getElementById(inputId);
-  if(!el)return;
-  const show=el.type==='password';
-  el.type=show?'text':'password';
-  btn.innerHTML=ic(show?'eye-off':'eye');
-}
 
 function escAttr(v){
   return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
 // Puebla los campos de Configuración con lo que ya está persistido en
-// APP.cfgPins/cfgAreaPins/cfgEmpresa — se llama al cargar config y cada
-// vez que se entra a la pantalla, para que nunca se vea "vacía" habiendo datos guardados.
+// APP.cfgEmpresa/cfgRotacion — se llama al cargar config y al entrar a la pantalla.
 function renderCfgFields(){
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
-  set('cfgPinDiana',APP.cfgPins.diana);
-  set('cfgPinRuben',APP.cfgPins.ruben);
-  set('cfgPinHumberto',APP.cfgPins.humberto);
-  set('cfgPinIvan',APP.cfgPins.ivan);
-  set('cfgPinPedro',APP.cfgPins.pedro);
-  set('cfgPinVictor',APP.cfgPins.victor);
-  set('cfgPinEbert',APP.cfgPins.ebert);
   set('cfgEmpresa',APP.cfgEmpresa);
   set('cfgRotAncla',APP.cfgRotacion?.ancla);
   const ri=document.getElementById('cfgRotInicia'); if(ri&&APP.cfgRotacion?.inicia)ri.value=APP.cfgRotacion.inicia;
   renderEquipo();
-  renderCfgAreaPins();
+  renderUsuarios();
 }
 
 // ════════════════════════════════════════════════════
@@ -4539,50 +4260,46 @@ async function buscarDuplicadoMensajero(nombre,contacto){
   return '';
 }
 // origen: 'coordinacion' (alta directa, queda activo) | 'registro' (autoregistro, queda pendiente)
-async function guardarNuevoMensajero(origen){
-  const esCoord=origen==='coordinacion';
-  const p=esCoord?'eq':'reg';
-  const nombre=(document.getElementById(p+'Nombre')?.value||'').trim().replace(/\s+/g,' ');
-  const contacto=(document.getElementById(p+'Contacto')?.value||'').trim();
-  const tipo=document.getElementById(p+'Tipo')?.value==='temporal'?'temporal':'fijo';
-  const unidades=leerUnidadesChecks(p+'U_');
-  const inicio=document.getElementById(p+'Inicio')?.value||'';
-  const fin=document.getElementById(p+'Fin')?.value||'';
-  const pin=esCoord?normalizePin(document.getElementById('eqPin')?.value||''):'';
+// Alta de ficha por Coordinación (queda activa). El autoregistro vive en registrarCuenta().
+// Candado anti-duplicados: revisión local + where('contactoNorm') + índices únicos
+// indices_mensajeros/n_<nombre> y c_<contacto> (las reglas rechazan sobrescribirlos).
+async function guardarNuevoMensajero(){
+  const nombre=(document.getElementById('eqNombre')?.value||'').trim().replace(/\s+/g,' ');
+  const contacto=(document.getElementById('eqContacto')?.value||'').trim();
+  const tipo=document.getElementById('eqTipo')?.value==='temporal'?'temporal':'fijo';
+  const unidades=leerUnidadesChecks('eqU_');
+  const inicio=document.getElementById('eqInicio')?.value||'';
+  const fin=document.getElementById('eqFin')?.value||'';
   if(normNombre(nombre).length<3){showToast('Escribe el nombre completo','warn');return;}
   if(!normContacto(contacto)){showToast('Escribe un teléfono o correo de contacto','warn');return;}
   if(!unidades.length){showToast('Selecciona al menos una unidad de negocio','warn');return;}
   if(!inicio||!fin){showToast('Indica el horario de entrada y salida','warn');return;}
-  if(esCoord&&pin&&!/^\d{4}$/.test(pin)){showToast('El PIN debe tener 4 dígitos','warn');return;}
   if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
   const dup=await buscarDuplicadoMensajero(nombre,contacto);
   if(dup){showToast(dup+' No se creó un perfil duplicado.','warn');return;}
-  const{doc,getDoc,setDoc}=window.fbFns;
+  const{doc,getDoc,setDoc,updateDoc,writeBatch}=window.fbFns;
   const id=slugMensajero(nombre);
+  const ahora=new Date().toISOString(), quien=APP.user?.name||'Coordinación';
+  const data={
+    nombre, nombreNorm:normNombre(nombre), contacto, contactoNorm:normContacto(contacto),
+    tipo, unidades, inicio, fin, estado:'activo', origen:'coordinacion', creadoEn:ahora, creadoPor:quien,
+  };
   try{
     const prev=await getDoc(doc(window.db,'mensajeros',id));
     if(prev.exists()&&prev.data().estado!=='baja'){showToast('Ya existe un perfil con ese nombre. No se creó un duplicado.','warn');return;}
-    const data={
-      nombre, nombreNorm:normNombre(nombre), contacto, contactoNorm:normContacto(contacto),
-      tipo, unidades, inicio, fin,
-      estado:esCoord?'activo':'pendiente', origen,
-      creadoEn:new Date().toISOString(), creadoPor:esCoord?(APP.user?.name||'Coordinación'):'autoregistro',
-    };
-    if(prev.exists())data.reactivadoEn=new Date().toISOString();
-    await setDoc(doc(window.db,'mensajeros',id),data);
-    if(esCoord&&pin){
-      APP.cfgPins[id]=pin;
-      await setDoc(doc(window.db,'config','pins'),{[id]:pin},{merge:true});
-    }
-    if(esCoord){
-      ['eqNombre','eqContacto','eqPin'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
-      showToast(nombre+' añadido al equipo'+(pin?'':' · asígnale un PIN para que pueda entrar'),'ok');
+    if(prev.exists()){
+      // Reactivación sobre el mismo id (sus índices ya existen)
+      await updateDoc(doc(window.db,'mensajeros',id),{...data,creadoEn:prev.data().creadoEn||ahora,reactivadoEn:ahora});
     } else {
-      closeModal('registroModal');
-      ['regNombre','regContacto'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
-      showToast('Registro enviado. Coordinación debe aprobarlo y asignarte un PIN.','ok');
+      const b=writeBatch(window.db);
+      b.set(doc(window.db,'mensajeros',id),data);
+      b.set(doc(window.db,'indices_mensajeros','n_'+id.slice(2)),{tipo:'nombre',mensajeroId:id,creadoEn:ahora});
+      b.set(doc(window.db,'indices_mensajeros','c_'+data.contactoNorm.replace(/[^a-z0-9]/g,'_')),{tipo:'contacto',mensajeroId:id,creadoEn:ahora});
+      await b.commit();
     }
-  }catch(e){console.error('guardarNuevoMensajero:',e);showToast('No se pudo guardar el perfil','warn');}
+    ['eqNombre','eqContacto'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
+    showToast(nombre+' añadido al equipo. Vincúlalo a su cuenta en Usuarios y roles.','ok');
+  }catch(e){console.error('guardarNuevoMensajero:',e);showToast('No se pudo guardar: el nombre o el contacto ya existen, o no hay conexión.','warn');}
 }
 async function cambiarEstadoMensajero(id,estado){
   const d=(APP.mensajerosDyn||[]).find(x=>x.id===id);
@@ -4599,21 +4316,6 @@ async function cambiarEstadoMensajero(id,estado){
     showToast(estado==='activo'?'Perfil activo':'Perfil dado de baja','ok');
   }catch(e){console.error(e);showToast('No se pudo actualizar el perfil','warn');}
 }
-async function asignarPinMensajero(id){
-  const m=MENSAJEROS_DATA[id];
-  if(!m)return;
-  const pin=normalizePin(prompt('PIN de 4 dígitos para '+m.name+':')||'');
-  if(!pin)return;
-  if(!/^\d{4}$/.test(pin)){showToast('El PIN debe tener 4 dígitos','warn');return;}
-  APP.cfgPins[id]=pin;
-  if(window.db&&window.fbFns){
-    const{doc,setDoc}=window.fbFns;
-    try{await setDoc(doc(window.db,'config','pins'),{[id]:pin},{merge:true});}
-    catch(e){console.error(e);showToast('No se pudo guardar el PIN','warn');return;}
-  }
-  showToast('PIN asignado a '+m.name,'ok');
-  renderEquipo();
-}
 function renderEquipo(){
   const el=document.getElementById('equipoList');
   if(!el)return;
@@ -4627,7 +4329,7 @@ function renderEquipo(){
     const m=MENSAJEROS_DATA[k];
     const estado=m.dinamico?m.estado:'activo';
     const d=m.dinamico?(APP.mensajerosDyn||[]).find(x=>x.id===k):null;
-    const tienePin=!!APP.cfgPins[k];
+    const cuenta=usuarioDeFicha(k);
     const estLbl=estado==='pendiente'?'<span class="badge-temp">Pendiente de aprobar</span>':estado==='baja'?'<span class="badge-temp" style="color:var(--text-muted);background:var(--iq-surface);">Baja</span>':'';
     let acciones='';
     if(m.dinamico){
@@ -4635,7 +4337,6 @@ function renderEquipo(){
       if(estado==='activo')acciones+='<button class="btn-cancel" onclick="cambiarEstadoMensajero(\''+k+'\',\'baja\')">Dar de baja</button>';
       if(estado==='baja')acciones+='<button class="sol-btn" onclick="cambiarEstadoMensajero(\''+k+'\',\'activo\')">Reactivar</button>';
     }
-    if(estado!=='baja')acciones+='<button class="btn-chat" onclick="asignarPinMensajero(\''+k+'\')">'+ic('lock')+(tienePin?' Cambiar PIN':' Asignar PIN')+'</button>';
     return '<div class="team-row"'+(estado==='baja'?' style="opacity:.55;"':'')+'>'
       +'<div class="team-av">'+escAttr(m.initials)+'</div>'
       +'<div class="team-info"><div class="team-name">'+escAttr(m.name)
@@ -4644,12 +4345,419 @@ function renderEquipo(){
       +(m.turno==='nocturno'?' · nocturno'+(m.rotacion?' 3x3':''):'')
       +(m.gps?' · rastreo GPS habilitado':'')
       +(d&&d.contacto?'<br>'+escAttr(d.contacto):'')
-      +(!tienePin&&estado!=='baja'?'<br><span style="color:var(--amber);font-weight:700;">Sin PIN asignado</span>':'')
+      +(estado!=='baja'?(cuenta?'<br>'+ic('user')+' Cuenta: '+escAttr(cuenta.nombre):'<br><span style="color:var(--amber);font-weight:700;">Sin cuenta vinculada</span>'):'')
       +'</div><div class="team-actions">'+acciones+'</div></div>';
   }).join('')||'<div style="font-size:12px;color:var(--text-muted);">Sin mensajeros</div>';
 }
-function abrirRegistroMensajero(){openModal('registroModal');}
 
+
+// ════════════════════════════════════════════════════
+// FASE 3 — Sesión con Firebase Auth y perfiles `usuarios/{uid}`
+// Sin PINs. Rol y estado viven en usuarios/{uid}; solo Coordinación los cambia.
+// ════════════════════════════════════════════════════
+const SESION={user:null,perfil:null,unsubPerfil:null,entrado:null,registrando:false};
+const DOMINIO_TEL='tel.routeiqs.com'; // teléfono + contraseña -> correo sintético para Firebase Auth
+
+// Convierte "correo o teléfono" al correo con el que Firebase Auth identifica la cuenta
+function identificadorAEmail(v){
+  const s=String(v||'').trim().toLowerCase();
+  if(!s)return {error:'Escribe tu correo o tu teléfono'};
+  if(s.includes('@')){
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))return {error:'El correo no es válido'};
+    return {email:s,tipo:'correo',contacto:s};
+  }
+  const d=s.replace(/\D/g,'');
+  if(d.length<10)return {error:'El teléfono debe tener 10 dígitos'};
+  const tel=d.slice(-10);
+  return {email:tel+'@'+DOMINIO_TEL,tipo:'telefono',contacto:tel};
+}
+function mensajeErrorAuth(e){
+  const c=e&&e.code||'';
+  if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials')return 'Usuario o contraseña incorrectos';
+  if(c==='auth/email-already-in-use')return 'Ya existe una cuenta con ese correo o teléfono. Inicia sesión.';
+  if(c==='auth/weak-password')return 'La contraseña debe tener al menos 8 caracteres';
+  if(c==='auth/too-many-requests')return 'Demasiados intentos. Espera unos minutos e intenta de nuevo.';
+  if(c==='auth/network-request-failed')return 'Sin conexión. Revisa tu internet.';
+  if(c==='auth/operation-not-allowed')return 'El acceso con correo y contraseña no está habilitado en Firebase.';
+  return 'No se pudo completar. Intenta de nuevo.';
+}
+function errLogin(msg){const el=document.getElementById('loginError');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';}}
+function errRegistro(msg){const el=document.getElementById('regError');if(el){el.textContent=msg||'';el.style.display=msg?'block':'none';}}
+
+async function iniciarSesion(){
+  errLogin('');
+  const id=identificadorAEmail(document.getElementById('loginId')?.value);
+  const pass=document.getElementById('loginPass')?.value||'';
+  if(id.error){errLogin(id.error);return;}
+  if(!pass){errLogin('Escribe tu contraseña');return;}
+  if(!window.authFns){errLogin('Sin conexión con el servidor');return;}
+  const btn=document.getElementById('btnLogin');if(btn)btn.disabled=true;
+  try{
+    await window.authFns.signInWithEmailAndPassword(window.auth,id.email,pass);
+    document.getElementById('loginPass').value='';
+  }catch(e){errLogin(mensajeErrorAuth(e));}
+  finally{if(btn)btn.disabled=false;}
+}
+async function recuperarContrasena(){
+  const id=identificadorAEmail(document.getElementById('loginId')?.value);
+  if(id.error){errLogin(id.error);return;}
+  if(id.tipo!=='correo'){errLogin('Si entras con teléfono, pide a Coordinación que restablezca tu contraseña.');return;}
+  try{
+    await window.authFns.sendPasswordResetEmail(window.auth,id.email);
+    showToast('Te enviamos un correo para restablecer tu contraseña','info');
+  }catch(e){errLogin(mensajeErrorAuth(e));}
+}
+async function cerrarSesion(){
+  try{gpsDetener();}catch(e){}
+  try{ if(window.authFns)await window.authFns.signOut(window.auth); }catch(e){console.warn(e);}
+}
+
+// ── Registro por primera vez ──
+function abrirRegistro(){
+  errRegistro('');
+  const sel=document.getElementById('regArea');
+  if(sel&&sel.options.length<=1)sel.innerHTML='<option value="">Selecciona tu departamento / área...</option>'+AREAS.map(a=>'<option value="'+a.id+'">'+escAttr(a.name)+'</option>').join('');
+  const fichas=document.getElementById('regFicha');
+  if(fichas)fichas.innerHTML='<option value="">No, soy nuevo (crear mi ficha)</option>'
+    +Object.keys(MENSAJEROS_BASE).map(k=>'<option value="'+k+'">Sí, soy '+escAttr(MENSAJEROS_BASE[k].name)+'</option>').join('')
+    +'<option value="__otra">Sí, Coordinación me dio de alta con otro nombre</option>';
+  APP.regUnidad=null;
+  renderRegUnidades();
+  selTipoRegistro(document.getElementById('regTipo')?.value||'solicitante');
+  goScreen('screen-registro');
+}
+function selTipoRegistro(t){
+  const tipo=document.getElementById('regTipo'); if(tipo)tipo.value=t;
+  document.querySelectorAll('#regTipoBtns .ind-chip').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));
+  document.getElementById('regSolicitante').style.display=t==='solicitante'?'block':'none';
+  document.getElementById('regMensajero').style.display=t==='mensajero'?'block':'none';
+  selFichaRegistro();
+}
+function selFichaRegistro(){
+  const v=document.getElementById('regFicha')?.value||'';
+  const nueva=document.getElementById('regMensajeroNuevo');
+  if(nueva)nueva.style.display=v?'none':'block';
+}
+function renderRegUnidades(){
+  const el=document.getElementById('regUnidades');
+  if(!el)return;
+  el.innerHTML=UNIDADES_NEGOCIO.map(u=>'<button type="button" class="bu-chip '+u.cls+(APP.regUnidad===u.id?' sel':'')+'" onclick="selRegUnidad(\''+u.id+'\')"><span class="bu-chip-name">'+u.nombre+'</span><span class="bu-chip-desc">'+u.desc+'</span></button>').join('');
+  const otro=document.getElementById('regUnidadOtro');
+  if(otro)otro.style.display=APP.regUnidad==='OTROS'?'block':'none';
+}
+function selRegUnidad(id){APP.regUnidad=id;renderRegUnidades();}
+
+async function registrarCuenta(){
+  errRegistro('');
+  const tipo=document.getElementById('regTipo')?.value==='mensajero'?'mensajero':'solicitante';
+  const nombre=(document.getElementById('regNombre')?.value||'').trim().replace(/\s+/g,' ');
+  const id=identificadorAEmail(document.getElementById('regId')?.value);
+  const p1=document.getElementById('regPass')?.value||'', p2=document.getElementById('regPass2')?.value||'';
+  if(normNombre(nombre).length<3)return errRegistro('Escribe tu nombre completo');
+  if(id.error)return errRegistro(id.error);
+  if(p1.length<8)return errRegistro('La contraseña debe tener al menos 8 caracteres');
+  if(p1!==p2)return errRegistro('Las contraseñas no coinciden');
+  const ahora=new Date().toISOString();
+  const perfil={nombre,nombreNorm:normNombre(nombre),contacto:id.contacto,contactoNorm:normContacto(id.contacto),
+    rol:tipo,estado:'pendiente',creadoEn:ahora};
+  let ficha=null;
+  if(tipo==='solicitante'){
+    const areaId=document.getElementById('regArea')?.value||'';
+    const area=AREAS.find(a=>a.id===areaId);
+    if(!area)return errRegistro('Selecciona tu departamento / área');
+    if(!APP.regUnidad)return errRegistro('Selecciona tu unidad de negocio');
+    const otro=(document.getElementById('regUnidadOtro')?.value||'').trim();
+    if(APP.regUnidad==='OTROS'&&!otro)return errRegistro('Escribe el nombre de tu unidad o empresa aliada');
+    Object.assign(perfil,{areaId:area.id,area:area.name,unidadNegocio:APP.regUnidad,unidadNegocioOtro:APP.regUnidad==='OTROS'?otro.slice(0,80):null});
+  } else {
+    const sel=document.getElementById('regFicha')?.value||'';
+    if(sel){
+      // Vincularse con una ficha existente: Coordinación confirma el vínculo al aprobar
+      perfil.mensajeroSolicitado=sel==='__otra'?null:sel;
+      perfil.mensajeroId=null;
+    } else {
+      const tipoM=document.getElementById('regTipoM')?.value==='temporal'?'temporal':'fijo';
+      const unidades=leerUnidadesChecks('regU_');
+      const inicio=document.getElementById('regInicio')?.value||'', fin=document.getElementById('regFin')?.value||'';
+      if(!unidades.length)return errRegistro('Selecciona al menos una unidad que cubres');
+      if(!inicio||!fin)return errRegistro('Indica tu horario de entrada y salida');
+      // Candado anti-duplicados local (equipo base y fichas visibles)
+      const choque=Object.keys(MENSAJEROS_DATA).find(k=>!MENSAJEROS_DATA[k].historico&&normNombre(MENSAJEROS_DATA[k].name)===perfil.nombreNorm);
+      if(choque)return errRegistro('Ya existe la ficha de '+MENSAJEROS_DATA[choque].name+'. Elige "Sí, soy '+MENSAJEROS_DATA[choque].name+'" para vincularte.');
+      ficha={nombre,nombreNorm:perfil.nombreNorm,contacto:id.contacto,contactoNorm:perfil.contactoNorm,
+        tipo:tipoM,unidades,inicio,fin,estado:'pendiente',origen:'registro',creadoEn:ahora,creadoPor:'autoregistro'};
+    }
+  }
+  const btn=document.getElementById('btnRegistrar');if(btn)btn.disabled=true;
+  SESION.registrando=true;
+  let cred=null;
+  try{
+    cred=await window.authFns.createUserWithEmailAndPassword(window.auth,id.email,p1);
+    const uid=cred.user.uid;
+    const{doc,writeBatch}=window.fbFns;
+    const b=writeBatch(window.db);
+    if(ficha){
+      perfil.mensajeroId=uid;
+      b.set(doc(window.db,'mensajeros',uid),{...ficha,uid});
+      // Índices de unicidad: si ya existen, las reglas rechazan el lote completo
+      b.set(doc(window.db,'indices_mensajeros','n_'+slugMensajero(nombre).slice(2)),{tipo:'nombre',mensajeroId:uid,uid,creadoEn:ahora});
+      b.set(doc(window.db,'indices_mensajeros','c_'+perfil.contactoNorm.replace(/[^a-z0-9]/g,'_')),{tipo:'contacto',mensajeroId:uid,uid,creadoEn:ahora});
+    }
+    b.set(doc(window.db,'usuarios',uid),perfil);
+    await b.commit();
+    SESION.registrando=false;
+    mostrarPendiente(perfil);
+    showToast('Registro enviado. Coordinación debe aprobar tu cuenta.','ok');
+  }catch(e){
+    console.error('registro:',e);
+    if(cred&&cred.user){
+      // El perfil no se pudo guardar (p. ej. duplicado): no dejar una cuenta huérfana
+      try{await cred.user.delete();}catch(x){}
+      SESION.registrando=false;
+      errRegistro(e.code&&e.code.startsWith('auth/')?mensajeErrorAuth(e):'Ya existe un perfil con ese nombre o contacto, o no hay conexión. No se creó un duplicado.');
+    } else {SESION.registrando=false;errRegistro(mensajeErrorAuth(e));}
+  }finally{if(btn)btn.disabled=false;}
+}
+
+// ── Estado de la sesión ──
+document.addEventListener('authChanged',e=>onAuthCambio(e.detail));
+if(window.auth&&window.authReadyUser!==undefined)onAuthCambio(window.authReadyUser);
+function onAuthCambio(user){
+  if(SESION.unsubPerfil){try{SESION.unsubPerfil();}catch(e){} SESION.unsubPerfil=null;}
+  const antes=SESION.user;
+  SESION.user=user||null;
+  if(!user){
+    SESION.perfil=null;SESION.entrado=null;
+    if(SESION.registrando)return; // registro fallido: se borró la cuenta a medias, seguir en el formulario
+    // Cerrar sesión: recargar garantiza que no quede ningún listener ni dato de la sesión anterior
+    if(antes){limpiarSesion();location.reload();return;}
+    mostrarLogin();
+    return;
+  }
+  if(!window.db||!window.fbFns)return;
+  const{doc,onSnapshot}=window.fbFns;
+  SESION.unsubPerfil=onSnapshot(doc(window.db,'usuarios',user.uid),snap=>{
+    const p=snap.exists()?snap.data():null;
+    SESION.perfil=p;
+    if(!p){if(!SESION.registrando)mostrarSinPerfil();return;}
+    if(p.estado!=='activo'){
+      if(SESION.entrado){limpiarSesion();location.reload();return;}
+      mostrarPendiente(p);return;
+    }
+    const firma=p.rol+'|'+(p.mensajeroId||'')+'|'+(p.areaId||'');
+    if(SESION.entrado===firma)return; // cambios menores del perfil: no re-enrutar
+    if(SESION.entrado){limpiarSesion();location.reload();return;} // cambió el rol o la ficha
+    SESION.entrado=firma;
+    entrarSegunRol(p);
+  },e=>{console.error('perfil:',e);mostrarSinPerfil();});
+}
+function ocultarHeaderSesion(){
+  const badge=document.getElementById('hBadge'),lo=document.getElementById('hLogout'),nav=document.getElementById('bottomNav');
+  if(badge)badge.style.display='none';
+  if(lo)lo.style.display='none';
+  if(nav){nav.style.display='none';nav.innerHTML='';}
+}
+function mostrarLogin(){
+  ocultarHeaderSesion();
+  APP.role=null;
+  goScreen('screen-home');
+}
+function mostrarPendiente(p){
+  ocultarHeaderSesion();
+  const lo=document.getElementById('hLogout');if(lo)lo.style.display='block';
+  const t=document.getElementById('pendienteTexto');
+  if(t)t.textContent=p&&p.estado==='baja'
+    ?'Tu cuenta fue dada de baja. Si es un error, contacta a Coordinación.'
+    :'Hola '+(p?.nombre||'')+'. Tu cuenta está pendiente de aprobación por Coordinación. Esta pantalla se actualiza sola en cuanto te aprueben.';
+  goScreen('screen-pendiente');
+}
+function mostrarSinPerfil(){
+  ocultarHeaderSesion();
+  const lo=document.getElementById('hLogout');if(lo)lo.style.display='block';
+  const t=document.getElementById('pendienteTexto');
+  if(t)t.textContent='Tu cuenta no tiene perfil en RouteIQ. Cierra sesión y completa el Registro por primera vez, o contacta a Coordinación.';
+  goScreen('screen-pendiente');
+}
+// aLoginOk()/mLoginOk() arrancan sus propios listeners de operación; el solicitante los necesita aquí.
+function iniciarListenersOperacion(conOperacion){
+  loadConfig();
+  listenMensajeros();
+  if(!conOperacion)return;
+  listenSolicitudes();
+  listenEstatus();
+  listenAgendas();
+  listenEventos();
+  listenBloqueosAgenda();
+}
+function entrarSegunRol(p){
+  const uid=SESION.user.uid;
+  iniciarListenersOperacion(p.rol==='solicitante');
+  if(p.rol==='coordinacion'){
+    APP.role='admin';
+    APP.user={id:uid,uid,name:p.nombre||'Coordinación'};
+    aLoginOk();
+    return;
+  }
+  if(p.rol==='mensajero'){
+    const mid=p.mensajeroId;
+    if(!mid){mostrarPendiente({...p,estado:'pendiente'});return;}
+    const entrar=()=>{
+      const m=MENSAJEROS_DATA[mid];
+      if(!m){SESION.esperandoFicha=mid;return false;}
+      SESION.esperandoFicha=null;
+      APP.role='mensajero';
+      APP.user={id:mid,uid,...m};
+      mLoginOk();
+      return true;
+    };
+    if(!entrar())showToast('Cargando tu ficha de mensajero...','info');
+    return;
+  }
+  // Solicitante: entra directo a su área y unidad de negocio
+  const area=AREAS.find(a=>a.id===p.areaId);
+  if(!area){mostrarSinPerfil();return;}
+  APP.role='area';
+  APP.user={id:uid,uid,name:p.nombre};
+  APP.areaUsuario={nombre:p.nombre,contacto:p.contacto};
+  APP.areaSesion=area.id;
+  APP.unidadPerfil=p.unidadNegocio||null;
+  APP.unidadOtroPerfil=p.unidadNegocioOtro||'';
+  const lo=document.getElementById('hLogout');if(lo)lo.style.display='block';
+  const b=document.getElementById('hBadge');
+  if(b){b.className='h-badge';b.textContent=area.name.toUpperCase();b.style.display='block';}
+  renderAreaNav();
+  entrarAreaSolicitante();
+}
+// Reintento cuando llega la ficha del mensajero desde Firestore (fichas autoregistradas)
+function reintentarEntradaMensajero(){
+  const mid=SESION.esperandoFicha;
+  if(!mid||!MENSAJEROS_DATA[mid]||!SESION.perfil)return;
+  SESION.esperandoFicha=null;
+  APP.role='mensajero';
+  APP.user={id:mid,uid:SESION.user.uid,...MENSAJEROS_DATA[mid]};
+  mLoginOk();
+}
+function entrarAreaSolicitante(){
+  const area=AREAS.find(a=>a.id===APP.areaSesion);
+  if(!area)return;
+  APP.area=area;
+  if(APP.unidadPerfil&&!APP.unidadNegocio){
+    APP.unidadNegocio=normUnidadId(APP.unidadPerfil);
+    const o=document.getElementById('fUnidadOtro');
+    if(o&&APP.unidadNegocio==='OTROS'&&!o.value)o.value=APP.unidadOtroPerfil||'';
+  }
+  const nombreEl=document.getElementById('fNombre');
+  if(nombreEl&&!nombreEl.value)nombreEl.value=APP.areaUsuario?.nombre||'';
+  marcarAreaNav('nueva');
+  irACronogramaInfo();
+  revisarAvisosLogisticos(APP.unidadNegocio||area.group);
+}
+function limpiarSesion(){
+  try{gpsDetener();detenerUbicacionesAdmin();detenerAvisosAdmin();detenerRetroAdmin();detenerUsuariosAdmin();}catch(e){}
+  ['unsubSolicitudes','unsubEstatus','unsubAgendas','unsubMensajeros','unsubConsulta'].forEach(k=>{if(APP[k]){try{APP[k]();}catch(e){} APP[k]=null;}});
+  APP.user=null;APP.role=null;APP.area=null;APP.areaSesion=null;APP.areaUsuario=null;
+  APP.unidadNegocio=null;APP.unidadPerfil=null;APP.mensajero=null;APP.consultaSol=null;
+  APP.solicitudes=[];
+  ocultarHeaderSesion();
+}
+
+// ── Coordinación: Usuarios y roles (Config > Equipo y Perfiles) ──
+const USR={lista:[],unsub:null};
+function listenUsuariosAdmin(){
+  if(APP.role!=='admin'||USR.unsub||!window.db||!window.fbFns)return;
+  const{collection,onSnapshot}=window.fbFns;
+  USR.unsub=onSnapshot(collection(window.db,'usuarios'),snap=>{
+    USR.lista=snap.docs.map(d=>({uid:d.id,...d.data()}));
+    APP.usuarios=USR.lista;
+    renderUsuarios();
+    try{renderEquipo();}catch(e){}
+  },e=>console.warn('usuarios:',e));
+}
+function detenerUsuariosAdmin(){if(USR.unsub){try{USR.unsub();}catch(e){} USR.unsub=null;}}
+function usuarioDeFicha(mid){
+  return USR.lista.find(u=>u.rol==='mensajero'&&u.mensajeroId===mid&&u.estado==='activo')||null;
+}
+function renderUsuarios(){
+  const el=document.getElementById('usuariosList');
+  if(!el)return;
+  const orden={pendiente:0,activo:1,baja:2};
+  const lista=[...USR.lista].sort((a,b)=>(orden[a.estado]-orden[b.estado])||String(a.nombre).localeCompare(String(b.nombre)));
+  const fichas=Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&!(MENSAJEROS_DATA[k].dinamico&&MENSAJEROS_DATA[k].estado==='baja'));
+  el.innerHTML=lista.length?lista.map(u=>{
+    const yo=u.uid===SESION.user?.uid;
+    const pend=u.estado==='pendiente';
+    let det='';
+    if(u.rol==='solicitante')det=escAttr(u.area||'')+' · '+(u.unidadNegocio?escAttr(u.unidadNegocio==='OTROS'&&u.unidadNegocioOtro?'Otros: '+u.unidadNegocioOtro:unidadNombre(u.unidadNegocio)):'Sin unidad');
+    if(u.rol==='mensajero'){
+      const pedido=u.mensajeroSolicitado?MENSAJEROS_DATA[u.mensajeroSolicitado]?.name||u.mensajeroSolicitado:'';
+      det='Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:190px;"><option value="">Sin vincular</option>'
+        +fichas.map(k=>{const otro=usuarioDeFicha(k);const ocupado=otro&&otro.uid!==u.uid;
+          const sel=(u.mensajeroId||u.mensajeroSolicitado)===k;
+          return '<option value="'+k+'"'+(sel?' selected':'')+'>'+escAttr(MENSAJEROS_DATA[k].name)+(ocupado?' (vinculada a '+escAttr(otro.nombre)+')':'')+'</option>';}).join('')
+        +'</select>'+(pedido?'<br><span style="color:var(--amber);">Pidió vincularse como '+escAttr(pedido)+'</span>':'');
+    }
+    const rolSel='<select class="sol-select" id="usrRol-'+u.uid+'"'+(yo?' disabled':'')+'>'
+      +['solicitante','mensajero','coordinacion'].map(r=>'<option value="'+r+'"'+(u.rol===r?' selected':'')+'>'+({solicitante:'Solicitante',mensajero:'Mensajero',coordinacion:'Coordinación'})[r]+'</option>').join('')+'</select>';
+    return '<div class="team-row"'+(u.estado==='baja'?' style="opacity:.55;"':'')+'>'
+      +'<div class="team-av">'+escAttr((u.nombre||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())+'</div>'
+      +'<div class="team-info"><div class="team-name">'+escAttr(u.nombre||'(sin nombre)')
+      +(pend?'<span class="badge-temp">Pendiente</span>':u.estado==='baja'?'<span class="badge-temp" style="color:var(--text-muted);background:var(--iq-surface);">Baja</span>':'')+'</div>'
+      +escAttr(u.contacto||'')+'<br>'+rolSel+'<br>'+det+'</div>'
+      +'<div class="team-actions">'
+      +(yo?'<span style="font-size:10px;color:var(--text-muted);">Tu cuenta</span>'
+        :'<button class="sol-btn" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">'+(pend?'Aprobar':'Guardar')+'</button>'
+         +(u.estado!=='baja'?'<button class="btn-cancel" onclick="guardarUsuario(\''+u.uid+'\',\'baja\')">Dar de baja</button>':'')
+         +(u.estado==='baja'?'<button class="btn-chat" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">Reactivar</button>':''))
+      +'</div></div>';
+  }).join(''):'<div class="exec-note">Aún no hay cuentas registradas.</div>';
+}
+async function guardarUsuario(uid,estado){
+  const u=USR.lista.find(x=>x.uid===uid);
+  if(!u||!window.db||!window.fbFns)return;
+  if(uid===SESION.user?.uid){showToast('No puedes cambiar tu propio rol o estado','warn');return;}
+  const rol=document.getElementById('usrRol-'+uid)?.value||u.rol;
+  const upd={rol,estado,actualizadoEn:new Date().toISOString(),actualizadoPor:APP.user?.name||'Coordinación'};
+  if(rol==='mensajero'){
+    const ficha=document.getElementById('usrFicha-'+uid)?.value||u.mensajeroId||'';
+    if(estado==='activo'&&!ficha){showToast('Vincula la cuenta con una ficha de mensajero','warn');return;}
+    const otro=ficha?usuarioDeFicha(ficha):null;
+    if(estado==='activo'&&otro&&otro.uid!==uid){
+      if(!confirm('La ficha '+MENSAJEROS_DATA[ficha]?.name+' está vinculada a '+otro.nombre+'. Esa otra cuenta se dará de baja (p. ej. cambio de teléfono o de correo). Continuar?'))return;
+    }
+    upd.mensajeroId=ficha||null;
+    if(estado==='activo'&&otro&&otro.uid!==uid){
+      const{doc,updateDoc}=window.fbFns;
+      try{await updateDoc(doc(window.db,'usuarios',otro.uid),{estado:'baja',actualizadoEn:upd.actualizadoEn,actualizadoPor:upd.actualizadoPor});}catch(e){console.warn(e);}
+    }
+  }
+  if(rol==='solicitante'&&(!u.areaId||!u.unidadNegocio)&&estado==='activo'){showToast('El solicitante no tiene área o unidad registrada','warn');return;}
+  if(rol==='coordinacion'&&u.rol!=='coordinacion'&&!confirm('Dar rol de Coordinación a '+u.nombre+'? Podrá ver el mapa, el buzón confidencial y administrar cuentas.'))return;
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'usuarios',uid),upd);
+    // Ficha autoregistrada: se activa junto con la cuenta
+    if(rol==='mensajero'&&upd.mensajeroId===uid&&MENSAJEROS_DATA[uid]?.dinamico){
+      await updateDoc(doc(window.db,'mensajeros',uid),{estado:estado==='activo'?'activo':'baja',actualizadoEn:upd.actualizadoEn,actualizadoPor:upd.actualizadoPor});
+    }
+    showToast(estado==='activo'?'Cuenta '+(u.estado==='pendiente'?'aprobada':'actualizada'):'Cuenta dada de baja','ok');
+  }catch(e){console.error(e);showToast('No se pudo actualizar la cuenta','warn');}
+}
+
+// ── Indicadores: sub-pestañas (Indicadores | Buzón) ──
+function verSubIndicadores(t){
+  ['indicadores','buzon'].forEach(x=>{
+    const p=document.getElementById('indPanel-'+x);if(p)p.style.display=x===t?'block':'none';
+    const b=document.getElementById('indSub-'+x);if(b)b.classList.toggle('sel',x===t);
+  });
+  if(t==='buzon')renderBuzonAdmin();
+}
+function actualizarBadgeBuzon(){
+  const n=(RETRO.admin||[]).filter(r=>r.estado==='nuevo').length;
+  const b=document.getElementById('buzonBadge');
+  if(b){b.textContent=n;b.style.display=n?'inline-flex':'none';}
+  const nav=document.querySelector('#tab-indicadores .nav-icon');
+  if(nav){let dot=nav.querySelector('.nav-dot');if(n&&!dot){dot=document.createElement('i');dot.className='nav-dot';nav.appendChild(dot);}if(!n&&dot)dot.remove();}
+}
 
 // ════════════════════════════════════════════════════
 // FASE 2B — Tracker de circuito, GPS de Coordinación y avisos logísticos
@@ -4727,7 +4835,7 @@ function renderAreaActivas(){
   const area=areaSesion();
   const sub=document.getElementById('areaActivasSub');
   if(sub)sub.textContent=area?area.name:'';
-  if(!area){el.innerHTML='<div class="empty-state"><p>Ingresa con el PIN de tu área para ver tus solicitudes.</p></div>';return;}
+  if(!area){el.innerHTML='<div class="empty-state"><p>Inicia sesión como solicitante para ver tus solicitudes.</p></div>';return;}
   const lista=(APP.solicitudes||[]).filter(s=>s.areaId===area.id&&solEsDeHoy(s)&&!s.cancelada)
     .sort((a,b)=>String(a.hora||'').localeCompare(String(b.hora||'')));
   if(!lista.length){el.innerHTML='<div class="empty-state"><div class="ei">'+ic('inbox')+'</div><p>Sin solicitudes activas hoy</p></div>';return;}
@@ -4756,14 +4864,14 @@ function renderAreaActivas(){
   }).join('');
 }
 function irAActivasArea(){
-  if(!APP.areaSesion){showToast('Primero ingresa con el PIN de tu área','warn');return;}
+  if(!APP.areaSesion){showToast('Inicia sesión como solicitante','warn');return;}
   goScreen('screen-area-activas');
   marcarAreaNav('activas');
   renderAreaActivas();
 }
 function irANuevaSolicitudArea(){
   const area=areaSesion();
-  if(!area){goRole('area');return;}
+  if(!area){mostrarLogin();return;}
   if(APP.area?.id!==area.id)APP.area=area;
   marcarAreaNav('nueva');
   irACronogramaInfo();
@@ -4850,6 +4958,17 @@ function gpsEnviar(pos,forzar){
     precision:Math.round(pos.coords.accuracy||0),activo:true,
     nombre:APP.user.name||'',
   }).catch(e=>console.warn('gps:',e));
+  gpsCompartirConSolicitantes(p,pos);
+}
+// Solo las solicitudes de hoy con "Compartir mapa" activo reciben una copia de la
+// ubicación en solicitudes/{id}/ubicacion_compartida/actual (las reglas solo dejan
+// leerla a Coordinación y a quien creó la solicitud). Nunca para Apoyo Operativo.
+function gpsCompartirConSolicitantes(p,pos){
+  const{doc,setDoc}=window.fbFns;
+  (APP.solicitudes||[]).filter(s=>s.mensajeroId===APP.user.id&&s.compartirMapa===true&&!s.apoyoOperativo&&s.status!=='completada'&&!s.cancelada&&solEsDeHoy(s))
+    .forEach(s=>setDoc(doc(window.db,'solicitudes',s.id,'ubicacion_compartida','actual'),{
+      lat:p.lat,lng:p.lng,timestamp:new Date().toISOString(),precision:Math.round(pos.coords.accuracy||0),activo:true,mensajeroId:APP.user.id,
+    }).catch(e=>console.warn('gps compartido:',e)));
 }
 function gpsIniciar(){
   if(GPS.watchId!=null||!('geolocation' in navigator))return;
@@ -4969,14 +5088,14 @@ async function verMapaSolicitante(solId){
     MAPA_SOL.map=crearMapa(L,el);
     setTimeout(()=>MAPA_SOL.map&&MAPA_SOL.map.invalidateSize(),200);
     const{doc,onSnapshot}=window.fbFns;
-    MAPA_SOL.unsub=onSnapshot(doc(window.db,'ubicaciones_mensajeros',s.mensajeroId),snap=>{
+    MAPA_SOL.unsub=onSnapshot(doc(window.db,'solicitudes',s.id,'ubicacion_compartida','actual'),snap=>{
       const u=snap.exists()?snap.data():null;
       const est=document.getElementById('mapaSolEstado');
       if(!ubicacionVigente(u)){if(est)est.textContent='Ubicación no disponible en este momento';return;}
       if(est)est.textContent='Actualizado '+horaCorta(u.timestamp);
       if(MAPA_SOL.marker)MAPA_SOL.marker.setLatLng([u.lat,u.lng]);
       else{MAPA_SOL.marker=L.marker([u.lat,u.lng],{icon:marcadorMensajero(L,MENSAJEROS_DATA[s.mensajeroId].name,'#059669')}).addTo(MAPA_SOL.map);MAPA_SOL.map.setView([u.lat,u.lng],15);}
-    });
+    },e=>{const est=document.getElementById('mapaSolEstado');if(est)est.textContent='Ubicación no disponible en este momento';});
   }catch(e){document.getElementById('mapaSolEstado').textContent=e.message;}
 }
 function cerrarMapaSolicitante(soloDetener){
@@ -5106,7 +5225,8 @@ async function retirarAviso(id){
 // Mismas reglas de clasificación que scripts/sync-muse-ia.gs
 // ════════════════════════════════════════════════════
 const URL_CONTROL_VEHICULAR='https://control-vehicular-routiqs.web.app';
-const IMPUTABLE_RESULTADO={sin_paquete:'area',cerrado:'area',reprogramada:'ruta',otro:'ruta'};
+// Lugar cerrado (banco, proveedor, paquetería) no depende del área: Ruta / Externo.
+const IMPUTABLE_RESULTADO={sin_paquete:'area',cerrado:'ruta',reprogramada:'ruta',otro:'ruta'};
 const RESULTADO_TXT={completada:'Completada',sin_paquete:'Paquete no listo',cerrado:'Lugar cerrado',reprogramada:'Reprogramada',otro:'Otro',autoservicio_area:'Autoservicio del área'};
 const TIPOS_RETRO={sugerencia:'Sugerencia',queja:'Queja de servicio',reconocimiento:'Reconocimiento',falla:'Falla técnica'};
 const ESTADOS_RETRO={nuevo:'Nuevo',en_revision:'En revisión',resuelto:'Resuelto'};
@@ -5162,19 +5282,38 @@ function diasHabilesDesde(ms){
 }
 
 // ── Datos para indicadores: vivas + archivo (vueltas > 15 días) + tiempo extra ──
-const IND={archivo:null,tiempoExtra:null,cargando:false,unidad:'TODAS'};
-async function cargarDatosIndicadores(forzar){
-  if(IND.cargando||(!forzar&&IND.archivo))return;
+// desdeCargado: inicio (YYYY-MM-DD) de lo cargado del archivo; null = todo el histórico
+const IND={archivo:null,tiempoExtra:null,cargando:false,unidad:'TODAS',desdeCargado:undefined};
+function inicioMesStr(){const d=new Date();return cronFechaStr(new Date(d.getFullYear(),d.getMonth(),1));}
+// Por defecto solo el mes en curso. Una sola where() por consulta (sin índices compuestos).
+// desde: 'YYYY-MM-DD' | null (todo el histórico) | undefined (mes en curso o lo ya pedido)
+async function cargarDatosIndicadores(forzar,desde){
+  if(desde===undefined)desde=IND.desdeCargado===undefined?inicioMesStr():IND.desdeCargado;
+  if(IND.cargando||(!forzar&&IND.archivo&&desde===IND.desdeCargado))return;
   if(!window.db||!window.fbFns)return;
   IND.cargando=true;
-  const{collection,getDocs}=window.fbFns;
+  const{collection,getDocs,query,where}=window.fbFns;
   try{
-    const[a,t]=await Promise.all([getDocs(collection(window.db,'solicitudes_archivo')),getDocs(collection(window.db,'tiempoExtra'))]);
+    const qa=desde?query(collection(window.db,'solicitudes_archivo'),where('tiempoCreado','>=',desde)):collection(window.db,'solicitudes_archivo');
+    const qt=desde?query(collection(window.db,'tiempoExtra'),where('fecha','>=',desde)):collection(window.db,'tiempoExtra');
+    const[a,t]=await Promise.all([getDocs(qa),getDocs(qt)]);
     IND.archivo=a.docs.map(d=>({id:d.id,...d.data()}));
     IND.tiempoExtra=t.docs.map(d=>({id:d.id,...d.data()}));
+    IND.desdeCargado=desde;
   }catch(e){console.warn('indicadores:',e);IND.archivo=IND.archivo||[];IND.tiempoExtra=IND.tiempoExtra||[];}
   IND.cargando=false;
   renderIndicadoresDirectivos();
+}
+// Si el rango pide fechas anteriores a lo cargado, amplía la carga hasta esa fecha
+function cambioRangoIndicadores(){
+  const d=document.getElementById('indDesde')?.value||'';
+  if(IND.desdeCargado&&(!d||d<IND.desdeCargado))cargarDatosIndicadores(true,d||null);
+  renderIndicadoresDirectivos();
+}
+function ampliarHistoricoIndicadores(){
+  const d=document.getElementById('indDesde');
+  if(d)d.value='';
+  cargarDatosIndicadores(true,null);
 }
 function todasLasVueltas(){
   const m={};
@@ -5205,7 +5344,7 @@ function selUnidadIndicadores(u){
 }
 function initFiltrosIndicadores(){
   const d=document.getElementById('indDesde'),h=document.getElementById('indHasta');
-  if(d&&!d.value)d.value=cronFechaStr(new Date(Date.now()-29*86400000));
+  if(d&&!d.value&&IND.desdeCargado!==null)d.value=inicioMesStr();
   if(h&&!h.value)h.value=cronFechaStr(new Date());
   const cont=document.getElementById('indUnidades');
   if(cont&&!cont.children.length){
@@ -5241,14 +5380,15 @@ function productividadPorMensajero(lista){
     .sort((a,b)=>b.comp-a.comp||b.asig-a.asig);
 }
 function areasSinActividad(){
-  // Departamentos activos = áreas con usuario configurado o con historial de vueltas
+  // Departamentos activos = áreas con un solicitante activo o con historial de vueltas
   const ultima={};
   todasLasVueltas().forEach(s=>{
     if(s.cancelada||!s.areaId)return;
     const t=tCreacionMs(s);
     if(t&&(!ultima[s.areaId]||t>ultima[s.areaId]))ultima[s.areaId]=t;
   });
-  return AREAS.filter(a=>(APP.cfgAreaPins&&APP.cfgAreaPins[a.id]?.u1_pin)||ultima[a.id])
+  const conUsuario=new Set((APP.usuarios||[]).filter(u=>u.rol==='solicitante'&&u.estado==='activo').map(u=>u.areaId));
+  return AREAS.filter(a=>conUsuario.has(a.id)||ultima[a.id])
     .map(a=>({a,ult:ultima[a.id]||null,dh:diasHabilesDesde(ultima[a.id])}))
     .filter(x=>x.dh===null||x.dh>5)
     .sort((x,y)=>(y.dh??999)-(x.dh??999));
@@ -5299,13 +5439,15 @@ function renderIndicadoresDirectivos(){
     // Incidencias
     +'<div class="exec-card"><div class="exec-title">'+ic('alert')+' Incidencias bidireccionales</div>'
     +'<div class="inc-grid">'
-    +'<div class="inc-col area"><div class="inc-num">'+incArea.length+'</div><div class="inc-lbl">Imputables al área</div><div class="inc-det">Paquete no listo: '+cuenta(incArea,'sin_paquete')+'<br>Lugar cerrado: '+cuenta(incArea,'cerrado')+'</div></div>'
-    +'<div class="inc-col ruta"><div class="inc-num">'+incRuta.length+'</div><div class="inc-lbl">Imputables a ruta</div><div class="inc-det">Reprogramada: '+cuenta(incRuta,'reprogramada')+'<br>Otro: '+cuenta(incRuta,'otro')+'</div></div>'
+    +'<div class="inc-col area"><div class="inc-num">'+incArea.length+'</div><div class="inc-lbl">Imputables al área</div><div class="inc-det">Paquete no listo: '+cuenta(incArea,'sin_paquete')+'</div></div>'
+    +'<div class="inc-col ruta"><div class="inc-num">'+incRuta.length+'</div><div class="inc-lbl">Imputables a ruta / externo</div><div class="inc-det">Lugar cerrado: '+cuenta(incRuta,'cerrado')+'<br>Reprogramada: '+cuenta(incRuta,'reprogramada')+'<br>Otro: '+cuenta(incRuta,'otro')+'</div></div>'
     +'<div class="inc-col queja"><div class="inc-num">'+quejas.length+'</div><div class="inc-lbl">Quejas de áreas</div><div class="inc-det">Área a mensajero / servicio</div></div>'
     +'</div>'
     +inc.slice(0,8).map(s=>'<div class="exec-alert-row"><span>'+escAttr(s.folio||s.id)+' · '+escAttr(s.area||'')+'</span><span>'+escAttr(RESULTADO_TXT[s.resultado]||s.resultado)+(s.resultadoNota?' — '+escAttr(s.resultadoNota):'')+'</span></div>').join('')
     +'</div>'
     +(IND.archivo===null?'<div class="exec-note">Cargando histórico archivado...</div>':'');
+  const nota=document.getElementById('indArchivoNota');
+  if(nota)nota.textContent=IND.desdeCargado?'Histórico archivado cargado desde '+IND.desdeCargado+'. Elige una fecha anterior en "Desde" para ampliarlo.':(IND.desdeCargado===null?'Histórico archivado completo cargado.':'');
 }
 function csvCelda(v){
   const s=String(v==null?'':v);
@@ -5322,7 +5464,7 @@ function exportarReporteCSV(){
       u?(u.id==='OTROS'&&s.unidadNegocioOtro?'Otros: '+s.unidadNegocioOtro:u.nombre):'',s.area||'',s.destino||'',
       s.resolucion==='autoservicio_area'?'':nombreAsignadoAdmin(s),tipoResolucion(s),s.prioridad||'',
       s.cancelada?'cancelada':(s.status||''),RESULTADO_TXT[s.resultado]||s.resultado||'',
-      IMPUTABLE_RESULTADO[s.resultado]==='area'?'Área':IMPUTABLE_RESULTADO[s.resultado]==='ruta'?'Ruta':'',
+      IMPUTABLE_RESULTADO[s.resultado]==='area'?'Área':IMPUTABLE_RESULTADO[s.resultado]==='ruta'?'Ruta / Externo':'',
       s.resultadoNota||'',s.recoleccion?'Sí':'No',circ.has(s.id)?'Sí':'No']);
   });
   filas.push([]);
@@ -5344,14 +5486,14 @@ function exportarReporteCSV(){
 // ── BUZÓN DE QUEJAS, COMENTARIOS Y SUGERENCIAS (colección `retroalimentacion`) ──
 const RETRO={admin:[],unsubAdmin:null,filtro:'abiertos',mios:[]};
 function irABuzonArea(){
-  if(!APP.areaSesion){showToast('Primero ingresa con el PIN de tu área','warn');return;}
+  if(!APP.areaSesion){showToast('Inicia sesión como solicitante','warn');return;}
   goScreen('screen-area-buzon');
   marcarAreaNav('buzon');
   cargarMiRetro();
 }
 async function enviarRetroalimentacion(){
   const area=areaSesion();
-  if(!area){showToast('Primero ingresa con el PIN de tu área','warn');return;}
+  if(!area){showToast('Inicia sesión como solicitante','warn');return;}
   const tipo=document.getElementById('rtTipo')?.value||'';
   const folio=(document.getElementById('rtFolio')?.value||'').trim().toUpperCase();
   const mensaje=(document.getElementById('rtMensaje')?.value||'').trim();
@@ -5364,7 +5506,7 @@ async function enviarRetroalimentacion(){
   try{
     await addDoc(collection(window.db,'retroalimentacion'),{
       tipo, folio:folio||null, mensaje:mensaje.slice(0,1500), confidencial,
-      areaId:area.id, area:area.name, autorNombre:(APP.areaUsuario?.nombre||'').slice(0,80),
+      areaId:area.id, area:area.name, autorNombre:(APP.areaUsuario?.nombre||'').slice(0,80), autorUid:SESION.user?.uid||null,
       estado:'nuevo', respuestas:[], creadoEn:new Date().toISOString(),
     });
     ['rtFolio','rtMensaje'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
@@ -5375,14 +5517,15 @@ async function enviarRetroalimentacion(){
 }
 async function cargarMiRetro(){
   const el=document.getElementById('rtMisEnvios');
-  const area=areaSesion();
-  if(!el||!area||!window.db||!window.fbFns)return;
+  const uid=SESION.user?.uid;
+  if(!el||!uid||!window.db||!window.fbFns)return;
   const{collection,query,where,getDocs}=window.fbFns;
   try{
-    const snap=await getDocs(query(collection(window.db,'retroalimentacion'),where('areaId','==',area.id)));
+    // Cada persona ve sus propios envíos (las reglas solo permiten leer los propios)
+    const snap=await getDocs(query(collection(window.db,'retroalimentacion'),where('autorUid','==',uid)));
     RETRO.mios=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.creadoEn).localeCompare(String(a.creadoEn)));
   }catch(e){console.warn(e);RETRO.mios=[];}
-  el.innerHTML=RETRO.mios.length?RETRO.mios.slice(0,20).map(r=>retroCardHTML(r,false)).join(''):'<div class="exec-note">Aún no hay envíos de tu área.</div>';
+  el.innerHTML=RETRO.mios.length?RETRO.mios.slice(0,20).map(r=>retroCardHTML(r,false)).join(''):'<div class="exec-note">Aún no has enviado comentarios.</div>';
 }
 function retroCardHTML(r,admin){
   const resp=(r.respuestas||[]).map(x=>'<div class="retro-resp"><strong>'+escAttr(x.autor||'Coordinación')+'</strong> · '+escAttr(horaCorta(x.creadoEn))+' '+escAttr((x.creadoEn||'').slice(0,10))+'<br>'+escAttr(x.texto)+'</div>').join('');
@@ -5410,8 +5553,7 @@ function listenRetroAdmin(){
   RETRO.unsubAdmin=onSnapshot(collection(window.db,'retroalimentacion'),snap=>{
     RETRO.admin=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.creadoEn).localeCompare(String(a.creadoEn)));
     renderBuzonAdmin();
-    const nuevos=RETRO.admin.filter(r=>r.estado==='nuevo').length;
-    const t=document.querySelector('#tab-buzon .nav-label');if(t)t.textContent='Buzón'+(nuevos?' ('+nuevos+')':'');
+    actualizarBadgeBuzon();
   },e=>console.warn('retro:',e));
 }
 function detenerRetroAdmin(){if(RETRO.unsubAdmin){try{RETRO.unsubAdmin();}catch(e){} RETRO.unsubAdmin=null;}}
@@ -5493,78 +5635,18 @@ function abrirControlVehicular(){
   window.open(URL_CONTROL_VEHICULAR,'_blank','noopener');
 }
 
-const CFG_AREA_ROTACION_DIAS=60;
-function renderCfgAreaPins(){
-  const cont=document.getElementById('cfgAreaPinsContainer');
-  if(!cont)return;
-  cont.innerHTML=AREAS.map(a=>{
-    const p=(APP.cfgAreaPins&&APP.cfgAreaPins[a.id])||{};
-    let rotacionHTML='';
-    if(p.lastPinUpdate){
-      const ms=p.lastPinUpdate.toMillis?p.lastPinUpdate.toMillis():(p.lastPinUpdate.seconds?p.lastPinUpdate.seconds*1000:null);
-      if(ms){
-        const dias=Math.floor((Date.now()-ms)/86400000);
-        const restantes=CFG_AREA_ROTACION_DIAS-dias;
-        rotacionHTML='<div style="font-size:9.5px;color:'+(restantes<=0?'var(--red)':'var(--text-muted)')+';margin-top:4px;">'
-          +(restantes<=0?'<svg class=ic><use href=#i-alert></use></svg> PIN vencido — rótalo':'Último cambio hace '+dias+' día'+(dias===1?'':'s')+' · rotar en '+restantes+' días más')+'</div>';
-      }
-    }
-    return '<div style="background:var(--iq-surface2);border:1px solid var(--iq-border2);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;">'
-      +'<div class="section-label" style="margin-bottom:10px;font-size:11px;">'+a.icon+' '+a.name+'</div>'
-      +'<div class="two-col" style="gap:8px;margin-bottom:6px;">'
-      +'<input class="field-input" type="text" id="area_'+a.id+'_u1_nombre" placeholder="Nombre completo" style="font-size:12px;" value="'+escAttr(p.u1_nombre)+'">'
-      +'<div class="pin-field-wrap"><input class="field-input" type="password" id="area_'+a.id+'_u1_pin" placeholder="No. empleado / PIN" maxlength="4" style="font-size:12px;" value="'+escAttr(p.u1_pin)+'"><button type="button" class="pin-eye-btn" onclick="togglePinVisibility(\'area_'+a.id+'_u1_pin\',this)"><svg class=ic><use href=#i-eye></use></svg></button></div>'
-      +'</div>'
-      +'<input class="field-input" type="text" id="area_'+a.id+'_u1_contacto" placeholder="Teléfono / contacto" style="font-size:12px;" value="'+escAttr(p.u1_contacto)+'">'
-      +rotacionHTML
-      +'</div>';
-  }).join('');
-}
 
 async function saveCfg(){
-  const pins={
-    diana:normalizePin(document.getElementById('cfgPinDiana').value)||APP.cfgPins.diana,
-    ruben:normalizePin(document.getElementById('cfgPinRuben').value)||APP.cfgPins.ruben,
-    ivan:normalizePin(document.getElementById('cfgPinIvan').value)||APP.cfgPins.ivan,
-    humberto:normalizePin(document.getElementById('cfgPinHumberto').value)||APP.cfgPins.humberto||'',
-    pedro:normalizePin(document.getElementById('cfgPinPedro').value)||APP.cfgPins.pedro,
-    victor:normalizePin(document.getElementById('cfgPinVictor').value)||APP.cfgPins.victor,
-    ebert:normalizePin(document.getElementById('cfgPinEbert').value)||APP.cfgPins.ebert,
-  };
   const empresa={nombre:document.getElementById('cfgEmpresa').value};
   const rotAncla=document.getElementById('cfgRotAncla')?.value||'';
   empresa.rotacionNocturna=rotAncla?{ancla:rotAncla,inicia:document.getElementById('cfgRotInicia')?.value==='victor'?'victor':'ebert'}:null;
   APP.cfgRotacion=empresa.rotacionNocturna;
-  if(!pins.humberto)delete pins.humberto;
-  Object.assign(APP.cfgPins,pins);APP.cfgEmpresa=empresa.nombre;
-  // Save area PINs — 1 solo usuario/PIN por área. lastPinUpdate solo se
-  // actualiza si el PIN realmente cambió, para poder rastrear su rotación.
+  APP.cfgEmpresa=empresa.nombre;
   APP.cfgDescansoMins = parseInt(document.getElementById('cfgDescansoMins')?.value)||60;
-  const areaPins={};
-  const areaIds=['compras','laboratorio','facturas','resultados','mms','rh','consulta','enfermeria','cafeteria','otros','transporte'];
-  const{serverTimestamp}=window.fbFns||{};
-  areaIds.forEach(id=>{
-    const nombre=document.getElementById('area_'+id+'_u1_nombre')?.value.trim()||'';
-    const pin=normalizePin(document.getElementById('area_'+id+'_u1_pin')?.value||'');
-    const contacto=document.getElementById('area_'+id+'_u1_contacto')?.value.trim()||'';
-    const prev=(APP.cfgAreaPins&&APP.cfgAreaPins[id])||{};
-    const entry={u1_nombre:nombre,u1_pin:pin,u1_contacto:contacto};
-    if(pin&&pin!==normalizePin(prev.u1_pin)&&serverTimestamp){
-      entry.lastPinUpdate=serverTimestamp();
-    }
-    areaPins[id]=entry;
-    APP.cfgAreaPins=APP.cfgAreaPins||{};
-    APP.cfgAreaPins[id]={...prev,...entry};
-  });
   if(window.db&&window.fbFns){
     const{doc,setDoc}=window.fbFns;
-    // merge:true en TODOS los documentos de config — un setDoc sin merge
-    // sobrescribe el documento completo y borra cualquier campo no incluido
-    // en este payload (ej. otros PINs, o 'acceso'), que es justo lo que
-    // causaba que la configuración "se borrara" al guardar.
-    setDoc(doc(window.db,'config','areaPins'),areaPins,{merge:true}).catch(e=>console.error(e));
-    await setDoc(doc(window.db,'config','pins'),pins,{merge:true});
-    await setDoc(doc(window.db,'config','empresa'),empresa,{merge:true});
+    try{await setDoc(doc(window.db,'config','empresa'),empresa,{merge:true});}
+    catch(e){console.error(e);showToast('No se pudo guardar la configuración','warn');return;}
   }
   showToast('Configuración guardada','ok');
 }
@@ -5572,7 +5654,6 @@ async function saveCfg(){
 // ── UTILS ──
 function openModal(id){document.getElementById(id).classList.add('open');if(id==='asignarModal')updateAsignarOptions();}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
-function showPinErr(id,msg){const el=document.getElementById(id);el.textContent=msg;el.style.display='block';}
 // Icono lineal del sprite (#i-*) para plantillas innerHTML
 function ic(name){return '<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';}
 // tono: 'ok' | 'warn' | 'info' — define el icono; el texto siempre va como texto plano
@@ -6507,7 +6588,7 @@ async function sendSolicitud(){
       pendienteAsignar, enviadaABolsa:pendienteAsignar,
       recoleccion:!!document.getElementById('fRecoleccion')?.checked,
       hitos:{solicitada:new Date().toISOString()},
-      compartirMapa:false,
+      compartirMapa:false, creadorUid:SESION.user?.uid||null,
       status:esAuto?'completada':'pendiente', cancelada:false,
       ...(esAuto?{}:{codigo:null}),
       transporte:APP.area?.id==='transporte'?collectTransporte():null,
@@ -7103,147 +7184,6 @@ async function saveEvento(){
 
 
 // ════════════════════════════════════════════════════
-// PIN ACCESO GLOBAL — FUNCIONES
-// ════════════════════════════════════════════════════
-const ACCESS_PIN = '395621';
-let accessBuf = '';
-let accessIntentos = 0;
-let accessBloqueadoHasta = 0;
-
-function accessPin(k){
-  if(Date.now() < accessBloqueadoHasta){
-    const r = Math.ceil((accessBloqueadoHasta - Date.now()) / 60000);
-    const err = document.getElementById('accessError');
-    if(err) err.textContent = 'Bloqueado. Intenta en ' + r + ' min';
-    return;
-  }
-  if(accessBuf.length >= 6) return;
-  // Clear error on new input
-  const errEl = document.getElementById('accessError');
-  if(errEl) errEl.textContent = '';
-  accessBuf += k;
-  // Update dots
-  for(let i = 0; i < 6; i++){
-    const d = document.getElementById('ad' + i);
-    if(d){
-      d.style.background = i < accessBuf.length ? '#059669' : 'rgba(15,23,42,0.15)';
-      d.style.boxShadow = i < accessBuf.length ? '0 0 8px rgba(5,150,105,0.4)' : 'none';
-      d.style.transform = i < accessBuf.length ? 'scale(1.15)' : 'scale(1)';
-    }
-  }
-  if(accessBuf.length === 6) setTimeout(verifyAccessPin, 150);
-}
-
-function accessPinDel(){
-  accessBuf = accessBuf.slice(0, -1);
-  for(let i = 0; i < 6; i++){
-    const d = document.getElementById('ad' + i);
-    if(d){
-      d.style.background = i < accessBuf.length ? '#059669' : 'rgba(15,23,42,0.15)';
-      d.style.boxShadow = i < accessBuf.length ? '0 0 8px rgba(5,150,105,0.4)' : 'none';
-      d.style.transform = i < accessBuf.length ? 'scale(1.15)' : 'scale(1)';
-    }
-  }
-  const err = document.getElementById('accessError');
-  if(err) err.textContent = '';
-}
-
-function verifyAccessPin(){
-  const customPin = (APP && APP.cfgPins && APP.cfgPins.acceso) ? APP.cfgPins.acceso : ACCESS_PIN;
-  if(normalizePin(accessBuf) === normalizePin(customPin) || normalizePin(accessBuf) === normalizePin(ACCESS_PIN)){
-    accessIntentos = 0;
-    try{ localStorage.setItem('riq_access', Date.now()); }catch(e){}
-    const screen = document.getElementById('accessScreen');
-    if(screen) screen.style.display = 'none';
-  } else {
-    accessIntentos++;
-    accessBuf = '';
-    // Clear dots
-    for(let i = 0; i < 6; i++){
-      const d = document.getElementById('ad' + i);
-      if(d){
-        d.style.background = '#DC2626';
-        d.style.boxShadow = '0 0 8px rgba(220,38,38,0.4)';
-      }
-    }
-    setTimeout(()=>{
-      for(let i = 0; i < 6; i++){
-        const d = document.getElementById('ad' + i);
-        if(d){ d.style.background = 'rgba(15,23,42,0.15)'; d.style.boxShadow = 'none'; d.style.transform = 'scale(1)'; }
-      }
-    }, 600);
-    const err = document.getElementById('accessError');
-    if(accessIntentos >= 3){
-      accessBloqueadoHasta = Date.now() + 5 * 60 * 1000;
-      accessIntentos = 0;
-      if(err) err.innerHTML='<svg class=ic><use href=#i-lock></use></svg> 3 intentos fallidos. Bloqueado 5 min.';
-    } else {
-      const r = 3 - accessIntentos;
-      if(err) err.textContent = 'Código incorrecto · ' + r + ' intento' + (r > 1 ? 's' : '') + ' restante' + (r > 1 ? 's' : '');
-    }
-  }
-}
-
-function checkAccessPin(){
-  // Always reset block on fresh page load
-  accessIntentos = 0;
-  accessBloqueadoHasta = 0;
-  accessBuf = '';
-  try{
-    const last = localStorage.getItem('riq_access');
-    if(last && (Date.now() - parseInt(last)) < 24 * 60 * 60 * 1000){
-      const screen = document.getElementById('accessScreen');
-      if(screen) screen.style.display = 'none';
-      return;
-    }
-  }catch(e){}
-  const screen = document.getElementById('accessScreen');
-  if(screen) screen.style.display = 'flex';
-}
-
-// ════════════════════════════════════════════════════
-// PIN SECURITY — LIMIT ATTEMPTS
-// ════════════════════════════════════════════════════
-const PIN_MAX_INTENTOS = 3;
-const PIN_BLOQUEO_MS = 5 * 60 * 1000;
-let mPinIntentos = 0, mPinBloqueadoHasta = 0;
-let aPinIntentos = 0, aPinBloqueadoHasta = 0;
-
-function checkPinBloqueado(tipo){
-  const bloq = tipo==='m' ? mPinBloqueadoHasta : aPinBloqueadoHasta;
-  if(Date.now() < bloq){
-    const r = Math.ceil((bloq - Date.now()) / 60000);
-    showPinErr(tipo==='m'?'mPinError':'aPinError', 'Bloqueado. Intenta en '+r+' min');
-    return true;
-  }
-  return false;
-}
-
-function registrarIntentoPinFallido(tipo){
-  if(tipo === 'm'){
-    mPinIntentos++;
-    if(mPinIntentos >= PIN_MAX_INTENTOS){
-      mPinBloqueadoHasta = Date.now() + PIN_BLOQUEO_MS;
-      mPinIntentos = 0;
-      showPinErr('mPinError','3 intentos fallidos. Bloqueado 5 min.');
-    } else {
-      const r = PIN_MAX_INTENTOS - mPinIntentos;
-      showPinErr('mPinError','PIN incorrecto · '+r+' intento'+(r>1?'s':'')+' restante'+(r>1?'s':''));
-    }
-  } else {
-    aPinIntentos++;
-    if(aPinIntentos >= PIN_MAX_INTENTOS){
-      aPinBloqueadoHasta = Date.now() + PIN_BLOQUEO_MS;
-      aPinIntentos = 0;
-      showPinErr('aPinError','3 intentos fallidos. Bloqueado 5 min.');
-    } else {
-      const r = PIN_MAX_INTENTOS - aPinIntentos;
-      showPinErr('aPinError','PIN incorrecto · '+r+' intento'+(r>1?'s':'')+' restante'+(r>1?'s':''));
-    }
-  }
-}
-
-// ════════════════════════════════════════════════════
 // RATING / CALIFICACIÓN
 // ════════════════════════════════════════════════════
 function selectRating(type){
@@ -7419,7 +7359,7 @@ async function eliminarEvento(eventoId){
 // ════════════════════════════════════════════════════
 // VERSION CHECK
 // ════════════════════════════════════════════════════
-const ROUTEIQ_VERSION = '2.6.0';
+const ROUTEIQ_VERSION = '3.0.0';
 function checkVersion(){
   try{
     const stored = localStorage.getItem('routeiq_version');
@@ -7777,155 +7717,6 @@ function toggleProgDetail(id){
     const arrow = parent?.querySelector('span:last-child');
     if(arrow) arrow.textContent = '▲';
   }
-}
-
-// ════════════════════════════════════════════════════
-// AREA PIN — Acceso por área
-// ════════════════════════════════════════════════════
-let areaPinIntentos = 0;
-let areaPinBloqueadoHasta = 0;
-let areaPendingId = null;
-
-function solicitarAreaPin(areaId){
-  // Transporte de Personal y Otros entran sin PIN
-  const sinPin = ['transporte', 'otros'];
-  if(sinPin.includes(areaId)){
-    proceedToArea(areaId);
-    return;
-  }
-  areaPendingId = areaId;
-  areaPinIntentos = 0;
-  areaPinBloqueadoHasta = 0;
-  areaPinBuf = '';
-  updateAreaPinDots();
-  const pinError = document.getElementById('areaPinError');
-  if(pinError) pinError.textContent = '';
-  const area = AREAS.find(a=>a.id===areaId);
-  const title = document.getElementById('areaPinTitle');
-  if(title) title.textContent = area ? area.name : 'Acceso al área';
-  const pins = APP.cfgAreaPins?.[areaId];
-  const sinConfig = !pins || !pins.u1_pin;
-  const subEl = document.getElementById('areaPinSub');
-  if(subEl){
-    subEl.textContent = sinConfig
-      ? 'Esta área aún no tiene acceso configurado. Contacta a coordinación.'
-      : 'Ingresa el PIN de acceso asignado a tu área.';
-  }
-  openModal('areaPinModal');
-}
-
-function verificarAreaPin(){
-  if(Date.now() < areaPinBloqueadoHasta){
-    const r = Math.ceil((areaPinBloqueadoHasta - Date.now()) / 60000);
-    document.getElementById('areaPinError').textContent = 'Bloqueado. Intenta en ' + r + ' min';
-    return;
-  }
-  const inputPin = normalizePin(areaPinBuf);
-  if(!inputPin){ document.getElementById('areaPinError').textContent = 'Ingresa tu número de empleado'; return; }
-  const pins = APP.cfgAreaPins?.[areaPendingId];
-  const sinConfig = !pins || !pins.u1_pin;
-  if(sinConfig){
-    document.getElementById('areaPinError').textContent = 'Sin acceso configurado. Contacta: 899 122 7489';
-    return;
-  }
-  let matchedUser = null;
-  if(pins.u1_pin && inputPin === normalizePin(pins.u1_pin)) matchedUser = {nombre: pins.u1_nombre||'Usuario autorizado', contacto: pins.u1_contacto};
-  if(matchedUser){
-    areaPinIntentos = 0;
-    APP.areaUsuario = matchedUser;
-    APP.areaSesion = areaPendingId;
-    renderAreaNav();
-    listenSolicitudes();
-    listenEstatus();
-    areaPinReset();
-    closeModal('areaPinModal');
-    proceedToArea(areaPendingId);
-  } else {
-    areaPinIntentos++;
-    areaPinReset();
-    if(areaPinIntentos >= 3){
-      areaPinBloqueadoHasta = Date.now() + 5 * 60 * 1000;
-      areaPinIntentos = 0;
-      document.getElementById('areaPinError').innerHTML='<svg class=ic><use href=#i-lock></use></svg> 3 intentos fallidos. Bloqueado 5 min. Contacta: 899 122 7489';
-    } else {
-      const r = 3 - areaPinIntentos;
-      document.getElementById('areaPinError').textContent = 'PIN incorrecto · ' + r + ' intento' + (r>1?'s':'') + ' restante' + (r>1?'s':'');
-    }
-  }
-}
-
-
-
-function proceedToArea(areaId){
-  const area = AREAS.find(a=>a.id===areaId);
-  if(!area) return;
-  APP.area = area;
-  const user = APP.areaUsuario;
-  // Pre-fill nombre if we know who it is
-  if(user && user.nombre){
-    const nombreEl = document.getElementById('fNombre');
-    if(nombreEl && !nombreEl.value) nombreEl.value = user.nombre;
-  }
-  marcarAreaNav('nueva');
-  irACronogramaInfo();
-  revisarAvisosLogisticos(area.group);
-}
-
-// Override selArea to require PIN
-// Area PIN check on Continuar button
-function areaNext(){
-  if(!APP.area){ showToast('Selecciona un área','warn'); return; }
-  solicitarAreaPin(APP.area.id);
-}
-
-// ── Area PIN Keypad functions ──
-let areaPinBuf = '';
-const AREA_PIN_MAX = 4;
-
-function areaPinKey(k){
-  if(areaPinBuf.length >= AREA_PIN_MAX) return;
-  areaPinBuf += k;
-  document.getElementById('areaPinInput').value = areaPinBuf;
-  updateAreaPinDots();
-  document.getElementById('areaPinError').textContent = '';
-  // Auto-verify when 4 digits entered
-  if(areaPinBuf.length === AREA_PIN_MAX) setTimeout(verificarAreaPin, 150);
-}
-
-function areaPinKeyDel(){
-  areaPinBuf = areaPinBuf.slice(0,-1);
-  document.getElementById('areaPinInput').value = areaPinBuf;
-  updateAreaPinDots();
-}
-
-function areaPinReset(){
-  areaPinBuf = '';
-  const el = document.getElementById('areaPinInput');
-  if(el) el.value = '';
-  updateAreaPinDots();
-  const err = document.getElementById('areaPinError');
-  if(err) err.textContent = '';
-}
-
-function updateAreaPinDots(){
-  for(let i=0;i<4;i++){
-    const d = document.getElementById('apnd'+i);
-    if(!d) continue;
-    if(i < areaPinBuf.length){
-      d.style.background = '#059669';
-      d.style.boxShadow = '0 0 8px rgba(5,150,105,0.4)';
-      d.style.transform = 'scale(1.2)';
-    } else {
-      d.style.background = 'rgba(15,23,42,0.15)';
-      d.style.boxShadow = 'none';
-      d.style.transform = 'scale(1)';
-    }
-  }
-}
-
-function limpiarAreaPinError(){
-  const el = document.getElementById('areaPinError');
-  if(el) el.textContent = '';
 }
 
 /* ══════════════════════════════════════════════════
