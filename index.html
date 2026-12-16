@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.16-v2-fase2a';
+window.APP_VERSION='2026.12.16-v2-fase2b';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -934,6 +934,38 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .bolsa-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
 .bolsa-det{font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:8px;}
 .btn-paramedico{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px;padding:10px;border-radius:var(--radius-sm);border:1px dashed var(--red);background:var(--red-pale);color:var(--red);font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;}
+/* Fase 2B — tracker de circuito */
+.activa-card{background:#FFFFFF;border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;box-shadow:var(--shadow);}
+.activa-card.completada{opacity:.75;}
+.activa-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
+.activa-folio{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--iq-green);}
+.activa-det{font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:6px;}
+.activa-who{font-size:12px;font-weight:700;color:var(--text-primary);margin-bottom:6px;}
+.circuito-pill{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--blue);background:var(--blue-pale);border-radius:8px;padding:7px 10px;margin-bottom:8px;}
+.hitos{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--iq-border);margin-left:6px;padding-left:12px;}
+.hito{position:relative;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);padding:4px 0;}
+.hito-dot{position:absolute;left:-18px;width:10px;height:10px;border-radius:50%;background:#FFFFFF;border:2px solid var(--iq-border);}
+.hito.ok{color:var(--text-primary);font-weight:700;}
+.hito.ok .hito-dot{background:var(--iq-green);border-color:var(--iq-green);}
+.hito.activo{color:var(--blue);font-weight:700;}
+.hito.activo .hito-dot{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-pale);}
+.hito-t{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text-muted);font-weight:500;}
+/* Mapa en vivo (Coordinación) */
+.mapa-equipo{height:300px;border-radius:var(--radius-sm);border:1px solid var(--iq-border);overflow:hidden;background:var(--iq-surface);z-index:0;}
+.mapa-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px;}
+.mapa-chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;background:#FFFFFF;border:1px solid var(--iq-border);border-radius:999px;padding:3px 9px;}
+.mapa-chip i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+.map-pin{width:30px;height:30px;border-radius:50%;color:#FFFFFF;font:800 11px var(--font);display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF;box-shadow:0 1px 4px rgba(15,23,42,.35);}
+.sw-row{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--text-secondary);cursor:pointer;}
+.gps-line{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:6px;margin-top:4px;}
+.gps-on,.gps-off{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--iq-green);}
+.gps-off{background:var(--text-muted);}
+/* Avisos logísticos */
+.aviso-item{border:1px solid var(--iq-border);border-left:4px solid var(--amber);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:8px;background:#FFFFFF;}
+.aviso-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);margin-bottom:4px;}
+.aviso-msg{font-size:13px;color:var(--text-primary);line-height:1.45;white-space:pre-wrap;}
+.chk-row{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;font-weight:700;color:var(--text-primary);cursor:pointer;}
+.chk-row input{margin-top:2px;}
 /* Chat interno por solicitud */
 .chat-list{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0 10px;}
 .chat-msg{max-width:82%;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.4;background:var(--iq-surface);border:1px solid var(--iq-border);align-self:flex-start;word-break:break-word;}
@@ -1253,6 +1285,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <div class="field-group">
             <div class="field-label">¿Qué necesitas? <span class="req">*</span></div>
             <input class="field-input" type="text" id="fNecesidad" placeholder="Describe tu necesidad" oninput="checkAreaForm()">
+            <label class="chk-row" style="margin-top:8px;"><input type="checkbox" id="fRecoleccion"> Ir por paquete y traerlo (recolección y regreso a sede)</label>
           </div>
           <div class="two-col">
             <div class="field-group">
@@ -1537,7 +1570,8 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <div class="track-item"><div class="track-dot"></div>Mensajero en ruta (58)</div>
             <div class="track-item"><div class="track-dot"></div>Entrega completada (59)</div>
           </div>
-          <button class="btn btn-primary" onclick="goScreen('screen-consulta')"><svg class=ic><use href=#i-search></use></svg> Consultar estatus</button>
+          <button class="btn btn-primary" onclick="irAActivasArea()"><svg class=ic><use href=#i-clipboard></use></svg> Ver mis solicitudes activas hoy</button>
+          <button class="btn btn-secondary" onclick="goScreen('screen-consulta')"><svg class=ic><use href=#i-search></use></svg> Consultar por folio</button>
           <button class="btn btn-secondary" onclick="goScreen('screen-rating')"><svg class=ic><use href=#i-star></use></svg> Calificar servicio</button>
           <button class="btn btn-secondary" onclick="resetArea()">Nueva solicitud</button>
           <button class="btn btn-secondary" onclick="goRole('home')">Ir al inicio</button>
@@ -1591,6 +1625,15 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <div class="consulta-result-card" id="consultaCard"></div>
         </div>
         <button class="btn btn-secondary" onclick="goRole('home')">← Regresar al inicio</button>
+      </div>
+    </div>
+
+    <!-- SOLICITANTE: ACTIVAS HOY (tracker de circuito) -->
+    <div class="screen" id="screen-area-activas">
+      <div style="padding-top:14px;">
+        <div class="section-label">Activas hoy <span id="areaActivasSub" style="font-weight:600;color:var(--text-muted);"></span></div>
+        <div id="areaActivasList"></div>
+        <div style="height:70px;"></div>
       </div>
     </div>
 
@@ -1677,6 +1720,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <h2 id="mProfileName">Mensajero</h2>
             <p id="mProfileZone">RouteIQ's Mensajería</p>
             <div class="p-vehicle" id="mProfileVehicle"><svg class=ic><use href=#i-car></use></svg> Vehículo sin indicar</div>
+            <div class="gps-line" id="mGpsEstado"><span class="gps-off"></span> Ubicación no compartida</div>
           </div>
         </div>
         <!-- VEHÍCULO DEL DÍA: selector de 1 toque (la flotilla se gestiona en otra plataforma) -->
@@ -1898,6 +1942,31 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           <span style="font-size:10px;font-family:var(--mono);color:var(--iq-green);">● En tiempo real</span>
         </div>
         <div id="adminEstadoVivo" style="margin-bottom:14px;"></div>
+
+        <!-- MAPA EN VIVO DEL EQUIPO (exclusivo de Coordinación) -->
+        <div class="section-label"><svg class=ic><use href=#i-map-pin></use></svg> Mapa en vivo del equipo</div>
+        <div class="mapa-equipo" id="mapaEquipo"></div>
+        <div class="mapa-chips" id="mapaEquipoLista"></div>
+
+        <!-- AVISOS LOGÍSTICOS -->
+        <div class="cfg-section">
+          <div class="section-label"><svg class=ic><use href=#i-megaphone></use></svg> Avisos logísticos</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Se muestran en un aviso obligatorio a los solicitantes de la unidad indicada mientras estén vigentes.</p>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Unidad de negocio</div><select class="field-input" id="avUnidad">
+              <option value="TODAS">Todas</option><option value="HES">HES</option><option value="HLF">HLF</option><option value="CYMA">CYMA / UNIMED</option><option value="MMS">MMS</option><option value="OTROS">Otros</option>
+            </select></div>
+            <div class="field-group"><div class="field-label">Fecha</div><input class="field-input" type="date" id="avFecha"></div>
+          </div>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Hora inicio</div><input class="field-input" type="time" id="avInicio"></div>
+            <div class="field-group"><div class="field-label">Hora fin</div><input class="field-input" type="time" id="avFin"></div>
+          </div>
+          <div class="field-group"><div class="field-label">Mensaje</div><textarea class="field-input" id="avMensaje" rows="3" maxlength="600" placeholder="Ej: Banco cerrado por inventario; las vueltas a bancos salen después de las 13:00."></textarea></div>
+          <button class="btn btn-primary" onclick="publicarAviso()"><svg class=ic><use href=#i-send></use></svg> Publicar aviso</button>
+          <div class="section-label" style="margin-top:12px;">Programados y vigentes</div>
+          <div id="avisosAdminList"></div>
+        </div>
       </div>
     </div>
 
@@ -2309,6 +2378,29 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
   </div>
 </div>
 
+<!-- AVISOS LOGÍSTICOS (obligatorio para solicitantes) -->
+<div class="modal-overlay" id="avisosModal">
+  <div class="modal-sheet">
+    <div class="modal-title"><svg class=ic><use href=#i-megaphone></use></svg> Avisos de logística vigentes</div>
+    <div class="modal-sub">Lee las indicaciones antes de continuar.</div>
+    <div id="avisosLista" style="max-height:46vh;overflow-y:auto;margin-bottom:10px;"></div>
+    <label class="chk-row" style="margin-bottom:12px;"><input type="checkbox" id="avisosLeido" onchange="avisosChk()"> Leí y entendí las indicaciones de logística</label>
+    <button class="btn btn-primary" id="btnAvisosContinuar" disabled onclick="confirmarAvisos()">Continuar</button>
+  </div>
+</div>
+
+<!-- MAPA COMPARTIDO CON SOLICITANTE (solo si Coordinación lo habilita) -->
+<div class="modal-overlay" id="mapaSolModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><svg class=ic><use href=#i-map-pin></use></svg> Ubicación del mensajero</div>
+    <div class="modal-sub" id="mapaSolSub"></div>
+    <div class="mapa-equipo" id="mapaSolicitante" style="height:280px;"></div>
+    <div id="mapaSolEstado" style="font-size:11px;color:var(--text-muted);margin:6px 0 10px;"></div>
+    <button class="btn btn-secondary" onclick="cerrarMapaSolicitante()">Cerrar</button>
+  </div>
+</div>
+
 <!-- CHAT INTERNO POR SOLICITUD -->
 <div class="modal-overlay" id="chatModal">
   <div class="modal-sheet">
@@ -2673,7 +2765,7 @@ function goRole(role){
   APP.role=role;
   const badge=document.getElementById('hBadge'),logout=document.getElementById('hLogout'),nav=document.getElementById('bottomNav');
   badge.style.display='none';logout.style.display='none';nav.style.display='none';nav.innerHTML='';
-  if(role==='home'){goScreen('screen-home');return;}
+  if(role==='home'){APP.areaSesion=null;goScreen('screen-home');return;}
   if(role==='area'){renderAreaGrid();goScreen('screen-area-select');return;}
   if(role==='mensajero'){goScreen('screen-mensajero-pin');return;}
   if(role==='admin'){goScreen('screen-admin-pin');return;}
@@ -2685,7 +2777,7 @@ function goTab(tab){
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const el=document.getElementById('tab-'+tab);if(el)el.classList.add('active');
   if(APP.role==='admin'){
-    if(tab==='dash')renderAdminDash();
+    if(tab==='dash'){renderAdminDash();listenAvisosAdmin();setTimeout(initMapaEquipo,50);}
     if(tab==='sols')renderAdminSols();
     if(tab==='cal'){renderCal();renderProgramacionesFuturas();}
     if(tab==='indicadores')renderIndicadores();
@@ -2696,6 +2788,8 @@ function goTab(tab){
 }
 
 function logout(){
+  try{gpsDetener();detenerUbicacionesAdmin();detenerAvisosAdmin();}catch(e){}
+  APP.areaSesion=null;
   if(APP.unsubSolicitudes)APP.unsubSolicitudes();
   if(APP.unsubEstatus)APP.unsubEstatus();
   APP.user=null;APP.role=null;
@@ -2777,6 +2871,7 @@ function renderUnidadPicker(){
 }
 function selUnidadNegocio(id){
   APP.unidadNegocio=id;
+  revisarAvisosLogisticos(id);
   renderUnidadPicker();
   checkAreaForm();
   if(id==='OTROS')document.getElementById('fUnidadOtro').focus();
@@ -3125,6 +3220,7 @@ function renderConsulta(){
 function resetArea(){
   APP.area=null;APP.prioridad=null;APP.mensajero=null;APP.unidadNegocio=null;APP.enviarABolsa=false;APP.cobertura=null;
   ['fNombre','fUnidadOtro','fNecesidad','fHora','fDestino','fObs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  const rec=document.getElementById('fRecoleccion'); if(rec)rec.checked=false;
   document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('sel'));
   document.getElementById('btnAreaNext').disabled=true;
   document.getElementById('btnFormNext').disabled=true;
@@ -3291,6 +3387,8 @@ function setMStatusDirect(st){
     const{doc,setDoc}=window.fbFns;
     setDoc(doc(window.db,'estatus',APP.user.id),{status:st,updatedAt:new Date().toISOString(),nombre:APP.user.name,turno:APP.user.turno},{merge:true});
   }
+  APP.mensajeroEstatus[APP.user?.id]=st;
+  try{gpsEvaluar();}catch(e){}
 }
 
 // ── FIREBASE LISTENERS ──
@@ -3313,6 +3411,8 @@ function listenEstatus(){
     if(APP.role==='admin')renderAdminDash();
     renderMensajeroListArea();
     if(APP.consultaSol)try{renderConsulta();}catch(e){}
+    if(document.getElementById('screen-area-activas')?.classList.contains('active'))renderAreaActivas();
+    if(APP.role==='mensajero'&&APP.user)gpsEvaluar();
   });
 }
 
@@ -3460,7 +3560,9 @@ function listenSolicitudes(){
   const q=query(collection(window.db,'solicitudes'),orderBy('timestamp','desc'));
   APP.unsubSolicitudes=onSnapshot(q,snap=>{
     APP.solicitudes=snap.docs.map(d=>({id:d.id,...d.data()}));
-    if(APP.role==='mensajero'){renderMVueltas();renderApoyoAlerts(APP.solicitudes);renderBolsaProgramadas();}
+    if(APP.role==='mensajero'){renderMVueltas();renderApoyoAlerts(APP.solicitudes);renderBolsaProgramadas();gpsEvaluar();}
+    if(document.getElementById('screen-area-activas')?.classList.contains('active'))renderAreaActivas();
+    if(APP.role==='admin')pintarMapaEquipo();
     if(APP.role==='admin'){renderAdminDash();renderAdminSols();renderProgramacionesFuturas();}
   });
 }
@@ -3580,6 +3682,7 @@ function renderMVueltas(){
         <div style="display:flex;gap:6px;margin-top:6px;">
           <button class="edit-btn" onclick="openEditVuelta('${s.id}')"><svg class=ic><use href=#i-pencil></use></svg> Editar</button>
           <button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>
+          ${s.recoleccion?(s.recolectado?`<span class="badge-coord">${ic('package')} Recolectado · en regreso</span>`:`<button class="btn-chat" onclick="marcarRecolectado('${s.id}')">${ic('package')} Paquete recolectado</button>`):''}
           ${!s.necesitaApoyo?`<button class="btn-apoyo" onclick="pedirApoyo('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-lifebuoy></use></svg> Pedir apoyo</button>`:'<div style="font-size:10px;color:var(--red);font-family:var(--mono);padding:4px 0;"><svg class=ic><use href=#i-lifebuoy></use></svg> Apoyo solicitado...</div>'}
         </div>`;
     return`<div class="vuelta-card ${s.prioridad||'baja'} ${isComp?'completada':''}">
@@ -3622,6 +3725,7 @@ async function markCode(solId,code){
   if(code==='59'){ openResultadoVuelta(solId); return; }
   const{doc,updateDoc}=window.fbFns;
   const upd={codigo:code};
+  upd['hitos.c'+code]=new Date().toISOString();
   if(code==='58'){upd.status='en_proceso';}
   await updateDoc(doc(window.db,'solicitudes',solId),upd);
   showToast(code==='58'?'Marcado en ruta':'52 Enterado registrado','info');
@@ -3687,7 +3791,7 @@ async function confirmResultadoVuelta(){
   if(!window.db||!window.fbFns)return;
   const{doc,updateDoc}=window.fbFns;
   const upd={
-    codigo:'59', status:'completada', horaTerminada:new Date().toISOString(),
+    codigo:'59', status:'completada', horaTerminada:new Date().toISOString(), 'hitos.c59':new Date().toISOString(),
     resultado, resultadoNota:nota
   };
   await updateDoc(doc(window.db,'solicitudes',solId),upd);
@@ -3989,7 +4093,9 @@ function renderAdminSols(){
   list.innerHTML=resto.map(s=>{
     const mName=escAttr(nombreAsignadoAdmin(s));
     const yaAsignado = s.mensajeroId && s.mensajeroId !== 'admin';
-    const chatBtn = `<button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>`;
+    const chatBtn = `<button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>`
+      + (!s.cancelada&&s.status!=='completada'&&MENSAJEROS_DATA[s.mensajeroId]&&!s.apoyoOperativo
+        ? `<label class="sw-row" title="Solo para viajes foráneos largos o casos especiales"><input type="checkbox" ${s.compartirMapa?'checked':''} onchange="toggleCompartirMapa('${s.id}',this.checked)"> Compartir mapa con solicitante</label>` : '');
     const coordBadge = s.asignadaPorCoordinacion ? '<span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span>' : '';
     const statusHtml = s.cancelada ? `<div style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> Cancelada · ${escAttr(s.motivoCancelacion||'')}</div>`
       : s.status==='completada' ? `<div class="sol-status completado">${ic('check')} 59 Completada · ${mName}</div>`
@@ -4439,6 +4545,453 @@ function renderEquipo(){
   }).join('')||'<div style="font-size:12px;color:var(--text-muted);">Sin mensajeros</div>';
 }
 function abrirRegistroMensajero(){openModal('registroModal');}
+
+
+// ════════════════════════════════════════════════════
+// FASE 2B — Tracker de circuito, GPS de Coordinación y avisos logísticos
+// ════════════════════════════════════════════════════
+
+// ── Utilidades de fecha local ──
+function solEsDeHoy(s){
+  const hoy=cronFechaStr(new Date());
+  if(s.fechaProgramada)return s.fechaProgramada===hoy;
+  if(s.tiempoCreado){const d=new Date(s.tiempoCreado);if(!isNaN(d))return cronFechaStr(d)===hoy;}
+  return false;
+}
+function horaCorta(iso){
+  if(!iso)return '';
+  const d=new Date(iso);
+  return isNaN(d)?'':d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
+}
+function minutosDelDia(hhmm){
+  const m=String(hhmm||'').match(/^(\d{1,2}):(\d{2})/);
+  return m?(+m[1])*60+(+m[2]):null;
+}
+
+// ── 1. TRACKER DE CIRCUITO PARA SOLICITANTES ──
+// Hitos: Solicitada -> Enterado 52 -> En circuito / En ruta 58 -> [Paquete recolectado] -> Entregada 59
+function hitosSolicitud(s){
+  const h=s.hitos||{};
+  const cod=String(s.codigo||'');
+  const comp=s.status==='completada';
+  const c52=comp||cod==='52'||cod==='58'||!!h.c52;
+  const c58=comp||cod==='58'||!!h.c58;
+  const lista=[{k:'sol',label:'Solicitada',ok:true,t:h.solicitada||s.tiempoCreado}];
+  lista.push({k:'52',label:'Enterado (52)',ok:c52,t:h.c52});
+  lista.push({k:'58',label:'En circuito / En ruta (58)',ok:c58,t:h.c58});
+  if(s.recoleccion)lista.push({k:'rec',label:'Paquete recolectado — En regreso a sede',ok:comp||!!s.recolectado,t:h.recolectado});
+  lista.push({k:'59',label:'Entregada (59)',ok:comp,t:h.c59||s.horaTerminada});
+  // el primer hito pendiente es el "activo"
+  const idx=lista.findIndex(x=>!x.ok);
+  return lista.map((x,i)=>({...x,activo:i===idx}));
+}
+function hitosHTML(s){
+  return '<div class="hitos">'+hitosSolicitud(s).map(x=>
+    '<div class="hito'+(x.ok?' ok':'')+(x.activo?' activo':'')+'"><span class="hito-dot"></span>'
+    +'<span class="hito-label">'+x.label+'</span>'
+    +(x.ok&&x.t?'<span class="hito-t">'+horaCorta(x.t)+'</span>':'')+'</div>').join('')+'</div>';
+}
+// Posición de la solicitud dentro del circuito activo del mensajero
+function circuitoDeSolicitud(s){
+  if(!s.mensajeroId||s.apoyoOperativo||!MENSAJEROS_DATA[s.mensajeroId])return null;
+  if(s.cancelada||s.status==='completada')return null;
+  const vueltas=(APP.solicitudes||[]).filter(x=>x.mensajeroId===s.mensajeroId&&!x.cancelada&&x.status!=='completada'&&solEsDeHoy(x))
+    .sort((a,b)=>{
+      // las que ya van en ruta primero, luego por hora solicitada y creación
+      const ra=String(a.codigo)==='58'?0:1, rb=String(b.codigo)==='58'?0:1;
+      return (ra-rb)||String(a.hora||'').localeCompare(String(b.hora||''))||String(a.tiempoCreado||'').localeCompare(String(b.tiempoCreado||''));
+    });
+  const pos=vueltas.findIndex(x=>x.id===s.id);
+  if(pos<0)return null;
+  return {pos:pos+1,total:vueltas.length};
+}
+function circuitoTexto(s){
+  const c=circuitoDeSolicitud(s);
+  if(!c)return '';
+  if(c.total>1)return 'En circuito activo — Tu solicitud es la parada '+c.pos+' de '+c.total;
+  return String(s.codigo)==='58'?'En ruta directa — tu solicitud es la única parada':'';
+}
+function areaSesion(){
+  return APP.areaSesion?AREAS.find(a=>a.id===APP.areaSesion):null;
+}
+function renderAreaActivas(){
+  const el=document.getElementById('areaActivasList');
+  if(!el)return;
+  const area=areaSesion();
+  const sub=document.getElementById('areaActivasSub');
+  if(sub)sub.textContent=area?area.name:'';
+  if(!area){el.innerHTML='<div class="empty-state"><p>Ingresa con el PIN de tu área para ver tus solicitudes.</p></div>';return;}
+  const lista=(APP.solicitudes||[]).filter(s=>s.areaId===area.id&&solEsDeHoy(s)&&!s.cancelada)
+    .sort((a,b)=>String(a.hora||'').localeCompare(String(b.hora||'')));
+  if(!lista.length){el.innerHTML='<div class="empty-state"><div class="ei">'+ic('inbox')+'</div><p>Sin solicitudes activas hoy</p></div>';return;}
+  el.innerHTML=lista.map(s=>{
+    const asig=consultaAsignado(s);
+    const circ=circuitoTexto(s);
+    const enBolsa=s.pendienteAsignar===true;
+    const comp=s.status==='completada';
+    const puedeMapa=s.compartirMapa===true&&!s.apoyoOperativo&&!comp&&MENSAJEROS_DATA[s.mensajeroId];
+    return '<div class="activa-card'+(comp?' completada':'')+'">'
+      +'<div class="activa-head">'+unidadTagHTML(s)
+      +'<span class="sol-prio '+(s.prioridad||'baja')+'">'+(s.prioridad||'baja').toUpperCase()+'</span>'
+      +'<span class="activa-folio">'+escAttr(s.folio||s.id)+'</span></div>'
+      +'<div class="activa-det">'+ic('clipboard')+' '+escAttr(s.necesidad)
+      +(s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):'')
+      +'<br>'+ic('clock')+' '+escAttr(s.hora||'—')+' hrs'+(s.recoleccion?' · Recolección y regreso':'')+'</div>'
+      +'<div class="activa-who">'+ic('bike')+' '+(asig?escAttr(asig.nombre):(enBolsa?'Bolsa de Vueltas — Coordinación asignará':'Asignando mensajero...'))
+      +(asig&&asig.veh?'<span class="veh-tag" style="margin-left:6px;">'+ic('car')+escAttr(asig.veh)+'</span>':'')
+      +(s.asignadaPorCoordinacion?'<div style="margin-top:4px;"><span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span></div>':'')+'</div>'
+      +(circ?'<div class="circuito-pill">'+ic('refresh')+' '+circ+'</div>':'')
+      +hitosHTML(s)
+      +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'
+      +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat directo</button>'
+      +(puedeMapa?'<button class="btn-chat" onclick="verMapaSolicitante(\''+s.id+'\')">'+ic('map-pin')+' Ver ubicación</button>':'')
+      +'</div></div>';
+  }).join('');
+}
+function irAActivasArea(){
+  if(!APP.areaSesion){showToast('Primero ingresa con el PIN de tu área','warn');return;}
+  goScreen('screen-area-activas');
+  marcarAreaNav('activas');
+  renderAreaActivas();
+}
+function irANuevaSolicitudArea(){
+  const area=areaSesion();
+  if(!area){goRole('area');return;}
+  if(APP.area?.id!==area.id)APP.area=area;
+  marcarAreaNav('nueva');
+  irACronogramaInfo();
+}
+function renderAreaNav(){
+  const nav=document.getElementById('bottomNav');
+  if(!nav)return;
+  nav.style.display='flex';
+  nav.innerHTML='<div class="nav-item active" onclick="irANuevaSolicitudArea()" id="tab-area-nueva"><span class="nav-icon">'+ic('plus')+'</span><span class="nav-label">Nueva solicitud</span></div>'
+    +'<div class="nav-item" onclick="irAActivasArea()" id="tab-area-activas"><span class="nav-icon">'+ic('clipboard')+'</span><span class="nav-label">Activas hoy</span></div>';
+}
+function marcarAreaNav(t){
+  ['nueva','activas'].forEach(x=>{const e=document.getElementById('tab-area-'+x);if(e)e.classList.toggle('active',x===t);});
+}
+// Mensajero: hito intermedio de recolección
+async function marcarRecolectado(solId){
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'solicitudes',solId),{recolectado:true,'hitos.recolectado':new Date().toISOString()});
+    showToast('Paquete recolectado — en regreso a sede','info');
+  }catch(e){console.error(e);showToast('No se pudo registrar','warn');}
+}
+
+// ── Leaflet (cargado solo cuando se necesita un mapa) ──
+let leafletPromise=null;
+function cargarLeaflet(){
+  if(window.L)return Promise.resolve(window.L);
+  if(leafletPromise)return leafletPromise;
+  leafletPromise=new Promise((res,rej)=>{
+    const css=document.createElement('link');
+    css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='';
+    document.head.appendChild(css);
+    const js=document.createElement('script');
+    js.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    js.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';js.crossOrigin='';
+    js.onload=()=>res(window.L);
+    js.onerror=()=>{leafletPromise=null;rej(new Error('No se pudo cargar el mapa'));};
+    document.head.appendChild(js);
+  });
+  return leafletPromise;
+}
+const MAPA_CENTRO=[26.0806,-98.2883]; // vista inicial (Reynosa); se ajusta a los mensajeros visibles
+function crearMapa(L,el){
+  const map=L.map(el,{zoomControl:true,attributionControl:true}).setView(MAPA_CENTRO,12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  return map;
+}
+function marcadorMensajero(L,nombre,color){
+  return L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],
+    html:'<div class="map-pin" style="background:'+color+';">'+escAttr((nombre||'?').split(/\s+/).map(p=>p[0]).join('').slice(0,2).toUpperCase())+'</div>'});
+}
+
+// ── 2. GPS: los mensajeros envían su ubicación solo con turno o circuito activo ──
+const GPS={watchId:null,ultimo:null,ultimoEnvio:0,timer:null};
+const GPS_INTERVALO_MS=30000, GPS_DISTANCIA_M=25;
+function gpsDebeEstarActivo(){
+  if(APP.role!=='mensajero'||!APP.user)return false;
+  const id=APP.user.id;
+  const st=APP.mensajeroEstatus[id]||APP.mStatus||'disponible';
+  if(st==='fuera_turno')return false;
+  let turno=false;
+  try{turno=enTurno(id,new Date(),0.5);}catch(e){}
+  const circuito=(APP.solicitudes||[]).some(s=>s.mensajeroId===id&&!s.cancelada&&s.status==='en_proceso'&&solEsDeHoy(s));
+  return turno||circuito;
+}
+function distanciaM(a,b){
+  const R=6371000,r=x=>x*Math.PI/180;
+  const dLat=r(b.lat-a.lat),dLng=r(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function gpsEnviar(pos,forzar){
+  if(!window.db||!window.fbFns||!APP.user)return;
+  const p={lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6)};
+  const ahora=Date.now();
+  if(!forzar&&GPS.ultimo&&ahora-GPS.ultimoEnvio<GPS_INTERVALO_MS&&distanciaM(GPS.ultimo,p)<GPS_DISTANCIA_M)return;
+  GPS.ultimo=p;GPS.ultimoEnvio=ahora;
+  const{doc,setDoc}=window.fbFns;
+  setDoc(doc(window.db,'ubicaciones_mensajeros',APP.user.id),{
+    lat:p.lat,lng:p.lng,timestamp:new Date().toISOString(),
+    precision:Math.round(pos.coords.accuracy||0),activo:true,
+    nombre:APP.user.name||'',
+  }).catch(e=>console.warn('gps:',e));
+}
+function gpsIniciar(){
+  if(GPS.watchId!=null||!('geolocation' in navigator))return;
+  GPS.watchId=navigator.geolocation.watchPosition(
+    pos=>gpsEnviar(pos,false),
+    err=>{console.warn('gps error:',err&&err.message);if(err&&err.code===1)showToast('Activa la ubicación para que Coordinación vea tu circuito','warn');},
+    {enableHighAccuracy:true,maximumAge:15000,timeout:30000});
+  gpsUI();
+}
+function gpsDetener(){
+  if(GPS.watchId!=null){try{navigator.geolocation.clearWatch(GPS.watchId);}catch(e){} GPS.watchId=null;}
+  if(GPS.ultimo&&window.db&&window.fbFns&&APP.user){
+    const{doc,setDoc}=window.fbFns;
+    setDoc(doc(window.db,'ubicaciones_mensajeros',APP.user.id),{activo:false,timestamp:new Date().toISOString()},{merge:true}).catch(()=>{});
+  }
+  GPS.ultimo=null;GPS.ultimoEnvio=0;
+  gpsUI();
+}
+function gpsEvaluar(){
+  if(gpsDebeEstarActivo())gpsIniciar(); else if(GPS.watchId!=null)gpsDetener();
+  gpsUI();
+}
+function gpsUI(){
+  const el=document.getElementById('mGpsEstado');
+  if(!el)return;
+  el.innerHTML=GPS.watchId!=null
+    ?'<span class="gps-on"></span> Ubicación compartida con Coordinación (turno activo)'
+    :'<span class="gps-off"></span> Ubicación no compartida (fuera de turno)';
+}
+if(!GPS.timer)GPS.timer=setInterval(()=>{if(APP.role==='mensajero')gpsEvaluar();else if(GPS.watchId!=null)gpsDetener();},60000);
+
+// ── Mapa en vivo del equipo — solo Coordinación ──
+const MAPA_EQ={map:null,markers:{},unsub:null,datos:{}};
+const UBIC_VIGENCIA_MIN=20;
+function listenUbicacionesAdmin(){
+  if(APP.role!=='admin'||MAPA_EQ.unsub||!window.db||!window.fbFns)return;
+  const{collection,onSnapshot}=window.fbFns;
+  MAPA_EQ.unsub=onSnapshot(collection(window.db,'ubicaciones_mensajeros'),snap=>{
+    MAPA_EQ.datos={};
+    snap.forEach(d=>{MAPA_EQ.datos[d.id]=d.data();});
+    pintarMapaEquipo();
+  },e=>console.warn('ubicaciones:',e));
+}
+function detenerUbicacionesAdmin(){
+  if(MAPA_EQ.unsub){try{MAPA_EQ.unsub();}catch(e){} MAPA_EQ.unsub=null;}
+}
+function ubicacionVigente(u){
+  if(!u||u.activo===false||typeof u.lat!=='number'||typeof u.lng!=='number')return false;
+  const t=new Date(u.timestamp).getTime();
+  return !isNaN(t)&&(Date.now()-t)<UBIC_VIGENCIA_MIN*60000;
+}
+async function initMapaEquipo(){
+  const el=document.getElementById('mapaEquipo');
+  if(!el||APP.role!=='admin')return;
+  listenUbicacionesAdmin();
+  if(MAPA_EQ.map){MAPA_EQ.map.invalidateSize();pintarMapaEquipo();return;}
+  if(MAPA_EQ.iniciando)return;
+  MAPA_EQ.iniciando=true;
+  try{
+    const L=await cargarLeaflet();
+    MAPA_EQ.map=crearMapa(L,el);MAPA_EQ.markers={};
+    setTimeout(()=>{MAPA_EQ.map&&MAPA_EQ.map.invalidateSize();pintarMapaEquipo(true);},200);
+  }catch(e){el.innerHTML='<div style="padding:20px;font-size:12px;color:var(--text-muted);text-align:center;">'+escAttr(e.message)+'</div>';}
+  finally{MAPA_EQ.iniciando=false;}
+}
+function pintarMapaEquipo(ajustar){
+  const lista=document.getElementById('mapaEquipoLista');
+  const vig=Object.keys(MAPA_EQ.datos).filter(k=>ubicacionVigente(MAPA_EQ.datos[k])&&MENSAJEROS_DATA[k]);
+  if(lista){
+    lista.innerHTML=vig.length?vig.map(k=>{
+      const u=MAPA_EQ.datos[k];
+      const min=Math.max(0,Math.round((Date.now()-new Date(u.timestamp).getTime())/60000));
+      const c=(APP.solicitudes||[]).filter(s=>s.mensajeroId===k&&s.status==='en_proceso'&&!s.cancelada).length;
+      return '<span class="mapa-chip"><i style="background:'+colorMensajero(k)+'"></i>'+escAttr(MENSAJEROS_DATA[k].name)+' · '+(min?'hace '+min+' min':'ahora')+(c?' · '+c+' en circuito':'')+'</span>';
+    }).join(''):'<span style="font-size:11px;color:var(--text-muted);">Ningún mensajero compartiendo ubicación en este momento.</span>';
+  }
+  const L=window.L,map=MAPA_EQ.map;
+  if(!L||!map)return;
+  Object.keys(MAPA_EQ.markers).forEach(k=>{if(!vig.includes(k)){map.removeLayer(MAPA_EQ.markers[k]);delete MAPA_EQ.markers[k];}});
+  vig.forEach(k=>{
+    const u=MAPA_EQ.datos[k];
+    const tip=MENSAJEROS_DATA[k].name+' · '+horaCorta(u.timestamp);
+    if(MAPA_EQ.markers[k])MAPA_EQ.markers[k].setLatLng([u.lat,u.lng]).setTooltipContent(tip);
+    else MAPA_EQ.markers[k]=L.marker([u.lat,u.lng],{icon:marcadorMensajero(L,MENSAJEROS_DATA[k].name,colorMensajero(k))}).bindTooltip(tip).addTo(map);
+  });
+  if(ajustar&&vig.length){
+    map.fitBounds(L.latLngBounds(vig.map(k=>[MAPA_EQ.datos[k].lat,MAPA_EQ.datos[k].lng])).pad(0.3),{maxZoom:15});
+  }
+}
+function colorMensajero(k){
+  const c=(typeof CRON_MENSAJEROS!=='undefined')?CRON_MENSAJEROS.find(x=>x.id===k):null;
+  return c?c.color:'#059669';
+}
+// Interruptor de excepción: compartir el mapa con el solicitante (viajes foráneos / casos especiales)
+async function toggleCompartirMapa(solId,valor){
+  if(APP.role!=='admin')return;
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'solicitudes',solId),{compartirMapa:!!valor,compartirMapaPor:APP.user?.name||'Coordinación',compartirMapaEn:new Date().toISOString()});
+    showToast(valor?'Mapa compartido con el solicitante':'Mapa ya no se comparte','info');
+  }catch(e){console.error(e);showToast('No se pudo actualizar','warn');}
+}
+// Vista del solicitante (solo si Coordinación lo habilitó para esa solicitud)
+const MAPA_SOL={map:null,marker:null,unsub:null};
+async function verMapaSolicitante(solId){
+  const s=(APP.solicitudes||[]).find(x=>x.id===solId);
+  if(!s||s.compartirMapa!==true||s.apoyoOperativo||!MENSAJEROS_DATA[s.mensajeroId]){showToast('El mapa no está disponible para esta solicitud','warn');return;}
+  cerrarMapaSolicitante(true);
+  document.getElementById('mapaSolSub').textContent=MENSAJEROS_DATA[s.mensajeroId].name+' · Folio '+solId;
+  document.getElementById('mapaSolEstado').textContent='Buscando ubicación...';
+  openModal('mapaSolModal');
+  try{
+    const L=await cargarLeaflet();
+    const el=document.getElementById('mapaSolicitante');
+    if(MAPA_SOL.map){MAPA_SOL.map.remove();MAPA_SOL.map=null;MAPA_SOL.marker=null;}
+    MAPA_SOL.map=crearMapa(L,el);
+    setTimeout(()=>MAPA_SOL.map&&MAPA_SOL.map.invalidateSize(),200);
+    const{doc,onSnapshot}=window.fbFns;
+    MAPA_SOL.unsub=onSnapshot(doc(window.db,'ubicaciones_mensajeros',s.mensajeroId),snap=>{
+      const u=snap.exists()?snap.data():null;
+      const est=document.getElementById('mapaSolEstado');
+      if(!ubicacionVigente(u)){if(est)est.textContent='Ubicación no disponible en este momento';return;}
+      if(est)est.textContent='Actualizado '+horaCorta(u.timestamp);
+      if(MAPA_SOL.marker)MAPA_SOL.marker.setLatLng([u.lat,u.lng]);
+      else{MAPA_SOL.marker=L.marker([u.lat,u.lng],{icon:marcadorMensajero(L,MENSAJEROS_DATA[s.mensajeroId].name,'#059669')}).addTo(MAPA_SOL.map);MAPA_SOL.map.setView([u.lat,u.lng],15);}
+    });
+  }catch(e){document.getElementById('mapaSolEstado').textContent=e.message;}
+}
+function cerrarMapaSolicitante(soloDetener){
+  if(MAPA_SOL.unsub){try{MAPA_SOL.unsub();}catch(e){} MAPA_SOL.unsub=null;}
+  if(!soloDetener){
+    if(MAPA_SOL.map){MAPA_SOL.map.remove();MAPA_SOL.map=null;MAPA_SOL.marker=null;}
+    closeModal('mapaSolModal');
+  }
+}
+
+// ── 3. AVISOS LOGÍSTICOS ──
+const AVISOS={unsubAdmin:null,admin:[],pendientes:[]};
+function avisoVigenteAhora(a,unidad,sinUnidad){
+  if(!a||a.activo===false)return false;
+  const ahora=new Date();
+  if(a.fecha!==cronFechaStr(ahora))return false;
+  if(!sinUnidad&&a.unidad!=='TODAS'&&normUnidadId(a.unidad)!==normUnidadId(unidad))return false;
+  const m=ahora.getHours()*60+ahora.getMinutes();
+  const ini=minutosDelDia(a.horaInicio),fin=minutosDelDia(a.horaFin);
+  if(ini==null||fin==null)return false;
+  return fin>=ini?(m>=ini&&m<=fin):(m>=ini||m<=fin);
+}
+function avisosConfirmados(){
+  try{return JSON.parse(sessionStorage.getItem('riq_avisos_ok')||'[]');}catch(e){return [];}
+}
+// Consulta (una sola where) los avisos de hoy y muestra el modal si hay vigentes sin confirmar
+async function revisarAvisosLogisticos(unidad){
+  if(!window.db||!window.fbFns)return;
+  const{collection,query,where,getDocs}=window.fbFns;
+  try{
+    const snap=await getDocs(query(collection(window.db,'avisos_logisticos'),where('fecha','==',cronFechaStr(new Date()))));
+    const ok=avisosConfirmados();
+    const vig=snap.docs.map(d=>({id:d.id,...d.data()})).filter(a=>!ok.includes(a.id)&&avisoVigenteAhora(a,unidad));
+    if(!vig.length)return;
+    const ya=new Set(AVISOS.pendientes.map(a=>a.id));
+    vig.forEach(a=>{if(!ya.has(a.id))AVISOS.pendientes.push(a);});
+    mostrarAvisosModal();
+  }catch(e){console.warn('avisos:',e);}
+}
+function mostrarAvisosModal(){
+  const el=document.getElementById('avisosLista');
+  if(!el||!AVISOS.pendientes.length)return;
+  el.innerHTML=AVISOS.pendientes.map(a=>
+    '<div class="aviso-item"><div class="aviso-meta">'
+    +(a.unidad==='TODAS'?'<span class="bu-tag bu-otros">Todas las unidades</span>':unidadTagHTML({unidadNegocio:a.unidad}))
+    +'<span>'+ic('clock')+' '+escAttr(a.horaInicio)+' – '+escAttr(a.horaFin)+'</span></div>'
+    +'<div class="aviso-msg">'+escAttr(a.mensaje)+'</div></div>').join('');
+  const chk=document.getElementById('avisosLeido');
+  if(chk)chk.checked=false;
+  const btn=document.getElementById('btnAvisosContinuar');
+  if(btn)btn.disabled=true;
+  openModal('avisosModal');
+}
+function avisosChk(){
+  const btn=document.getElementById('btnAvisosContinuar');
+  if(btn)btn.disabled=!document.getElementById('avisosLeido')?.checked;
+}
+function confirmarAvisos(){
+  if(!document.getElementById('avisosLeido')?.checked)return;
+  const ok=avisosConfirmados();
+  AVISOS.pendientes.forEach(a=>{if(!ok.includes(a.id))ok.push(a.id);});
+  try{sessionStorage.setItem('riq_avisos_ok',JSON.stringify(ok));}catch(e){}
+  AVISOS.pendientes=[];
+  closeModal('avisosModal');
+}
+// Coordinación: publicar, listar y retirar
+function listenAvisosAdmin(){
+  if(APP.role!=='admin'||AVISOS.unsubAdmin||!window.db||!window.fbFns)return;
+  const{collection,query,where,onSnapshot}=window.fbFns;
+  AVISOS.unsubAdmin=onSnapshot(query(collection(window.db,'avisos_logisticos'),where('fecha','>=',cronFechaStr(new Date()))),snap=>{
+    AVISOS.admin=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderAvisosAdmin();
+  },e=>console.warn('avisos admin:',e));
+}
+function detenerAvisosAdmin(){
+  if(AVISOS.unsubAdmin){try{AVISOS.unsubAdmin();}catch(e){} AVISOS.unsubAdmin=null;}
+}
+function renderAvisosAdmin(){
+  const el=document.getElementById('avisosAdminList');
+  if(!el)return;
+  const lista=AVISOS.admin.filter(a=>a.activo!==false)
+    .sort((a,b)=>(a.fecha+a.horaInicio).localeCompare(b.fecha+b.horaInicio));
+  el.innerHTML=lista.length?lista.map(a=>{
+    const vigente=avisoVigenteAhora(a,null,true);
+    return '<div class="aviso-item"><div class="aviso-meta">'
+      +(a.unidad==='TODAS'?'<span class="bu-tag bu-otros">Todas</span>':unidadTagHTML({unidadNegocio:a.unidad}))
+      +'<span>'+ic('calendar')+' '+escAttr(a.fecha)+' · '+escAttr(a.horaInicio)+' – '+escAttr(a.horaFin)+'</span>'
+      +(vigente?'<span class="badge-coord">Vigente</span>':'')+'</div>'
+      +'<div class="aviso-msg">'+escAttr(a.mensaje)+'</div>'
+      +'<button class="btn-cancel" style="margin-top:6px;" onclick="retirarAviso(\''+a.id+'\')">'+ic('ban')+' Retirar</button></div>';
+  }).join(''):'<div style="font-size:12px;color:var(--text-muted);">Sin avisos programados.</div>';
+}
+async function publicarAviso(){
+  const unidad=document.getElementById('avUnidad')?.value||'TODAS';
+  const fecha=document.getElementById('avFecha')?.value||'';
+  const ini=document.getElementById('avInicio')?.value||'';
+  const fin=document.getElementById('avFin')?.value||'';
+  const mensaje=(document.getElementById('avMensaje')?.value||'').trim();
+  if(!fecha){showToast('Indica la fecha del aviso','warn');return;}
+  if(fecha<cronFechaStr(new Date())){showToast('La fecha del aviso ya pasó','warn');return;}
+  if(!ini||!fin){showToast('Indica hora de inicio y hora de fin','warn');return;}
+  if(ini===fin){showToast('La hora de fin debe ser distinta a la de inicio','warn');return;}
+  if(mensaje.length<5){showToast('Escribe el mensaje del aviso','warn');return;}
+  if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
+  const{collection,addDoc}=window.fbFns;
+  try{
+    await addDoc(collection(window.db,'avisos_logisticos'),{
+      unidad, fecha, horaInicio:ini, horaFin:fin, mensaje:mensaje.slice(0,600), activo:true,
+      creadoEn:new Date().toISOString(), creadoPor:APP.user?.name||'Coordinación',
+    });
+    document.getElementById('avMensaje').value='';
+    showToast('Aviso publicado','ok');
+  }catch(e){console.error(e);showToast('No se pudo publicar el aviso','warn');}
+}
+async function retirarAviso(id){
+  if(!confirm('Retirar este aviso? Ya no se mostrará a los solicitantes.'))return;
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'avisos_logisticos',id),{activo:false,retiradoEn:new Date().toISOString(),retiradoPor:APP.user?.name||'Coordinación'});
+    showToast('Aviso retirado','info');
+  }catch(e){console.error(e);showToast('No se pudo retirar','warn');}
+}
 
 const CFG_AREA_ROTACION_DIAS=60;
 function renderCfgAreaPins(){
@@ -5385,7 +5938,8 @@ function resumenSolicitudHTML(d){
       +escAttr(collectTransporte().empresa)+transporteDetalleHTML(collectTransporte())+'</span></div>';
   } else {
     h+=fila('calendar','Fecha',d.esFutura?d.fecha:'Hoy')+fila('clock','Hora',d.hora?d.hora+' hrs':'')
-      +fila('clipboard','Necesidad',d.necesidad)+fila('map-pin','Destino',d.destino);
+      +fila('clipboard','Necesidad',d.necesidad)+fila('map-pin','Destino',d.destino)
+      +(document.getElementById('fRecoleccion')?.checked?fila('refresh','Tipo','Recolección y regreso a sede'):'');
   }
   return h+fila('pencil','Observaciones',d.obs)+fila('bike','Mensajero',d.mName);
 }
@@ -5442,6 +5996,9 @@ async function sendSolicitud(){
       mensajeroId:pendienteAsignar?null:(APP.mensajero?.id||null),
       mensajeroNombre:pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
       pendienteAsignar, enviadaABolsa:pendienteAsignar,
+      recoleccion:!!document.getElementById('fRecoleccion')?.checked,
+      hitos:{solicitada:new Date().toISOString()},
+      compartirMapa:false,
       status:'pendiente', codigo:null, cancelada:false,
       transporte:APP.area?.id==='transporte'?collectTransporte():null,
       timestamp:serverTimestamp(), tiempoCreado:new Date().toISOString(),
@@ -6352,7 +6909,7 @@ async function eliminarEvento(eventoId){
 // ════════════════════════════════════════════════════
 // VERSION CHECK
 // ════════════════════════════════════════════════════
-const ROUTEIQ_VERSION = '2.4.0';
+const ROUTEIQ_VERSION = '2.5.0';
 function checkVersion(){
   try{
     const stored = localStorage.getItem('routeiq_version');
@@ -6766,6 +7323,10 @@ function verificarAreaPin(){
   if(matchedUser){
     areaPinIntentos = 0;
     APP.areaUsuario = matchedUser;
+    APP.areaSesion = areaPendingId;
+    renderAreaNav();
+    listenSolicitudes();
+    listenEstatus();
     areaPinReset();
     closeModal('areaPinModal');
     proceedToArea(areaPendingId);
@@ -6795,7 +7356,9 @@ function proceedToArea(areaId){
     const nombreEl = document.getElementById('fNombre');
     if(nombreEl && !nombreEl.value) nombreEl.value = user.nombre;
   }
+  marcarAreaNav('nueva');
   irACronogramaInfo();
+  revisarAvisosLogisticos(area.group);
 }
 
 // Override selArea to require PIN

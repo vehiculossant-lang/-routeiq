@@ -24,6 +24,8 @@ rules_version = '2';
 // Fase 2A (rama v2-mensajeria): 5 unidades de negocio (HES, HLF, CYMA, MMS,
 // OTROS), colección `mensajeros`, chat por solicitud en
 // solicitudes/{id}/mensajes. Sigue sin desplegarse.
+// Fase 2B: ubicaciones_mensajeros (GPS en vivo para Coordinación) y
+// avisos_logisticos (modal obligatorio para solicitantes).
 // ════════════════════════════════════════════════════════════════
 
 service cloud.firestore {
@@ -158,6 +160,53 @@ service cloud.firestore {
         && d.unidades is list && d.unidades.size() > 0
         && d.unidades.hasOnly(['HES', 'HLF', 'CYMA', 'MMS'])
         && d.estado in ['activo', 'pendiente', 'baja'];
+    }
+
+    // ---------- ubicaciones_mensajeros (GPS en vivo) ----------
+    // Un documento por mensajero, sobrescrito mientras tiene turno o circuito
+    // activo; al cerrar turno se marca activo:false. El mapa en vivo solo se
+    // muestra en Coordinación; el solicitante solo lo ve si Coordinación activa
+    // `compartirMapa` en su solicitud.
+    // TODO ETAPA 2: write solo el propio mensajero (auth.uid ↔ mensajeroId) y
+    // read solo coordinación o el solicitante con compartirMapa == true.
+    match /ubicaciones_mensajeros/{mensajeroId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidUbicacion(request.resource.data);
+      allow delete: if false;
+    }
+
+    function isValidUbicacion(d) {
+      return d.keys().hasOnly(['lat', 'lng', 'timestamp', 'precision', 'activo', 'nombre'])
+        && d.timestamp is string
+        && d.activo is bool
+        && (d.activo == false
+            || (d.lat is number && d.lat >= -90 && d.lat <= 90
+                && d.lng is number && d.lng >= -180 && d.lng <= 180))
+        && (!('precision' in d) || d.precision is number)
+        && (!('nombre' in d) || (d.nombre is string && d.nombre.size() <= 60));
+    }
+
+    // ---------- avisos_logisticos ----------
+    // Publicados por Coordinación; el solicitante los consulta con una sola
+    // where('fecha','==',hoy). Se retiran con activo:false, nunca se borran.
+    match /avisos_logisticos/{avisoId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() // TODO ETAPA 2: solo coordinación
+        && isValidAviso(request.resource.data)
+        && request.resource.data.activo == true;
+      allow update: if isSignedIn() // TODO ETAPA 2: solo coordinación
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo', 'retiradoEn', 'retiradoPor'])
+        && request.resource.data.activo == false;
+      allow delete: if false;
+    }
+
+    function isValidAviso(d) {
+      return d.keys().hasAll(['unidad', 'fecha', 'horaInicio', 'horaFin', 'mensaje', 'activo'])
+        && d.unidad in ['TODAS', 'HES', 'HLF', 'CYMA', 'MMS', 'OTROS']
+        && d.fecha is string && d.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.horaInicio is string && d.horaInicio.matches('^[0-9]{2}:[0-9]{2}$')
+        && d.horaFin is string && d.horaFin.matches('^[0-9]{2}:[0-9]{2}$')
+        && d.mensaje is string && d.mensaje.size() > 0 && d.mensaje.size() <= 600;
     }
 
     // ---------- estatus (estado en vivo de cada mensajero + vehiculoHoy) ----------
