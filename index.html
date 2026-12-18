@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.16-v2-fase3';
+window.APP_VERSION='2026.12.18-v2-fase4';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -42,11 +42,11 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import {
     getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc,
-    query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch
+    query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch, arrayUnion
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-    signOut, sendPasswordResetEmail
+    signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
   const firebaseConfig = {
@@ -61,10 +61,12 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
   const auth = getAuth(app);
+  // Sesión persistente en el dispositivo: Coordinación y Dirección no vuelven a iniciar sesión en el día
+  setPersistence(auth, browserLocalPersistence).catch(e=>console.warn('persistencia:',e));
 
   window.db = db;
   window.auth = auth;
-  window.fbFns = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch };
+  window.fbFns = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch, arrayUnion };
   window.authFns = { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail };
 
   // Fase 3: sin sesión anónima. Cada persona entra con su cuenta (correo o
@@ -1047,6 +1049,85 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .sub-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#FFFFFF;font-size:10px;font-weight:800;}
 .nav-icon{position:relative;}
 .nav-dot{position:absolute;top:-2px;right:-4px;width:8px;height:8px;border-radius:50%;background:var(--red);}
+
+/* ── Fase 4: dashboard ejecutivo (CRM), trazabilidad, expediente ── */
+.screen.screen-wide{max-width:1280px;}
+.crm-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.crm-top .section-label{margin-bottom:0;}
+.btn-nueva{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:var(--iq-green);color:var(--on-primary,#fff);border:none;border-radius:999px;padding:8px 14px;font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;}
+.crm-filtros{display:flex;flex-direction:column;gap:8px;background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px;}
+.crm-seg{display:inline-flex;border:1px solid var(--iq-border);border-radius:999px;overflow:hidden;align-self:flex-start;}
+.crm-seg button{font-family:var(--font);font-size:11.5px;font-weight:800;padding:6px 14px;border:none;background:#fff;color:var(--text-secondary);cursor:pointer;}
+.crm-seg button.sel{background:var(--text-primary);color:#fff;}
+.crm-chip.sel{background:var(--text-primary);border-color:var(--text-primary);}
+.crm-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px;}
+.crm-kpi{background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:12px;min-width:0;}
+.crm-kpi.alerta{border-color:rgba(220,38,38,.35);background:var(--red-pale);}
+.crm-kpi.aviso{border-color:rgba(217,119,6,.35);background:var(--amber-pale);}
+.crm-kpi-lbl{font-size:10.5px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:5px;}
+.crm-kpi-num{font-size:28px;font-weight:800;color:var(--text-primary);font-family:var(--mono);margin:4px 0 2px;}
+.crm-kpi-sub{font-size:11px;color:var(--text-secondary);line-height:1.5;}
+.crm-bar{height:5px;background:var(--iq-surface);border-radius:999px;margin-top:6px;overflow:hidden;}
+.crm-bar i{display:block;height:100%;background:var(--iq-green);}
+.crm-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px;}
+.crm-card{background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:12px;min-width:0;}
+.crm-card .section-label{margin-bottom:8px;}
+.crm-svg{width:100%;height:150px;display:block;}
+.crm-svg-v{font-size:8px;fill:var(--text-secondary);font-family:var(--mono);}
+.crm-svg-l{font-size:8px;fill:var(--text-muted);font-family:var(--mono);}
+.crm-nota{font-size:11px;color:var(--text-secondary);margin-top:4px;}
+.crm-dona{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.crm-dona-svg{width:140px;height:140px;flex:none;}
+.crm-dona-n{font-size:20px;font-weight:800;fill:var(--text-primary);font-family:var(--mono);}
+.crm-leyenda{flex:1;min-width:150px;display:flex;flex-direction:column;gap:5px;font-size:12px;}
+.crm-leyenda div{display:flex;align-items:center;gap:6px;}
+.crm-leyenda i{width:10px;height:10px;border-radius:3px;flex:none;}
+.crm-leyenda strong{margin-left:auto;font-family:var(--mono);}
+.crm-leyenda span{width:38px;text-align:right;color:var(--text-muted);font-family:var(--mono);font-size:11px;}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.crm-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+.crm-tbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:800;padding:6px 8px;border-bottom:1px solid var(--iq-border);white-space:nowrap;}
+.crm-tbl td{padding:7px 8px;border-bottom:1px solid rgba(15,23,42,.06);vertical-align:middle;}
+.crm-asig{display:flex;gap:6px;align-items:center;min-width:230px;}
+.crm-asig .sol-select{flex:1;min-width:0;}
+.folio-link{font-family:var(--mono);font-size:11px;color:var(--iq-green);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline;font-weight:700;}
+.crm-alerta{border-radius:var(--radius-sm);padding:9px 12px;font-size:12px;margin-bottom:8px;display:flex;align-items:flex-start;gap:6px;line-height:1.45;}
+.crm-alerta.rojo{background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,.25);}
+.crm-alerta.ambar{background:var(--amber-pale);color:#92400E;border:1px solid rgba(217,119,6,.3);}
+@media (min-width:900px){
+  .crm-kpis{grid-template-columns:repeat(4,minmax(0,1fr));}
+  .crm-grid{grid-template-columns:1fr 1fr;}
+  .crm-grid .crm-full{grid-column:1 / -1;}
+  .screen-wide .mapa-equipo{height:380px;}
+}
+.timeline{position:relative;margin:8px 0 4px;}
+.tl-row{display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:4px 0;}
+.tl-hora{font-family:var(--mono);font-size:10.5px;color:var(--text-muted);width:62px;flex:none;padding-top:1px;}
+.tl-dot{width:9px;height:9px;border-radius:50%;background:var(--iq-green);flex:none;margin-top:4px;box-shadow:0 0 0 3px rgba(5,150,105,.15);}
+.tl-inc .tl-dot{background:var(--amber);box-shadow:0 0 0 3px rgba(217,119,6,.15);}
+.tl-body{flex:1;min-width:0;color:var(--text-primary);}
+.tl-actor{font-size:10.5px;color:var(--text-muted);}
+.tl-sub{font-size:11px;font-weight:800;color:var(--text-secondary);margin:10px 0 6px;display:flex;align-items:center;gap:5px;}
+.tl-nota{font-size:11.5px;color:#92400E;background:var(--amber-pale);border-radius:var(--radius-sm);padding:6px 9px;margin-top:6px;}
+details.tl-det{margin-top:8px;}
+details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var(--iq-green);}
+.cv-link{display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;margin-top:8px;}
+.cv-nota{font-size:11px;color:var(--text-muted);margin-top:6px;line-height:1.45;}
+.ai-list{display:flex;flex-direction:column;gap:6px;}
+.ai-opt{display:flex;align-items:center;gap:8px;font-size:12px;border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:8px 10px;background:#fff;cursor:pointer;}
+.ai-opt.sel{border-color:var(--iq-green);background:rgba(5,150,105,.06);}
+.ai-excl{font-size:11.5px;color:var(--text-secondary);margin-top:8px;}
+.ai-excl summary{cursor:pointer;font-weight:800;}
+.exp-foto-row{display:flex;gap:12px;align-items:center;margin-bottom:8px;}
+.exp-foto{width:64px;height:64px;border-radius:50%;background:var(--iq-surface);border:1px solid var(--iq-border);display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;color:var(--text-muted);}
+.exp-foto img,.team-av img{width:100%;height:100%;object-fit:cover;}
+.team-av{overflow:hidden;}
+.exp-lic-img{max-width:100%;border-radius:var(--radius-sm);border:1px solid var(--iq-border);margin-top:6px;}
+.lic-badge{display:inline-flex;align-items:center;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;margin:4px 4px 0 0;}
+.lic-vencida{background:var(--red-pale);color:var(--red);}
+.lic-porvencer{background:var(--amber-pale);color:#92400E;}
+.lic-ok{background:rgba(5,150,105,.1);color:var(--iq-green);}
+.fs-resumen{font-size:11.5px;color:var(--text-secondary);background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:8px 10px;margin-top:4px;line-height:1.55;}
 </style>
 </head>
 <body>
@@ -1250,6 +1331,8 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
               <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="regFin" value="18:00"></div>
             </div>
           </div>
+          <div class="section-label" style="margin-top:6px;"><svg class=ic><use href=#i-file></use></svg> Expediente (solo lo ve Coordinación)</div>
+          <div id="rgCampos"></div>
         </div>
         <div class="login-error" id="regError"></div>
         <button class="btn btn-primary" id="btnRegistrar" onclick="registrarCuenta()"><svg class=ic><use href=#i-send></use></svg> Enviar registro</button>
@@ -1563,6 +1646,11 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <div class="section-label">Revisa tu solicitud</div>
         <div class="form-card">
           <div class="msg-preview" id="msgPreview"></div>
+          <div id="previewAutoBox" style="display:none;margin-bottom:10px;">
+            <div data-cv></div>
+            <div class="field-group" style="margin-top:10px;"><div class="field-label">Unidad / vehículo utilizado (opcional)</div>
+              <input class="field-input" id="fVehAuto" maxlength="80" placeholder="Ej: Aveo de Control Vehicular, taxi, vehículo propio"></div>
+          </div>
           <p style="font-size:11px;color:var(--text-muted);">Revisa que todo esté correcto. Al enviar, la solicitud queda registrada en la plataforma y su seguimiento se hace con el folio.</p>
         </div>
         <button class="btn btn-primary" onclick="sendSolicitud()"><svg class=ic><use href=#i-send></use></svg> Enviar solicitud</button>
@@ -1584,8 +1672,11 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
           </div>
           <div id="autoservicioBox" class="cob-box" style="display:none;text-align:left;margin-bottom:12px;">
             <div class="cob-title"><svg class=ic><use href=#i-car></use></svg> Registrada como Autoservicio del área</div>
-            Tu departamento resolverá esta vuelta por su cuenta. Si necesitas una unidad utilitaria, solicítala en Control Vehicular.
-            <button class="btn btn-secondary" style="margin-top:8px;" onclick="abrirControlVehicular()"><svg class=ic><use href=#i-car></use></svg> Solicitar unidad en Control Vehicular</button>
+            Tu departamento resolverá esta vuelta por su cuenta. Si necesitas una unidad utilitaria, resérvala en Control Vehicular.
+            <div data-cv></div>
+            <div class="field-group" style="margin-top:10px;"><div class="field-label">Unidad / vehículo utilizado (opcional)</div>
+              <div class="sol-assign-row"><input class="field-input" id="successVehAuto" maxlength="80" placeholder="Ej: Aveo de Control Vehicular, taxi, vehículo propio">
+              <button class="sol-btn" onclick="guardarVehiculoAutoservicioExito()">Guardar</button></div></div>
           </div>
           <div class="track-list" id="successTrack">
             <div class="track-item done"><div class="track-dot"></div>Solicitud recibida ✓</div>
@@ -1900,18 +1991,25 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 
 
     <!-- ADMIN: DASH -->
-    <div class="screen" id="screen-admin-dash">
+    <div class="screen screen-wide" id="screen-admin-dash">
       <div style="padding-top:14px;">
-        <div id="adminAlerts"></div>
-        <div class="section-label">Resumen de hoy</div>
-        <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-package></use></svg></div><div class="kpi-num g" id="aKpiTotal">0</div><div class="kpi-label">Solicitudes hoy</div></div>
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-check></use></svg></div><div class="kpi-num gr" id="aKpiComp">0</div><div class="kpi-label">Completadas</div></div>
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-hourglass></use></svg></div><div class="kpi-num am" id="aKpiPend">0</div><div class="kpi-label">En proceso</div></div>
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-siren></use></svg></div><div class="kpi-num rd" id="aKpiSinAsig">0</div><div class="kpi-label">Sin asignar</div></div>
+        <div class="crm-top">
+          <div class="section-label"><svg class=ic><use href=#i-chart></use></svg> Dashboard ejecutivo</div>
+          <button class="btn-nueva" onclick="abrirNuevaSolicitudCoord()"><svg class=ic><use href=#i-plus></use></svg> Nueva solicitud</button>
         </div>
-        <div class="section-label">Semáforo de mensajeros</div>
-        <div class="semaforo-list" id="adminSemaforo"></div>
+        <div class="crm-filtros" id="dashFiltros"></div>
+        <div id="dashAlertas"></div>
+        <div class="crm-kpis" id="dashKpis"></div>
+        <div class="crm-grid">
+          <div class="crm-card"><div class="section-label" id="dashBarrasTit">Volumen por franja horaria</div><div id="dashBarras"></div></div>
+          <div class="crm-card"><div class="section-label">Distribución por unidad de negocio</div><div id="dashDona"></div></div>
+          <div class="crm-card crm-full"><div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas y urgentes por asignar <span id="dashBolsaCnt"></span></div><div id="dashBolsa"></div></div>
+          <div class="crm-card"><div class="section-label"><svg class=ic><use href=#i-map-pin></use></svg> Mapa en vivo del equipo</div>
+            <div class="mapa-equipo" id="mapaEquipo"></div>
+            <div class="mapa-chips" id="mapaEquipoLista"></div></div>
+          <div class="crm-card"><div class="section-label"><svg class=ic><use href=#i-users></use></svg> Productividad por mensajero (hoy)</div><div id="dashProd"></div></div>
+          <div class="crm-card crm-full"><div class="section-label"><svg class=ic><use href=#i-alert></use></svg> Áreas sin actividad reciente</div><div id="dashInactivas"></div></div>
+        </div>
 
         <!-- ESTADO EN VIVO -->
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;margin-top:4px;">
@@ -1920,10 +2018,6 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         </div>
         <div id="adminEstadoVivo" style="margin-bottom:14px;"></div>
 
-        <!-- MAPA EN VIVO DEL EQUIPO (exclusivo de Coordinación) -->
-        <div class="section-label"><svg class=ic><use href=#i-map-pin></use></svg> Mapa en vivo del equipo</div>
-        <div class="mapa-equipo" id="mapaEquipo"></div>
-        <div class="mapa-chips" id="mapaEquipoLista"></div>
 
         <!-- AVISOS LOGÍSTICOS -->
         <div class="cfg-section">
@@ -1948,8 +2042,12 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
     </div>
 
     <!-- ADMIN: SOLICITUDES -->
-    <div class="screen" id="screen-admin-sols">
+    <div class="screen screen-wide" id="screen-admin-sols">
       <div style="padding-top:14px;">
+        <div class="crm-top">
+          <div class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Solicitudes</div>
+          <button class="btn-nueva" onclick="abrirNuevaSolicitudCoord()"><svg class=ic><use href=#i-plus></use></svg> Nueva solicitud</button>
+        </div>
         <div id="bolsaCoordWrap" style="display:none;margin-bottom:14px;">
           <div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas · por asignar <span id="bolsaCount"></span></div>
           <div id="adminBolsaList"></div>
@@ -2200,7 +2298,43 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
             <div class="field-group"><div class="field-label">Entrada</div><input class="field-input" type="time" id="eqInicio" value="08:00"></div>
             <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="eqFin" value="18:00"></div>
           </div>
+          <details class="tl-det" style="margin-bottom:10px;"><summary>Expediente: foto, contacto de emergencia y licencia</summary><div id="eqCampos" style="margin-top:8px;"></div></details>
           <button class="btn btn-primary" onclick="guardarNuevoMensajero()"><svg class=ic><use href=#i-user-plus></use></svg> Añadir Mensajero</button>
+        </div>
+        <!-- AUSENCIAS Y PERMISOS (RH) -->
+        <div class="cfg-section">
+          <div class="section-label"><svg class=ic><use href=#i-calendar></use></svg> Ausencias y Permisos</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">El motor de asignación excluye al mensajero mientras la ausencia esté activa. El motivo solo lo ve Coordinación.</p>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Mensajero</div><select class="field-input" id="ausMensajero"></select></div>
+            <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="ausTipo"><option value="">Seleccionar...</option><option value="vacaciones">Vacaciones</option><option value="permiso">Permiso</option><option value="incapacidad">Incapacidad</option><option value="falta">Falta</option></select></div>
+          </div>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Fecha inicio</div><input class="field-input" type="date" id="ausInicio"></div>
+            <div class="field-group"><div class="field-label">Fecha fin</div><input class="field-input" type="date" id="ausFin"></div>
+          </div>
+          <div class="field-group"><div class="field-label">Observaciones</div><textarea class="field-input" id="ausObs" rows="2" maxlength="300"></textarea></div>
+          <button class="btn btn-primary" onclick="registrarAusencia()"><svg class=ic><use href=#i-save></use></svg> Registrar ausencia</button>
+          <div id="ausAlerta" style="margin-top:8px;"></div>
+          <div class="section-label" style="margin-top:12px;">Activas y programadas</div>
+          <div id="ausList"></div>
+        </div>
+        <!-- HORARIOS Y ROLES: MATRIZ DE FIN DE SEMANA -->
+        <div class="cfg-section">
+          <div class="section-label"><svg class=ic><use href=#i-clock></use></svg> Horarios y Roles · fin de semana</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Sábado y domingo solo están en turno los mensajeros de esta matriz (el nocturno sigue su 3x3). Se guarda con "Guardar configuración".</p>
+          <div class="field-label" style="margin-bottom:4px;">HES 08:00–14:00 (alternan cada fin de semana)</div>
+          <div class="two-col">
+            <div class="field-group"><select class="field-input" id="fsMananaA" onchange="renderResumenFinde()"></select></div>
+            <div class="field-group"><select class="field-input" id="fsMananaB" onchange="renderResumenFinde()"></select></div>
+          </div>
+          <div class="field-group"><div class="field-label">Cubre este fin de semana</div><select class="field-input" id="fsMananaEste"></select></div>
+          <div class="field-group"><div class="field-label">HES 14:00–18:00</div><select class="field-input" id="fsTarde"></select></div>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">HLF / CYMA / UNIMED (sábados alternos)</div><select class="field-input" id="fsHlf"></select></div>
+            <div class="field-group"><div class="field-label">¿Trabaja este sábado?</div><select class="field-input" id="fsHlfEste"><option value="si">Sí</option><option value="no">No, descansa</option></select></div>
+          </div>
+          <div class="fs-resumen" id="fsResumen"></div>
         </div>
         <div class="cfg-section">
           <div class="section-label"><svg class=ic><use href=#i-moon></use></svg> Rotación nocturna 3x3</div>
@@ -2345,7 +2479,9 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
         <option value="">Seleccionar...</option>
       </select>
     </div>
+    <div class="exec-note" style="margin:-4px 0 8px;">Disponibles = en turno (incluye la matriz de fin de semana), sin ausencia y sin empalme de horario.</div>
     <button class="btn btn-primary" onclick="confirmAsignar()">Confirmar asignación</button>
+    <details class="tl-det" style="margin-bottom:8px;"><summary>Si la resolverá el área por su cuenta: Control Vehicular</summary><div data-cv></div></details>
     <button class="btn btn-secondary" onclick="closeModal('asignarModal')">Cancelar</button>
   </div>
 </div>
@@ -2375,6 +2511,60 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 </div>
 
 <!-- CHAT INTERNO POR SOLICITUD -->
+<!-- NUEVA SOLICITUD (Coordinación / Dirección) -->
+<div class="modal-overlay" id="nuevaSolModal">
+  <div class="modal-sheet" style="max-height:92vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><svg class=ic><use href=#i-plus></use></svg> Nueva solicitud</div>
+    <div class="modal-sub">Coordinación / Dirección · queda registrada como creada por Coordinación</div>
+    <div class="field-group"><div class="field-label">Área solicitante</div><select class="field-input" id="nsArea" onchange="selNsArea()"></select>
+      <input class="field-input" id="nsAreaOtra" maxlength="60" placeholder="Nombre del área" style="display:none;margin-top:6px;"></div>
+    <div class="field-group"><div class="field-label">Unidad de negocio</div><div class="ind-chips" id="nsUnidades" style="margin-top:0;"></div>
+      <input class="field-input" id="nsUnidadOtro" maxlength="80" placeholder="Nombre de la unidad o empresa aliada" style="display:none;margin-top:6px;"></div>
+    <div class="two-col">
+      <div class="field-group"><div class="field-label">Solicita</div><input class="field-input" id="nsSolicitante" maxlength="80"></div>
+      <div class="field-group"><div class="field-label">Prioridad</div><select class="field-input" id="nsPrioridad"><option value="alta">Alta (roja)</option><option value="media">Media (ámbar)</option><option value="baja">Baja (verde)</option></select></div>
+    </div>
+    <div class="field-group"><div class="field-label">Necesidad</div><textarea class="field-input" id="nsNecesidad" rows="2" maxlength="500"></textarea></div>
+    <div class="field-group"><div class="field-label">Destino exacto</div><input class="field-input" id="nsDestino" maxlength="200" placeholder="Escribe el lugar, banco, paquetería o dirección..."></div>
+    <div class="two-col">
+      <div class="field-group"><div class="field-label">Fecha</div><input class="field-input" type="date" id="nsFecha" onchange="renderNsAsignacion()"></div>
+      <div class="field-group"><div class="field-label">Hora</div><input class="field-input" type="time" id="nsHora" onchange="renderNsAsignacion()"></div>
+    </div>
+    <label class="sw-row" style="margin-bottom:8px;"><input type="checkbox" id="nsRecoleccion"> Recolección y regreso a sede</label>
+    <div class="field-group"><div class="field-label">Observaciones</div><input class="field-input" id="nsObs" maxlength="500"></div>
+    <div class="section-label"><svg class=ic><use href=#i-zap></use></svg> Asignación inteligente</div>
+    <div id="nsAsignacion"></div>
+    <button class="btn btn-primary" id="btnNsAsignar" style="margin-top:10px;" onclick="crearSolicitudCoord('asignar')"><svg class=ic><use href=#i-check></use></svg> Crear y asignar</button>
+    <button class="btn btn-secondary" onclick="crearSolicitudCoord('bolsa')"><svg class=ic><use href=#i-inbox></use></svg> Enviar a Bolsa de Vueltas</button>
+    <button class="btn btn-secondary" onclick="closeModal('nuevaSolModal')">Cancelar</button>
+  </div>
+</div>
+
+<!-- FICHA DEL FOLIO (Coordinación) -->
+<div class="modal-overlay" id="folioModal">
+  <div class="modal-sheet" style="max-height:92vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="folioModalTit">Folio</div>
+    <div id="folioModalBody"></div>
+    <button class="btn btn-secondary" style="margin-top:10px;" onclick="closeModal('folioModal')">Cerrar</button>
+  </div>
+</div>
+
+<!-- EXPEDIENTE DEL MENSAJERO -->
+<div class="modal-overlay" id="expedienteModal">
+  <div class="modal-sheet" style="max-height:92vh;overflow-y:auto;">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><svg class=ic><use href=#i-file></use></svg> Expediente del mensajero</div>
+    <div class="modal-sub" id="expedienteSub"></div>
+    <div id="expedienteLic"></div>
+    <div id="exCampos" style="margin-top:8px;"></div>
+    <div id="expedienteLicVer"></div>
+    <button class="btn btn-primary" style="margin-top:10px;" onclick="guardarExpediente()"><svg class=ic><use href=#i-save></use></svg> Guardar expediente</button>
+    <button class="btn btn-secondary" onclick="closeModal('expedienteModal')">Cerrar</button>
+  </div>
+</div>
+
 <div class="modal-overlay" id="chatModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -2601,6 +2791,11 @@ function enTurno(id,d,margen){
   if(!m||m.activo===false)return false; // dado de baja o pendiente de aprobación
   margen=margen||0;
   const dec=d.getHours()+d.getMinutes()/60;
+  // Sábado y domingo: el turno de día sale de la matriz de fin de semana (Config > Horarios y Roles)
+  if(m.turno!=='nocturno'){
+    const fs=slotsFinDeSemana(d);
+    if(fs)return fs.some(x=>x.id===id&&dec>=(x.ini-margen)&&dec<(x.fin+margen));
+  }
   const ok=m.turno==='nocturno'
     ? (dec>=(m.inicio-margen)||dec<(m.fin+margen))
     : (dec>=(m.inicio-margen)&&dec<(m.fin+margen));
@@ -3113,12 +3308,8 @@ function renderConsulta(){
     ${fila('clock','Para las',escAttr(s.hora)+' hrs'+(s.fechaProgramada?' · '+escAttr(s.fechaProgramada):''))}
     ${fila('bike','Mensajero',mNombre||(enBolsa?'Bolsa de Vueltas':'Por asignar'))}
     ${asig&&asig.veh?fila('car','Vehículo',escAttr(asig.veh)):''}
-    <div class="track-list" style="margin-top:12px;">
-      <div class="track-item done"><div class="track-dot"></div>Solicitud recibida</div>
-      <div class="track-item ${asig?'done':''}"><div class="track-dot"></div>Mensajero asignado ${mNombre?'· '+mNombre:''}</div>
-      <div class="track-item ${s.status==='en_proceso'&&s.codigo==='58'?'active':s.status==='completada'?'done':''}"><div class="track-dot"></div>En ruta (58)</div>
-      <div class="track-item ${s.status==='completada'?'done':''}"><div class="track-dot"></div>Entrega completada (59)</div>
-    </div>
+    <div class="tl-sub">${ic('clock')} Trazabilidad del folio</div>
+    ${timelineHTML(s,false)}
     ${!s.cancelada?`<button class="btn btn-secondary" style="margin-top:12px;" onclick="abrirChat('${escAttr(folio)}')">${ic('message')} Chat con mensajero y Coordinación</button>`:''}
     ${s.status!=='completada'&&!s.cancelada?`<button class="btn" style="background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,0.2);margin-top:6px;" onclick="openCancel('${escAttr(folio)}','${escAttr(s.area)}','${escAttr(s.hora)}')">${ic('ban')} Cancelar mi solicitud</button>`:''}
     ${s.status==='completada'?`<button class="btn btn-secondary" onclick="goScreen('screen-rating');APP.lastFolio='${escAttr(folio)}';">${ic('star')} Calificar servicio</button>`:''}`;
@@ -3438,6 +3629,7 @@ function listenSolicitudes(){
   const q=query(collection(window.db,'solicitudes'),orderBy('timestamp','desc'));
   APP.unsubSolicitudes=onSnapshot(q,snap=>{
     APP.solicitudes=snap.docs.map(d=>({id:d.id,...d.data()}));
+    try{notificarCambiosSolicitudes(APP.solicitudes);}catch(e){console.warn('avisos:',e);}
     if(APP.role==='mensajero'){renderMVueltas();renderApoyoAlerts(APP.solicitudes);renderBolsaProgramadas();gpsEvaluar();}
     if(document.getElementById('screen-area-activas')?.classList.contains('active'))renderAreaActivas();
     if(APP.role==='admin')pintarMapaEquipo();
@@ -3523,7 +3715,8 @@ function tomarSolicitud(solId){
     const{doc,updateDoc}=window.fbFns;
     updateDoc(doc(window.db,'solicitudes',sol.id),{
       mensajeroId:APP.user.id, mensajeroNombre:APP.user.name,
-      pendienteAsignar:false, status:'en_proceso', resolucion:'mensajero'
+      pendienteAsignar:false, status:'en_proceso', resolucion:'mensajero',
+      timeline:tlUnion(tlEntrada('tomada',APP.user.name))
     }).catch(e=>{console.warn('tomarSolicitud:',e);showToast('No se pudo actualizar la solicitud, intenta de nuevo','warn');});
   }
 }
@@ -3605,6 +3798,7 @@ async function markCode(solId,code){
   const upd={codigo:code};
   upd['hitos.c'+code]=new Date().toISOString();
   if(code==='58'){upd.status='en_proceso';}
+  upd.timeline=tlUnion(tlEntrada('c'+code));
   await updateDoc(doc(window.db,'solicitudes',solId),upd);
   showToast(code==='58'?'Marcado en ruta':'52 Enterado registrado','info');
   const sol=APP.solicitudes.find(s=>s.id===solId);
@@ -3670,7 +3864,8 @@ async function confirmResultadoVuelta(){
   const{doc,updateDoc}=window.fbFns;
   const upd={
     codigo:'59', status:'completada', horaTerminada:new Date().toISOString(), 'hitos.c59':new Date().toISOString(),
-    resultado, resultadoNota:nota
+    resultado, resultadoNota:nota,
+    timeline:tlUnion(tlEntrada('c59',resultado!=='completada'?(RESULTADO_TXT[resultado]||resultado)+(nota?' — '+nota:''):''))
   };
   await updateDoc(doc(window.db,'solicitudes',solId),upd);
   const sol=APP.solicitudes.find(s=>s.id===solId);
@@ -3794,6 +3989,8 @@ function aLoginOk(){
   renderAdminNav();
   listenRetroAdmin();
   listenUsuariosAdmin();
+  listenExpedientesAdmin();
+  listenAusenciasAdmin();
   listenSolicitudes();
   listenEstatus();
   listenAgendas();
@@ -3810,38 +4007,8 @@ function renderAdminNav(){
 }
 
 function renderAdminDash(){
-  const sols=APP.solicitudes;
-  const total=sols.length,comp=sols.filter(s=>s.status==='completada').length;
-  const pend=sols.filter(s=>s.status==='en_proceso').length;
-  const sinAsig=sols.filter(s=>s.status==='pendiente'||s.status==='sin_asignar').length;
-  document.getElementById('aKpiTotal').textContent=total;
-  document.getElementById('aKpiComp').textContent=comp;
-  document.getElementById('aKpiPend').textContent=pend;
-  document.getElementById('aKpiSinAsig').textContent=sinAsig;
-
-  const alertDiv=document.getElementById('adminAlerts');
-  const urgentes=sols.filter(s=>(s.status==='pendiente')&&s.prioridad==='alta');
-  alertDiv.innerHTML=urgentes.map(s=>`
-    <div class="alert-pulse">
-      <div class="alert-title"><svg class=ic><use href=#i-siren></use></svg> Solicitud urgente sin asignar — ${s.area}</div>
-      <div class="alert-sub">${s.necesidad} · Folio: ${s.folio||s.id}</div>
-      <div class="alert-actions">
-        <button class="alert-btn asignar" onclick="openAsignar('${s.id}','${s.area}')">Asignar ahora</button>
-        <button class="alert-btn ver" onclick="goTab('sols')">Ver todas</button>
-      </div>
-    </div>`).join('');
-
-  // Semaforo with shift + agenda info
-  const shift=getCurrentShift();
-  const activoKeys=getMensajerosActivos();
   renderEstadoEnVivo();
-  document.getElementById('adminSemaforo').innerHTML=
-    '<div style="background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;">'
-    +'<span style="font-size:16px;">'+(shift==='nocturno'?'<svg class=ic><use href=#i-moon></use></svg>':shift==='overlap'?'<svg class=ic><use href=#i-refresh></use></svg>':'<svg class=ic><use href=#i-sun></use></svg>')+'</span>'
-    +'<span style="font-size:12px;font-weight:700;color:var(--text-primary);">Turno '+(shift==='nocturno'?'Nocturno':shift==='overlap'?'Relevo':'Matutino')+' activo</span>'
-    +'<span style="margin-left:auto;font-size:10px;font-family:var(--mono);color:var(--text-muted);">'+activoKeys.length+' mensajeros en turno</span>'
-    +'</div>'
-    + renderSemaforoConAusencias(sols);
+  renderAdminDashCRM();
 }
 
 // ── ASIGNACIÓN DESDE COORDINACIÓN (Bolsa, cascada, apoyos temporales) ──
@@ -3869,20 +4036,25 @@ async function asignarMensajeroASolicitud(solId,mid){
   const m=MENSAJEROS_DATA[mid];
   if(!m){showToast('Selecciona mensajero','warn');return false;}
   const v=getVehiculoHoy(mid);
+  const loc=(APP.solicitudes||[]).find(s=>s.id===solId);
+  const reasig=!!(loc&&loc.mensajeroId&&loc.mensajeroId!==mid);
   const data={
     mensajeroId:mid, mensajeroNombre:m.name, status:'en_proceso',
     pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:false, resolucion:'mensajero',
     asignadaEn:new Date().toISOString(), asignadaPor:APP.user?.name||'Coordinación',
     vehiculoAsignado:v?{id:v.id,nombre:v.nombre,placas:v.placas||''}:null,
   };
+  const tl=tlEntrada(reasig?'reasignada':'asignada',m.name);
   if(window.db&&window.fbFns){
     const{doc,updateDoc}=window.fbFns;
-    try{ await updateDoc(doc(window.db,'solicitudes',solId),data); }
+    try{ await updateDoc(doc(window.db,'solicitudes',solId),{...data,timeline:tlUnion(tl)}); }
     catch(e){ console.error('asignar:',e); showToast('No se pudo asignar. Revisa la conexión.','warn'); return false; }
+    avisarAsignacionEnChat(solId,(reasig?'Reasignada':'Asignada')+' por Coordinación a '+m.name+'. Este chat sigue activo para notas y ubicación de recolección.');
   }
-  const loc=(APP.solicitudes||[]).find(s=>s.id===solId); if(loc)Object.assign(loc,data);
+  if(loc){Object.assign(loc,data);loc.timeline=(loc.timeline||[]).concat(tl);}
   showToast('Asignada a '+m.name,'ok');
   try{renderAdminSols();}catch(e){}
+  try{if(document.getElementById('screen-admin-dash')?.classList.contains('active'))renderAdminDash();}catch(e){}
   return true;
 }
 // Protocolo privado: solo existe en el panel de Coordinación. El área solo ve "Asignada por Coordinación".
@@ -3896,7 +4068,7 @@ async function asignarApoyoOperativo(solId){
   };
   if(window.db&&window.fbFns){
     const{doc,updateDoc}=window.fbFns;
-    try{ await updateDoc(doc(window.db,'solicitudes',solId),data); }
+    try{ await updateDoc(doc(window.db,'solicitudes',solId),{...data,timeline:tlUnion(tlEntrada('apoyo'))}); }
     catch(e){ console.error('apoyo operativo:',e); showToast('No se pudo asignar. Revisa la conexión.','warn'); return; }
   }
   const loc=(APP.solicitudes||[]).find(s=>s.id===solId); if(loc)Object.assign(loc,data);
@@ -3925,12 +4097,12 @@ function renderBolsaCoordinacion(bolsa){
     return '<div class="bolsa-card '+(u?u.cls:'')+'">'
       +'<div class="bolsa-head">'+getAreaIcon(s.areaId)+'<strong style="font-size:13px;">'+escAttr(s.area)+'</strong>'+unidadTagHTML(s)
       +'<span class="sol-prio '+prio+'">'+prio.toUpperCase()+'</span>'
-      +'<span style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--iq-green);">'+escAttr(s.folio||s.id)+'</span></div>'
+      +'<span style="margin-left:auto;">'+folioBtn(s)+'</span></div>'
       +'<div class="bolsa-det">'+ic('clipboard')+' '+escAttr(s.necesidad)
       +'<br>'+ic('user')+' '+escAttr(s.solicitante)+' · '+ic('clock')+' '+escAttr(s.hora||'—')+' hrs'
       +(s.fechaProgramada?' · '+ic('calendar')+' '+escAttr(s.fechaProgramada):'')
       +(s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):'')+'</div>'
-      +'<div class="sol-assign-row"><select class="sol-select" id="ssel-'+s.id+'">'+opcionesAsignacionHTML()+'</select>'
+      +'<div class="sol-assign-row"><select class="sol-select" id="ssel-'+s.id+'">'+opcionesAsignacionInteligenteHTML(s)+'</select>'
       +'<button class="sol-btn" onclick="asignarSol(\''+s.id+'\')">Asignar</button></div>'
       +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'
       +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat</button>'
@@ -3952,8 +4124,10 @@ function renderAdminSols(){
     const yaAsignado = s.mensajeroId && s.mensajeroId !== 'admin';
     const chatBtn = `<button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>`
       + (!s.cancelada&&s.status!=='completada'&&MENSAJEROS_DATA[s.mensajeroId]&&!s.apoyoOperativo
-        ? `<label class="sw-row" title="Solo para viajes foráneos largos o casos especiales"><input type="checkbox" ${s.compartirMapa?'checked':''} onchange="toggleCompartirMapa('${s.id}',this.checked)"> Compartir mapa con solicitante</label>` : '');
-    const coordBadge = s.asignadaPorCoordinacion ? '<span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span>' : '';
+        &&s.resolucion!=='autoservicio_area' ? `<label class="sw-row" title="Solo para viajes foráneos largos o casos especiales"><input type="checkbox" ${s.compartirMapa?'checked':''} onchange="toggleCompartirMapa('${s.id}',this.checked)"> Compartir mapa con solicitante</label>` : '');
+    const coordBadge = (s.asignadaPorCoordinacion ? '<span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span>' : '')
+      + (s.creadaPorRol==='coordinacion' ? '<span class="badge-temp">Creada por Coordinación</span>' : '')
+      + (s.resolucion==='autoservicio_area' ? '<span class="badge-temp">Autoservicio'+(s.vehiculoAutoservicio?' · '+escAttr(s.vehiculoAutoservicio):'')+'</span>' : '');
     const statusHtml = s.cancelada ? `<div style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> Cancelada · ${escAttr(s.motivoCancelacion||'')}</div>`
       : s.status==='completada' ? `<div class="sol-status completado">${ic('check')} 59 Completada · ${mName}</div>`
       : s.status==='en_proceso' ? `<div class="sol-status asignado" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><svg class=ic><use href=#i-bike></use></svg> ${mName}
@@ -3964,12 +4138,12 @@ function renderAdminSols(){
           <button class="sol-btn" style="font-size:10px;padding:4px 8px;" onclick="openAsignar('${s.id}','${escAttr(s.area)}')">Reasignar</button>
         </div>`
       : `<div class="sol-assign-row">
-          <select class="sol-select" id="ssel-${s.id}">${opcionesAsignacionHTML()}</select>
+          <select class="sol-select" id="ssel-${s.id}">${opcionesAsignacionInteligenteHTML(s)}</select>
           <button class="sol-btn" onclick="asignarSol('${s.id}')">Asignar</button>
         </div>`;
     return`<div class="sol-card ${s.prioridad||'baja'} ${s.status==='completada'?'completada':''}">
       <div class="sol-header"><span>${getAreaIcon(s.areaId)}</span><span class="sol-area">${escAttr(s.area)}</span>${unidadTagHTML(s)}<span class="sol-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
-      <div class="sol-detail"><svg class=ic><use href=#i-clipboard></use></svg> ${escAttr(s.necesidad)}<br><svg class=ic><use href=#i-user></use></svg> ${escAttr(s.solicitante)} · <svg class=ic><use href=#i-clock></use></svg> ${escAttr(s.hora)} hrs · Folio: <span style="font-family:var(--mono);color:var(--iq-green);">${escAttr(s.folio||s.id)}</span>
+      <div class="sol-detail"><svg class=ic><use href=#i-clipboard></use></svg> ${escAttr(s.necesidad)}<br><svg class=ic><use href=#i-user></use></svg> ${escAttr(s.solicitante)} · <svg class=ic><use href=#i-clock></use></svg> ${escAttr(s.hora)} hrs · Folio: ${folioBtn(s)}
         ${s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):''}
         ${s.cancelada?'<br><span style="color:var(--red);font-size:11px;font-weight:700;"><svg class=ic><use href=#i-ban></use></svg> CANCELADA — '+escAttr(s.motivoCancelacion)+'</span>':''}
       </div>
@@ -3999,10 +4173,17 @@ async function confirmAsignar(){
 }
 
 // ── ASIGNAR MODAL OPTIONS ──
+function prepararPreviewAutoservicio(){
+  const box=document.getElementById('previewAutoBox');
+  if(!box)return;
+  box.style.display=APP.autoservicio?'block':'none';
+  if(APP.autoservicio)pintarControlVehicular();
+}
 function updateAsignarOptions(){
   const sel=document.getElementById('asignarSelect');
   if(!sel)return;
-  sel.innerHTML=opcionesAsignacionHTML('Seleccionar...');
+  const s=APP.asignarSolId?(APP.solicitudes||[]).find(x=>x.id===APP.asignarSolId):null;
+  sel.innerHTML=s?opcionesAsignacionInteligenteHTML(s,'Seleccionar...'):opcionesAsignacionHTML('Seleccionar...');
 }
 
 // ── CHAT INTERNO POR SOLICITUD (subcolección solicitudes/{id}/mensajes) ──
@@ -4192,7 +4373,7 @@ async function loadConfig(){
   const{doc,getDoc}=window.fbFns;
   try{
     const snapE=await getDoc(doc(window.db,'config','empresa'));
-    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;}
+    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;APP.cfgFinesSemana=snapE.data().finesSemana||null;}
   }catch(e){console.log('Config not set');}
   const cfgScreen=document.getElementById('screen-admin-cfg');
   if(cfgScreen&&cfgScreen.classList.contains('active'))renderCfgFields();
@@ -4211,6 +4392,9 @@ function renderCfgFields(){
   set('cfgEmpresa',APP.cfgEmpresa);
   set('cfgRotAncla',APP.cfgRotacion?.ancla);
   const ri=document.getElementById('cfgRotInicia'); if(ri&&APP.cfgRotacion?.inicia)ri.value=APP.cfgRotacion.inicia;
+  montarCamposExpediente('eqCampos','eq');
+  renderFinesSemanaCfg();
+  renderAusencias();
   renderEquipo();
   renderUsuarios();
 }
@@ -4274,6 +4458,8 @@ async function guardarNuevoMensajero(){
   if(!normContacto(contacto)){showToast('Escribe un teléfono o correo de contacto','warn');return;}
   if(!unidades.length){showToast('Selecciona al menos una unidad de negocio','warn');return;}
   if(!inicio||!fin){showToast('Indica el horario de entrada y salida','warn');return;}
+  const exp=document.getElementById('eqCampos')?.dataset.montado?leerExpediente('eq'):null;
+  if(exp&&exp.error){showToast(exp.error,'warn');return;}
   if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
   const dup=await buscarDuplicadoMensajero(nombre,contacto);
   if(dup){showToast(dup+' No se creó un perfil duplicado.','warn');return;}
@@ -4296,6 +4482,11 @@ async function guardarNuevoMensajero(){
       b.set(doc(window.db,'indices_mensajeros','n_'+id.slice(2)),{tipo:'nombre',mensajeroId:id,creadoEn:ahora});
       b.set(doc(window.db,'indices_mensajeros','c_'+data.contactoNorm.replace(/[^a-z0-9]/g,'_')),{tipo:'contacto',mensajeroId:id,creadoEn:ahora});
       await b.commit();
+    }
+    if(exp&&expedienteTieneDatos(exp)){
+      exp.tipoPersonal=tipo;
+      await setDoc(doc(window.db,'expedientes_mensajeros',id),{...exp,nombre,mensajeroId:id,actualizadoPor:quien},{merge:true});
+      llenarExpediente('eq',{});
     }
     ['eqNombre','eqContacto'].forEach(x=>{const el=document.getElementById(x);if(el)el.value='';});
     showToast(nombre+' añadido al equipo. Vincúlalo a su cuenta en Usuarios y roles.','ok');
@@ -4337,13 +4528,17 @@ function renderEquipo(){
       if(estado==='activo')acciones+='<button class="btn-cancel" onclick="cambiarEstadoMensajero(\''+k+'\',\'baja\')">Dar de baja</button>';
       if(estado==='baja')acciones+='<button class="sol-btn" onclick="cambiarEstadoMensajero(\''+k+'\',\'activo\')">Reactivar</button>';
     }
+    const exp=expDe(k);
+    const lic=licenciaEstado(exp);
+    if(estado!=='baja')acciones+='<button class="btn-chat" onclick="abrirExpediente(\''+k+'\')">'+ic('file')+' Expediente</button>';
     return '<div class="team-row"'+(estado==='baja'?' style="opacity:.55;"':'')+'>'
-      +'<div class="team-av">'+escAttr(m.initials)+'</div>'
+      +'<div class="team-av">'+(exp&&exp.foto?'<img src="'+escAttr(exp.foto)+'" alt="">':escAttr(m.initials))+'</div>'
       +'<div class="team-info"><div class="team-name">'+escAttr(m.name)
       +(m.tipo==='temporal'?'<span class="badge-temp">Apoyo temporal</span>':'')+estLbl+'</div>'
       +escAttr(unidadesTxt(m.unidades))+'<br>'+hDec2Txt(m.inicio)+' – '+hDec2Txt(m.fin)
       +(m.turno==='nocturno'?' · nocturno'+(m.rotacion?' 3x3':''):'')
       +(m.gps?' · rastreo GPS habilitado':'')
+      +(lic&&lic.cls!=='lic-ok'?'<br><span class="lic-badge '+lic.cls+'">'+escAttr(lic.txt)+'</span>':'')
       +(d&&d.contacto?'<br>'+escAttr(d.contacto):'')
       +(estado!=='baja'?(cuenta?'<br>'+ic('user')+' Cuenta: '+escAttr(cuenta.nombre):'<br><span style="color:var(--amber);font-weight:700;">Sin cuenta vinculada</span>'):'')
       +'</div><div class="team-actions">'+acciones+'</div></div>';
@@ -4488,6 +4683,12 @@ async function registrarCuenta(){
         tipo:tipoM,unidades,inicio,fin,estado:'pendiente',origen:'registro',creadoEn:ahora,creadoPor:'autoregistro'};
     }
   }
+  let expReg=null;
+  if(tipo==='mensajero'&&document.getElementById('rgCampos')?.dataset.montado){
+    expReg=leerExpediente('rg');
+    if(expReg.error)return errRegistro(expReg.error);
+    if(!expedienteTieneDatos(expReg))expReg=null;
+  }
   const btn=document.getElementById('btnRegistrar');if(btn)btn.disabled=true;
   SESION.registrando=true;
   let cred=null;
@@ -4504,6 +4705,7 @@ async function registrarCuenta(){
       b.set(doc(window.db,'indices_mensajeros','c_'+perfil.contactoNorm.replace(/[^a-z0-9]/g,'_')),{tipo:'contacto',mensajeroId:uid,uid,creadoEn:ahora});
     }
     b.set(doc(window.db,'usuarios',uid),perfil);
+    if(expReg)b.set(doc(window.db,'expedientes_mensajeros',uid),{...expReg,nombre,uid,mensajeroId:perfil.mensajeroId||null,origen:'registro'});
     await b.commit();
     SESION.registrando=false;
     mostrarPendiente(perfil);
@@ -4844,7 +5046,7 @@ function renderAreaActivas(){
     const circ=circuitoTexto(s);
     const enBolsa=s.pendienteAsignar===true;
     const comp=s.status==='completada';
-    const puedeMapa=s.compartirMapa===true&&!s.apoyoOperativo&&!comp&&MENSAJEROS_DATA[s.mensajeroId];
+    const puedeMapa=s.compartirMapa===true&&!s.apoyoOperativo&&s.resolucion!=='autoservicio_area'&&!comp&&MENSAJEROS_DATA[s.mensajeroId];
     return '<div class="activa-card'+(comp?' completada':'')+'">'
       +'<div class="activa-head">'+unidadTagHTML(s)
       +'<span class="sol-prio '+(s.prioridad||'baja')+'">'+(s.prioridad||'baja').toUpperCase()+'</span>'
@@ -4857,6 +5059,7 @@ function renderAreaActivas(){
       +(s.asignadaPorCoordinacion?'<div style="margin-top:4px;"><span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span></div>':'')+'</div>'
       +(circ?'<div class="circuito-pill">'+ic('refresh')+' '+circ+'</div>':'')
       +hitosHTML(s)
+      +'<details class="tl-det"><summary>Trazabilidad completa</summary>'+timelineHTML(s,false)+'</details>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'
       +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat directo</button>'
       +(puedeMapa?'<button class="btn-chat" onclick="verMapaSolicitante(\''+s.id+'\')">'+ic('map-pin')+' Ver ubicación</button>':'')
@@ -4892,7 +5095,7 @@ async function marcarRecolectado(solId){
   if(!window.db||!window.fbFns)return;
   const{doc,updateDoc}=window.fbFns;
   try{
-    await updateDoc(doc(window.db,'solicitudes',solId),{recolectado:true,'hitos.recolectado':new Date().toISOString()});
+    await updateDoc(doc(window.db,'solicitudes',solId),{recolectado:true,'hitos.recolectado':new Date().toISOString(),timeline:tlUnion(tlEntrada('recolectada'))});
     showToast('Paquete recolectado — en regreso a sede','info');
   }catch(e){console.error(e);showToast('No se pudo registrar','warn');}
 }
@@ -4934,7 +5137,8 @@ function gpsDebeEstarActivo(){
   if(APP.role!=='mensajero'||!APP.user)return false;
   const id=APP.user.id;
   const st=APP.mensajeroEstatus[id]||APP.mStatus||'disponible';
-  if(st==='fuera_turno')return false;
+  // Privacidad: solo se comparte en turno (Disponible) o En ruta; nunca Fuera de turno, En alimentos ni No disponible
+  if(!['disponible','ruta','ocupado'].includes(st))return false;
   let turno=false;
   try{turno=enTurno(id,new Date(),0.5);}catch(e){}
   const circuito=(APP.solicitudes||[]).some(s=>s.mensajeroId===id&&!s.cancelada&&s.status==='en_proceso'&&solEsDeHoy(s));
@@ -4948,6 +5152,7 @@ function distanciaM(a,b){
 }
 function gpsEnviar(pos,forzar){
   if(!window.db||!window.fbFns||!APP.user)return;
+  if(!gpsDebeEstarActivo())return;
   const p={lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6)};
   const ahora=Date.now();
   if(!forzar&&GPS.ultimo&&ahora-GPS.ultimoEnvio<GPS_INTERVALO_MS&&distanciaM(GPS.ultimo,p)<GPS_DISTANCIA_M)return;
@@ -5076,7 +5281,7 @@ async function toggleCompartirMapa(solId,valor){
 const MAPA_SOL={map:null,marker:null,unsub:null};
 async function verMapaSolicitante(solId){
   const s=(APP.solicitudes||[]).find(x=>x.id===solId);
-  if(!s||s.compartirMapa!==true||s.apoyoOperativo||!MENSAJEROS_DATA[s.mensajeroId]){showToast('El mapa no está disponible para esta solicitud','warn');return;}
+  if(!s||s.compartirMapa!==true||s.apoyoOperativo||s.resolucion==='autoservicio_area'||!MENSAJEROS_DATA[s.mensajeroId]){showToast('El mapa no está disponible para esta solicitud','warn');return;}
   cerrarMapaSolicitante(true);
   document.getElementById('mapaSolSub').textContent=MENSAJEROS_DATA[s.mensajeroId].name+' · Folio '+solId;
   document.getElementById('mapaSolEstado').textContent='Buscando ubicación...';
@@ -5224,7 +5429,7 @@ async function retirarAviso(id){
 // FASE 2C — Indicadores directivos, buzón y protocolo de saturación
 // Mismas reglas de clasificación que scripts/sync-muse-ia.gs
 // ════════════════════════════════════════════════════
-const URL_CONTROL_VEHICULAR='https://control-vehicular-routiqs.web.app';
+const URL_CONTROL_VEHICULAR='https://control-vehicular-routiqs.web.app/';
 // Lugar cerrado (banco, proveedor, paquetería) no depende del área: Ruta / Externo.
 const IMPUTABLE_RESULTADO={sin_paquete:'area',cerrado:'ruta',reprogramada:'ruta',otro:'ruta'};
 const RESULTADO_TXT={completada:'Completada',sin_paquete:'Paquete no listo',cerrado:'Lugar cerrado',reprogramada:'Reprogramada',otro:'Otro',autoservicio_area:'Autoservicio del área'};
@@ -5303,6 +5508,7 @@ async function cargarDatosIndicadores(forzar,desde){
   }catch(e){console.warn('indicadores:',e);IND.archivo=IND.archivo||[];IND.tiempoExtra=IND.tiempoExtra||[];}
   IND.cargando=false;
   renderIndicadoresDirectivos();
+  if(document.getElementById('screen-admin-dash')?.classList.contains('active'))renderAdminDash();
 }
 // Si el rango pide fechas anteriores a lo cargado, amplía la carga hasta esa fecha
 function cambioRangoIndicadores(){
@@ -5527,7 +5733,8 @@ async function cargarMiRetro(){
   }catch(e){console.warn(e);RETRO.mios=[];}
   el.innerHTML=RETRO.mios.length?RETRO.mios.slice(0,20).map(r=>retroCardHTML(r,false)).join(''):'<div class="exec-note">Aún no has enviado comentarios.</div>';
 }
-function retroCardHTML(r,admin){
+function retroCardHTML(r,admin,pfx){
+  const rid=(pfx?pfx+'-':'')+r.id;
   const resp=(r.respuestas||[]).map(x=>'<div class="retro-resp"><strong>'+escAttr(x.autor||'Coordinación')+'</strong> · '+escAttr(horaCorta(x.creadoEn))+' '+escAttr((x.creadoEn||'').slice(0,10))+'<br>'+escAttr(x.texto)+'</div>').join('');
   let h='<div class="retro-card '+(r.estado||'nuevo')+'"><div class="retro-head">'
     +'<span class="retro-tipo '+escAttr(r.tipo)+'">'+escAttr(TIPOS_RETRO[r.tipo]||r.tipo)+'</span>'
@@ -5538,9 +5745,9 @@ function retroCardHTML(r,admin){
     +(r.folio?'<div class="retro-meta">Folio '+escAttr(r.folio)+'</div>':'')
     +'<div class="retro-msg">'+escAttr(r.mensaje)+'</div>'+resp;
   if(admin){
-    h+='<textarea class="field-input" id="rtResp-'+r.id+'" rows="2" maxlength="1000" placeholder="Responder dentro de la app..." style="margin-top:8px;"></textarea>'
+    h+='<textarea class="field-input" id="rtResp-'+rid+'" rows="2" maxlength="1000" placeholder="Responder dentro de la app..." style="margin-top:8px;"></textarea>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">'
-      +'<button class="sol-btn" onclick="responderRetro(\''+r.id+'\')">'+ic('send')+' Responder</button>'
+      +'<button class="sol-btn" onclick="responderRetro(\''+r.id+'\',\''+(pfx||'')+'\')">'+ic('send')+' Responder</button>'
       +(r.estado!=='en_revision'?'<button class="btn-chat" onclick="estadoRetro(\''+r.id+'\',\'en_revision\')">En revisión</button>':'')
       +(r.estado!=='resuelto'?'<button class="btn-chat" onclick="estadoRetro(\''+r.id+'\',\'resuelto\')">'+ic('check')+' Resuelto</button>':'')
       +'</div>';
@@ -5569,8 +5776,8 @@ function renderBuzonAdmin(){
   const lista=RETRO.admin.filter(r=>f==='todos'||(f==='abiertos'?r.estado!=='resuelto':r.estado===f));
   el.innerHTML=lista.length?lista.map(r=>retroCardHTML(r,true)).join(''):'<div class="empty-state"><div class="ei">'+ic('inbox')+'</div><p>Sin registros</p></div>';
 }
-async function responderRetro(id){
-  const ta=document.getElementById('rtResp-'+id);
+async function responderRetro(id,pfx){
+  const ta=document.getElementById('rtResp-'+(pfx?pfx+'-':'')+id);
   const texto=(ta?.value||'').trim();
   if(!texto){showToast('Escribe la respuesta','warn');return;}
   const r=RETRO.admin.find(x=>x.id===id);
@@ -5620,7 +5827,8 @@ function renderSaturacion(){
   if(!s.saturado){box.style.display='none';bAuto.style.display='none';return;}
   box.innerHTML='<div class="cob-title">'+ic('siren')+' Mensajería saturada</div>'+escAttr(s.motivo)
     +'<div class="sat-opts"><div><strong>Opción A.</strong> Enviar a la Bolsa de Vueltas: queda en espera del siguiente turno o de la cascada.</div>'
-    +'<div><strong>Opción B.</strong> Hacer la vuelta por cuenta propia (Autoservicio). Se registra el folio para auditoría sin afectar las métricas de los mensajeros.</div></div>';
+    +'<div><strong>Opción B.</strong> Hacer la vuelta por cuenta propia (Autoservicio). Se registra el folio para auditoría sin afectar las métricas de los mensajeros.</div></div>'
+    +controlVehicularHTML();
   box.style.display='block';
   bAuto.style.display='block';
   const bBolsa=document.getElementById('btnFormBolsa'),bNext=document.getElementById('btnFormNext');
@@ -5632,7 +5840,7 @@ function elegirAutoservicio(){
   navegarAMensajeros('autoservicio');
 }
 function abrirControlVehicular(){
-  window.open(URL_CONTROL_VEHICULAR,'_blank','noopener');
+  window.open(URL_CONTROL_VEHICULAR,'_blank','noopener,noreferrer');
 }
 
 
@@ -5641,6 +5849,7 @@ async function saveCfg(){
   const rotAncla=document.getElementById('cfgRotAncla')?.value||'';
   empresa.rotacionNocturna=rotAncla?{ancla:rotAncla,inicia:document.getElementById('cfgRotInicia')?.value==='victor'?'victor':'ebert'}:null;
   APP.cfgRotacion=empresa.rotacionNocturna;
+  if(document.getElementById('fsMananaA')?.options.length){empresa.finesSemana=leerFinesSemanaCfg();APP.cfgFinesSemana=empresa.finesSemana;}
   APP.cfgEmpresa=empresa.nombre;
   APP.cfgDescansoMins = parseInt(document.getElementById('cfgDescansoMins')?.value)||60;
   if(window.db&&window.fbFns){
@@ -5649,10 +5858,11 @@ async function saveCfg(){
     catch(e){console.error(e);showToast('No se pudo guardar la configuración','warn');return;}
   }
   showToast('Configuración guardada','ok');
+  renderFinesSemanaCfg();
 }
 
 // ── UTILS ──
-function openModal(id){document.getElementById(id).classList.add('open');if(id==='asignarModal')updateAsignarOptions();}
+function openModal(id){document.getElementById(id).classList.add('open');if(id==='asignarModal')updateAsignarOptions();pintarControlVehicular();}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 // Icono lineal del sprite (#i-*) para plantillas innerHTML
 function ic(name){return '<svg class="ic" aria-hidden="true"><use href="#i-'+name+'"></use></svg>';}
@@ -6092,6 +6302,7 @@ async function confirmCancel(){
     canceladaPor:quien,
     canceladaEn:new Date().toISOString(),
     motivoCancelacion:motivo,
+    timeline:tlUnion(tlEntrada('cancelada',motivo)),
   });
   closeModal('cancelModal');
   showToast('Vuelta cancelada');
@@ -6502,6 +6713,7 @@ function goToPreview(){
   if(prevEl) prevEl.innerHTML = resumenSolicitudHTML({nombre,necesidad,hora,destino,obs,fecha,
     esFutura:APP._esFutura, mName:APP.autoservicio?'Autoservicio del área (sin mensajero)':pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName});
   APP._pendienteAsignar = pendienteAsignar || APP.autoservicio;
+  prepararPreviewAutoservicio();
   goScreen('screen-preview');
   const backBtn = document.getElementById('btnPreviewBack');
   if(backBtn) backBtn.textContent = pendienteAsignar ? '← Volver a modificar' : '← Cambiar mensajero';
@@ -6558,6 +6770,11 @@ async function sendSolicitud(){
   const resolucion = esAuto ? 'autoservicio_area' : pendienteAsignar ? 'pendiente'
     : (APP.cobertura?.modo==='cascada' ? 'cascada' : 'mensajero');
   const unidadOtro = APP.unidadNegocio==='OTROS' ? (document.getElementById('fUnidadOtro')?.value.trim()||'') : null;
+  const vehAuto = esAuto ? (document.getElementById('fVehAuto')?.value.trim()||'').slice(0,80) : '';
+  const timeline = [tlEntrada('creada')];
+  if(esAuto) timeline.push(tlEntrada('autoservicio',vehAuto));
+  else if(pendienteAsignar) timeline.push(tlEntrada('bolsa'));
+  else if(APP.mensajero) timeline.push(tlEntrada('asignada',mName+' (elegido por el área)'));
 
   // Save folio references
   const folioEl = document.getElementById('folioNum');
@@ -6569,6 +6786,8 @@ async function sendSolicitud(){
 
   // Show success screen
   const ab=document.getElementById('autoservicioBox'); if(ab) ab.style.display=esAuto?'block':'none';
+  const sva=document.getElementById('successVehAuto'); if(sva) sva.value=vehAuto;
+  if(esAuto) pintarControlVehicular();
   const st=document.getElementById('successTrack'); if(st) st.style.display=esAuto?'none':'block';
   APP.autoservicio=false;
   goScreen('screen-success');
@@ -6589,6 +6808,7 @@ async function sendSolicitud(){
       recoleccion:!!document.getElementById('fRecoleccion')?.checked,
       hitos:{solicitada:new Date().toISOString()},
       compartirMapa:false, creadorUid:SESION.user?.uid||null,
+      creadaPorRol:'area', timeline, vehiculoAutoservicio:esAuto?(vehAuto||null):null,
       status:esAuto?'completada':'pendiente', cancelada:false,
       ...(esAuto?{}:{codigo:null}),
       transporte:APP.area?.id==='transporte'?collectTransporte():null,
@@ -7356,10 +7576,814 @@ async function eliminarEvento(eventoId){
   }
 }
 
+
+// ════════════════════════════════════════════════════
+// FASE 4 — Dashboard ejecutivo, creación rápida con asignación inteligente,
+// expediente y ausencias del mensajero, matriz de fines de semana y
+// trazabilidad completa del folio (timeline).
+// ════════════════════════════════════════════════════
+
+// ── 1. Trazabilidad: solicitudes.timeline = [{evento, hora ISO, actor, rol, detalle}] ──
+const TL_TXT={creada:'Creada',asignada:'Asignada',reasignada:'Reasignada',bolsa:'Enviada a Bolsa de Vueltas',tomada:'Tomada de la Bolsa',
+  apoyo:'Apoyo Operativo / Paramédicos',autoservicio:'Autoservicio del área',c52:'52 Enterado',c58:'58 En ruta',
+  recolectada:'Paquete recolectado — en regreso a sede',c59:'59 Entregada',cancelada:'Cancelada'};
+const TL_ROL={coordinacion:'Coordinación',mensajero:'Mensajero',area:'Área solicitante',sistema:'Sistema'};
+function rolSesion(){return APP.role==='admin'?'coordinacion':APP.role==='mensajero'?'mensajero':'area';}
+function tlEntrada(evento,detalle){
+  return {evento,hora:new Date().toISOString(),actor:String(APP.user?.name||APP.areaUsuario?.nombre||'').slice(0,80),
+    rol:rolSesion(),detalle:detalle?String(detalle).slice(0,200):''};
+}
+// Agrega entradas al arreglo sin reescribirlo (arrayUnion)
+function tlUnion(...entradas){
+  const au=window.fbFns&&window.fbFns.arrayUnion;
+  return au?au(...entradas):entradas;
+}
+// Línea de tiempo del folio: lo registrado en `timeline` + hitos antiguos que no estén ahí
+function timelineDeSolicitud(s){
+  const tl=Array.isArray(s.timeline)?s.timeline.filter(e=>e&&e.evento&&e.hora).map(e=>({...e})):[];
+  const tiene=ev=>tl.some(e=>e.evento===ev);
+  const h=s.hitos||{};
+  const add=(ev,hora,extra)=>{if(hora&&!tiene(ev))tl.push({evento:ev,hora,actor:'',rol:'',detalle:'',...(extra||{})});};
+  add('creada',h.solicitada||s.tiempoCreado,{actor:s.solicitante||'',rol:s.creadaPorRol||'area'});
+  if(!tiene('asignada')&&!tiene('reasignada')&&!tiene('tomada')&&!tiene('apoyo'))
+    add(s.apoyoOperativo?'apoyo':'asignada',s.asignadaEn,{actor:s.asignadaPor||'',rol:s.asignadaEn?'coordinacion':''});
+  add('c52',h.c52);add('c58',h.c58);add('recolectada',h.recolectado);
+  add('c59',h.c59||(s.status==='completada'&&s.resolucion!=='autoservicio_area'?s.horaTerminada:null),
+    {detalle:s.resultado&&s.resultado!=='completada'?(RESULTADO_TXT[s.resultado]||s.resultado)+(s.resultadoNota?' — '+s.resultadoNota:''):''});
+  add('cancelada',s.canceladaEn,{actor:s.canceladaPor||'',detalle:s.motivoCancelacion||''});
+  return tl.sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
+}
+function horaTL(iso){
+  const t=tsMs(iso);if(!t)return '—';
+  const d=new Date(t);
+  const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return cronFechaStr(d)===cronFechaStr(new Date())?hh:cronFechaStr(d).slice(5)+' '+hh;
+}
+// admin=false oculta Apoyo Operativo / Paramédicos (los solicitantes nunca lo ven)
+function timelineHTML(s,admin){
+  const filas=timelineDeSolicitud(s).map(e=>{
+    let lbl=TL_TXT[e.evento]||e.evento, actor=e.actor||'', det=e.detalle||'';
+    if(e.evento==='apoyo'&&!admin){lbl='Asignada por Coordinación';actor='';det='';}
+    if(!admin&&(e.evento==='asignada'||e.evento==='reasignada')&&s.apoyoOperativo){det='';}
+    const rol=TL_ROL[e.rol]||'';
+    const inc=e.evento==='c59'&&s.resultado&&s.resultado!=='completada';
+    return '<div class="tl-row'+(inc?' tl-inc':'')+'"><span class="tl-hora">'+escAttr(horaTL(e.hora))+'</span>'
+      +'<span class="tl-dot"></span><div class="tl-body"><strong>'+escAttr(lbl)+'</strong>'
+      +(det?' · '+escAttr(det):'')
+      +((actor||rol)?'<div class="tl-actor">'+escAttr(actor)+(actor&&rol?' · ':'')+escAttr(rol)+'</div>':'')+'</div></div>';
+  }).join('');
+  let extra='';
+  if(s.resultado&&s.resultado!=='completada'&&IMPUTABLE_RESULTADO[s.resultado])
+    extra+='<div class="tl-nota">'+ic('alert')+' Incidencia imputable '+(IMPUTABLE_RESULTADO[s.resultado]==='area'?'al área':'a ruta / externo')+'</div>';
+  if(s.resolucion==='autoservicio_area')extra+=vehiculoAutoservicioHTML(s);
+  const ligadas=retroDeFolio(s,admin);
+  if(ligadas.length)extra+='<div class="tl-sub">'+ic('message')+' Incidencias y comentarios vinculados</div>'
+    +ligadas.map(r=>retroCardHTML(r,admin,'tl'+s.id.replace(/\W/g,''))).join('');
+  return '<div class="timeline">'+(filas||'<div class="exec-note">Sin movimientos registrados.</div>')+'</div>'+extra;
+}
+function retroDeFolio(s,admin){
+  const f=String(s.folio||s.id);
+  return (admin?(RETRO.admin||[]):(RETRO.mios||[])).filter(r=>r.folio&&String(r.folio)===f);
+}
+// Autoservicio: registro cruzado con Control Vehicular (unidad o vehículo utilizado)
+function vehiculoAutoservicioHTML(s){
+  const id='vaut-'+s.id.replace(/\W/g,'');
+  return '<div class="tl-sub">'+ic('car')+' Unidad / vehículo utilizado</div>'
+    +'<div class="sol-assign-row"><input class="field-input" id="'+id+'" maxlength="80" placeholder="Ej: Aveo XBE-123 / taxi / vehículo propio" value="'+escAttr(s.vehiculoAutoservicio||'')+'">'
+    +'<button class="sol-btn" onclick="guardarVehiculoAutoservicio(\''+s.id+'\',\''+id+'\')">Guardar</button></div>';
+}
+async function guardarVehiculoAutoservicio(solId,inputId){
+  const v=(document.getElementById(inputId)?.value||'').trim().slice(0,80);
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{await updateDoc(doc(window.db,'solicitudes',solId),{vehiculoAutoservicio:v||null});showToast('Vehículo registrado en el folio','ok');}
+  catch(e){console.error(e);showToast('No se pudo guardar','warn');}
+}
+async function guardarVehiculoAutoservicioExito(){
+  if(!APP.lastFolio)return;
+  await guardarVehiculoAutoservicio(APP.lastFolio,'successVehAuto');
+}
+
+// ── 2. Control Vehicular (autoservicio) ──
+function controlVehicularHTML(){
+  return '<a class="btn btn-auto cv-link" href="'+URL_CONTROL_VEHICULAR+'" target="_blank" rel="noopener noreferrer">'+ic('car')+' Abrir Control Vehicular (Reservar unidad)</a>'
+    +'<div class="cv-nota">Si es tu primera vez, crea tu cuenta de usuario para consultar la disponibilidad de vehículos según tu unidad de negocio.</div>';
+}
+function pintarControlVehicular(){
+  document.querySelectorAll('[data-cv]').forEach(el=>{if(!el.innerHTML.trim())el.innerHTML=controlVehicularHTML();});
+}
+
+// ── 3. Matriz de fines de semana (config/empresa.finesSemana, editable en Config > Horarios y Roles) ──
+// manana: HES sáb y dom 08:00-14:00, rota semanalmente entre a y b.
+// tarde:  HES sáb y dom 14:00-18:00, un mensajero elegido por Coordinación (p. ej. el apoyo temporal).
+// hlf:    HLF / CYMA / UNIMED, un sábado sí y uno no; domingo nunca (sus vueltas pasan al equipo de HES).
+// Nocturno: sin cambio (Ebert y Víctor 3x3 también en fin de semana).
+const FS_DEF={manana:{a:'ivan',b:'pedro',ancla:null,inicia:null},tarde:{id:null},hlf:{id:'humberto',ancla:null,trabaja:true}};
+function cfgFS(){
+  const c=APP.cfgFinesSemana||{};
+  return {manana:{...FS_DEF.manana,...(c.manana||{})},tarde:{...FS_DEF.tarde,...(c.tarde||{})},hlf:{...FS_DEF.hlf,...(c.hlf||{})}};
+}
+// Sábado del fin de semana de d (si d es entre semana, el sábado siguiente)
+function sabadoDe(d){
+  const f=new Date(d);f.setHours(0,0,0,0);
+  const w=f.getDay();
+  if(w===0)f.setDate(f.getDate()-1);else f.setDate(f.getDate()+(6-w));
+  return f;
+}
+function paridadSemanas(anclaStr,sab){
+  const w=Math.round((sab-new Date(anclaStr+'T00:00:00'))/(7*86400000));
+  return ((w%2)+2)%2;
+}
+function slotsFinDeSemana(d){
+  const w=d.getDay();
+  if(w!==0&&w!==6)return null;
+  const c=cfgFS(), sab=sabadoDe(d), slots=[];
+  let man=[c.manana.a,c.manana.b].filter(Boolean);
+  if(c.manana.ancla&&c.manana.inicia){
+    const otro=man.find(x=>x!==c.manana.inicia)||c.manana.inicia;
+    man=[paridadSemanas(c.manana.ancla,sab)===0?c.manana.inicia:otro];
+  }
+  man.forEach(id=>slots.push({id,ini:8,fin:14,tipo:'manana'}));
+  if(c.tarde.id)slots.push({id:c.tarde.id,ini:14,fin:18,tipo:'tarde'});
+  if(w===6&&c.hlf.id){
+    let trabaja=true;
+    if(c.hlf.ancla)trabaja=(paridadSemanas(c.hlf.ancla,sab)===0)===(c.hlf.trabaja!==false);
+    const m=MENSAJEROS_DATA[c.hlf.id];
+    if(trabaja&&m)slots.push({id:c.hlf.id,ini:m.inicio,fin:m.fin,tipo:'hlf'});
+  }
+  return slots;
+}
+function opcionesMensajeroCfg(sel,vacio){
+  const ids=Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&MENSAJEROS_DATA[k].activo!==false);
+  return (vacio?'<option value="">'+vacio+'</option>':'')+ids.map(k=>'<option value="'+k+'"'+(k===sel?' selected':'')+'>'+escAttr(MENSAJEROS_DATA[k].name)+(MENSAJEROS_DATA[k].tipo==='temporal'?' (apoyo temporal)':'')+'</option>').join('');
+}
+function renderFinesSemanaCfg(){
+  const c=cfgFS();
+  const set=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html;};
+  set('fsMananaA',opcionesMensajeroCfg(c.manana.a));
+  set('fsMananaB',opcionesMensajeroCfg(c.manana.b));
+  set('fsTarde',opcionesMensajeroCfg(c.tarde.id,'Sin asignar'));
+  set('fsHlf',opcionesMensajeroCfg(c.hlf.id,'Nadie (HLF / CYMA se cubren desde HES)'));
+  const este=document.getElementById('fsMananaEste');
+  if(este){
+    const hoy=slotsFinDeSemana(sabadoDe(new Date()))||[];
+    const cubre=hoy.filter(x=>x.tipo==='manana').map(x=>x.id);
+    este.innerHTML='<option value="ambos">Ambos (sin rotación)</option><option value="a">'+escAttr(MENSAJEROS_DATA[c.manana.a]?.name||'Primero')+'</option><option value="b">'+escAttr(MENSAJEROS_DATA[c.manana.b]?.name||'Segundo')+'</option>';
+    este.value=cubre.length>1||!c.manana.ancla?'ambos':(cubre[0]===c.manana.a?'a':'b');
+  }
+  const hlfEste=document.getElementById('fsHlfEste');
+  if(hlfEste){
+    const sab=sabadoDe(new Date());
+    const trabaja=(slotsFinDeSemana(sab)||[]).some(x=>x.tipo==='hlf');
+    hlfEste.value=trabaja?'si':'no';
+  }
+  renderResumenFinde();
+}
+function leerFinesSemanaCfg(){
+  const v=id=>document.getElementById(id)?.value||'';
+  const sab=cronFechaStr(sabadoDe(new Date()));
+  const a=v('fsMananaA')||FS_DEF.manana.a, b=v('fsMananaB')||FS_DEF.manana.b, este=v('fsMananaEste')||'ambos';
+  return {
+    manana:{a,b,ancla:este==='ambos'?null:sab,inicia:este==='ambos'?null:(este==='a'?a:b)},
+    tarde:{id:v('fsTarde')||null},
+    hlf:{id:v('fsHlf')||null,ancla:sab,trabaja:v('fsHlfEste')!=='no'},
+  };
+}
+function renderResumenFinde(){
+  const el=document.getElementById('fsResumen');
+  if(!el)return;
+  const sab=sabadoDe(new Date()), dom=new Date(sab);dom.setDate(dom.getDate()+1);
+  const txt=d=>(slotsFinDeSemana(d)||[]).map(x=>(MENSAJEROS_DATA[x.id]?.name||x.id)+' '+hDec2Txt(x.ini)+'–'+hDec2Txt(x.fin)+(x.tipo==='hlf'?' (HLF / CYMA)':' (HES)')).join(' · ')||'Sin cobertura de día';
+  el.innerHTML='<strong>Este fin de semana</strong><br>Sábado '+cronFechaStr(sab)+': '+escAttr(txt(sab))+'<br>Domingo: '+escAttr(txt(dom))
+    +'<br>Nocturno 19:00–07:00: Ebert y Víctor (rotación 3x3). Domingo y sábados de descanso de HLF / CYMA: sus vueltas pasan al equipo activo de HES.';
+}
+
+// ── 4. Asignación inteligente: turno (incl. fines de semana), ausencias y empalmes ──
+const DURACION_DEF_MIN=60, MARGEN_TRASLADO_MIN=15;
+function minDeHora(h){const m=String(h||'').match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null;}
+function empalmesMensajero(k,fecha,hora,durMin,excluirId){
+  const t=minDeHora(hora);if(t==null)return [];
+  const dur=(durMin||DURACION_DEF_MIN)+MARGEN_TRASLADO_MIN;
+  const choca=(ini,fin)=>t<fin&&ini<t+dur;
+  const out=[];
+  (APP.solicitudes||[]).forEach(s=>{
+    if(s.id===excluirId||s.mensajeroId!==k||s.cancelada||s.status==='completada'||!s.hora)return;
+    if(fechaVueltaStr(s)!==fecha)return;
+    const i=minDeHora(s.hora);if(i==null)return;
+    if(choca(i,i+(Number(s.duracionEstimada)||DURACION_DEF_MIN)+MARGEN_TRASLADO_MIN))out.push({tipo:'vuelta',ref:s.folio||s.id,hora:s.hora});
+  });
+  (APP.bloqueosAgenda||[]).forEach(b=>{
+    if(b.idMensajero!==k||b.fecha!==fecha)return;
+    const i=minDeHora(b.horaInicio),f=minDeHora(b.horaFin);
+    if(i!=null&&f!=null&&choca(i,f))out.push({tipo:'bloqueo',ref:b.concepto||'Horario apartado',hora:b.horaInicio});
+  });
+  return out;
+}
+function motivoAusencia(k,fecha){
+  const ev=getAusenciaParaFecha(k,fecha);
+  if(!ev)return '';
+  const priv=APP.role==='admin'?(AUS.lista||[]).find(a=>a.id===ev.id):null;
+  return priv?(AUS_TIPOS[priv.motivo]||'Ausencia'):getAusenciaInfo(ev).label;
+}
+// Devuelve {disponibles:[{k,cubre,carga}], excluidos:[{k,motivos[]}]}
+function asignacionInteligente(unidad,fecha,hora,excluirId){
+  unidad=normUnidadId(unidad);
+  const d=new Date(fecha+'T'+(hora||'00:00')+':00');
+  const esHoy=fecha===cronFechaStr(new Date());
+  const disponibles=[],excluidos=[];
+  Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&MENSAJEROS_DATA[k].activo!==false).forEach(k=>{
+    const m=MENSAJEROS_DATA[k], motivos=[];
+    let turno=false;try{turno=enTurno(k,d,0);}catch(e){}
+    if(!turno)motivos.push('Fuera de turno a esa hora');
+    const aus=motivoAusencia(k,fecha);if(aus)motivos.push(aus);
+    const st=APP.mensajeroEstatus[k];
+    if(esHoy&&(st==='fuera_turno'||st==='libre'))motivos.push(stLabel(st,false));
+    const emp=empalmesMensajero(k,fecha,hora,DURACION_DEF_MIN,excluirId);
+    if(emp.length)motivos.push('Empalme con '+emp[0].ref+' ('+emp[0].hora+')');
+    if(motivos.length)excluidos.push({k,motivos});
+    else disponibles.push({k,cubre:!!unidad&&(m.unidades||[]).includes(unidad),carga:cargaMensajero(k)});
+  });
+  disponibles.sort((a,b)=>(b.cubre-a.cubre)||(a.carga-b.carga)||MENSAJEROS_DATA[a.k].name.localeCompare(MENSAJEROS_DATA[b.k].name));
+  return {disponibles,excluidos};
+}
+// Primera hora (en pasos de 15 min, hasta 24 h después) con alguien disponible
+function siguienteHoraLibre(unidad,fecha,hora,excluirId){
+  let d=new Date(fecha+'T'+(hora||'00:00')+':00');
+  for(let i=1;i<=96;i++){
+    d=new Date(d.getTime()+15*60000);
+    const f=cronFechaStr(d),h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    const r=asignacionInteligente(unidad,f,h,excluirId);
+    if(r.disponibles.length)return {fecha:f,hora:h,k:r.disponibles[0].k};
+  }
+  return null;
+}
+function horaDeSolicitud(s){return s.hora||(()=>{const t=tCreacionMs(s);const d=t?new Date(t):new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');})();}
+// Opciones del selector de asignación, validadas para esa solicitud
+function opcionesAsignacionInteligenteHTML(s,placeholder){
+  if(!s)return opcionesAsignacionHTML(placeholder);
+  const fecha=fechaVueltaStr(s)||cronFechaStr(new Date());
+  const r=asignacionInteligente(s.unidadNegocio||s.areaGroup,fecha,horaDeSolicitud(s),s.id);
+  const opt=(k,txt)=>'<option value="'+k+'">'+escAttr(txt)+'</option>';
+  return '<option value="">'+(placeholder||'Asignar mensajero...')+'</option>'
+    +(r.disponibles.length?'<optgroup label="Disponibles (turno, sin ausencia ni empalme)">'+r.disponibles.map(x=>opt(x.k,MENSAJEROS_DATA[x.k].name+(x.cubre?' · cubre la unidad':'')+' · '+x.carga+' activas')).join('')+'</optgroup>':'')
+    +(r.excluidos.length?'<optgroup label="Con restricción (solo si Coordinación lo decide)">'+r.excluidos.map(x=>opt(x.k,MENSAJEROS_DATA[x.k].name+' — '+x.motivos.join(', '))).join('')+'</optgroup>':'');
+}
+
+// ── 5. Avisos de asignación (en la app; persistidos en Firestore + chat del folio) ──
+const NOTIF={prev:null};
+function notificarCambiosSolicitudes(lista){
+  const prev=NOTIF.prev;
+  NOTIF.prev={};
+  lista.forEach(s=>{NOTIF.prev[s.id]={m:s.mensajeroId||null,a:s.asignadaEn||null};});
+  if(!prev)return; // primer snapshot: solo memoriza
+  lista.forEach(s=>{
+    const p=prev[s.id]||{m:null,a:null};
+    if(APP.role==='mensajero'&&APP.user&&s.mensajeroId===APP.user.id&&p.m!==APP.user.id&&!s.cancelada&&s.status!=='completada'){
+      showToast('Nueva vuelta asignada'+(s.asignadaPorCoordinacion?' por Coordinación':'')+': '+(s.folio||s.id)+' · '+(s.area||''),'info');
+      try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+    }
+    if(APP.role==='area'&&s.areaId===APP.areaSesion&&s.asignadaPorCoordinacion&&s.asignadaEn&&p.a!==s.asignadaEn&&!s.cancelada){
+      showToast('Tu folio '+(s.folio||s.id)+' fue asignado por Coordinación','ok');
+    }
+  });
+}
+async function avisarAsignacionEnChat(solId,texto){
+  if(!window.db||!window.fbFns)return;
+  const{collection,addDoc}=window.fbFns;
+  try{await addDoc(collection(window.db,'solicitudes',solId,'mensajes'),{autorRol:'coordinacion',autorNombre:(APP.user?.name||'Coordinación').slice(0,120),texto:String(texto).slice(0,1000),creadoEn:new Date().toISOString()});}
+  catch(e){console.warn('chat aviso:',e);}
+}
+
+// ── 6. Nueva solicitud desde Coordinación / Dirección ──
+const NS={unidad:null};
+function abrirNuevaSolicitudCoord(){
+  if(APP.role!=='admin')return;
+  const sel=document.getElementById('nsArea');
+  if(sel)sel.innerHTML='<option value="">Selecciona el área solicitante...</option>'
+    +AREAS.filter(a=>a.id!=='transporte').map(a=>'<option value="'+a.id+'">'+escAttr(a.name)+'</option>').join('')
+    +'<option value="__otra">Otra área (escribir)</option>';
+  ['nsAreaOtra','nsUnidadOtro','nsNecesidad','nsDestino','nsObs'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  const ahora=new Date(Date.now()+15*60000);
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v;};
+  set('nsSolicitante',APP.user?.name||'');
+  set('nsFecha',cronFechaStr(new Date()));
+  set('nsHora',String(ahora.getHours()).padStart(2,'0')+':'+String(Math.floor(ahora.getMinutes()/5)*5).padStart(2,'0'));
+  set('nsPrioridad','media');
+  const rec=document.getElementById('nsRecoleccion');if(rec)rec.checked=false;
+  NS.unidad=null;NS.elegido=null;
+  selNsArea();
+  renderNsUnidades();
+  renderNsAsignacion();
+  openModal('nuevaSolModal');
+}
+function selNsArea(){
+  const v=document.getElementById('nsArea')?.value||'';
+  const o=document.getElementById('nsAreaOtra');if(o)o.style.display=v==='__otra'?'block':'none';
+  const a=AREAS.find(x=>x.id===v);
+  if(a&&a.group==='MMS'&&!NS.unidad){NS.unidad='MMS';renderNsUnidades();}
+  renderNsAsignacion();
+}
+function renderNsUnidades(){
+  const el=document.getElementById('nsUnidades');if(!el)return;
+  el.innerHTML=UNIDADES_NEGOCIO.map(u=>'<button type="button" class="ind-chip '+u.cls+(NS.unidad===u.id?' sel':'')+'" onclick="selNsUnidad(\''+u.id+'\')">'+escAttr(u.nombre)+'</button>').join('');
+  const o=document.getElementById('nsUnidadOtro');if(o)o.style.display=NS.unidad==='OTROS'?'block':'none';
+}
+function selNsUnidad(u){NS.unidad=u;renderNsUnidades();renderNsAsignacion();}
+function elegirNs(k){NS.elegido=k;renderNsAsignacion();}
+function usarHoraNs(fecha,hora){
+  const f=document.getElementById('nsFecha'),h=document.getElementById('nsHora');
+  if(f)f.value=fecha;if(h)h.value=hora;
+  renderNsAsignacion();
+}
+function renderNsAsignacion(){
+  const el=document.getElementById('nsAsignacion');if(!el)return;
+  const fecha=document.getElementById('nsFecha')?.value||'', hora=document.getElementById('nsHora')?.value||'';
+  if(!NS.unidad||!fecha||!hora){el.innerHTML='<div class="exec-note">Elige unidad, fecha y hora para ver quién puede tomar la vuelta.</div>';return;}
+  const r=asignacionInteligente(NS.unidad,fecha,hora);
+  if(NS.elegido&&!r.disponibles.some(x=>x.k===NS.elegido))NS.elegido=null;
+  if(!NS.elegido&&r.disponibles.length)NS.elegido=r.disponibles[0].k;
+  let h='';
+  if(r.disponibles.length){
+    h+='<div class="ai-list">'+r.disponibles.map(x=>'<label class="ai-opt'+(NS.elegido===x.k?' sel':'')+'"><input type="radio" name="nsMens" '+(NS.elegido===x.k?'checked':'')+' onchange="elegirNs(\''+x.k+'\')"> '
+      +'<strong>'+escAttr(MENSAJEROS_DATA[x.k].name)+'</strong> · '+(x.cubre?'cubre '+escAttr(unidadNombre(NS.unidad)):'apoyo (cascada)')+' · '+x.carga+' vuelta'+(x.carga!==1?'s':'')+' activa'+(x.carga!==1?'s':'')
+      +(MENSAJEROS_DATA[x.k].tipo==='temporal'?' · apoyo temporal':'')+'</label>').join('')+'</div>';
+  } else {
+    const sig=siguienteHoraLibre(NS.unidad,fecha,hora);
+    h+='<div class="cob-box cob-warn"><div class="cob-title">'+ic('alert')+' Sin mensajero disponible a esa hora</div>'
+      +'Nadie cumple turno, sin ausencia y sin empalme. Envía la vuelta a la Bolsa de Vueltas o muévela a la siguiente hora libre.'
+      +(sig?'<div style="margin-top:6px;">Siguiente hora libre: <strong>'+escAttr(sig.hora)+'</strong>'+(sig.fecha!==fecha?' del '+escAttr(sig.fecha):'')+' con '+escAttr(MENSAJEROS_DATA[sig.k].name)
+        +' <button type="button" class="sol-btn" onclick="usarHoraNs(\''+sig.fecha+'\',\''+sig.hora+'\')">Usar esa hora</button></div>':'')
+      +'</div><div data-cv>'+controlVehicularHTML()+'</div>';
+  }
+  if(r.excluidos.length)h+='<details class="ai-excl"><summary>No disponibles ('+r.excluidos.length+')</summary>'
+    +r.excluidos.map(x=>'<div>'+escAttr(MENSAJEROS_DATA[x.k].name)+': '+escAttr(x.motivos.join(', '))+'</div>').join('')+'</details>';
+  el.innerHTML=h;
+  const bA=document.getElementById('btnNsAsignar');if(bA)bA.style.display=r.disponibles.length?'block':'none';
+}
+function leerNuevaSolicitud(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const areaSel=v('nsArea');
+  const area=AREAS.find(a=>a.id===areaSel);
+  const areaOtra=v('nsAreaOtra');
+  if(!areaSel)return {error:'Selecciona el área solicitante'};
+  if(areaSel==='__otra'&&areaOtra.length<2)return {error:'Escribe el nombre del área solicitante'};
+  if(!NS.unidad)return {error:'Selecciona la unidad de negocio'};
+  if(NS.unidad==='OTROS'&&!v('nsUnidadOtro'))return {error:'Escribe el nombre de la unidad o empresa aliada'};
+  if(!v('nsSolicitante'))return {error:'Escribe quién solicita'};
+  if(!v('nsNecesidad'))return {error:'Describe la necesidad'};
+  if(!v('nsDestino'))return {error:'Escribe el destino'};
+  const fecha=v('nsFecha'),hora=v('nsHora');
+  if(!fecha)return {error:'Selecciona la fecha'};
+  if(!hora)return {error:'Selecciona la hora'};
+  const hoy=cronFechaStr(new Date());
+  if(fecha<hoy)return {error:'La fecha ya pasó: elige hoy o una fecha futura'};
+  if(fecha===hoy&&minDeHora(hora)<new Date().getHours()*60+new Date().getMinutes()-5)return {error:'La hora ya pasó: elige una hora futura'};
+  return {
+    areaId:area?area.id:'otros', area:area?area.name:areaOtra.slice(0,60), areaGroup:area?area.group:'HES',
+    unidadNegocio:NS.unidad, unidadNegocioOtro:NS.unidad==='OTROS'?v('nsUnidadOtro').slice(0,80):null,
+    solicitante:v('nsSolicitante').slice(0,80), prioridad:['alta','media','baja'].includes(v('nsPrioridad'))?v('nsPrioridad'):'media',
+    necesidad:v('nsNecesidad').slice(0,500), destino:v('nsDestino').slice(0,200), observaciones:v('nsObs').slice(0,500),
+    hora, fecha, esFutura:fecha!==hoy, recoleccion:!!document.getElementById('nsRecoleccion')?.checked,
+  };
+}
+async function crearSolicitudCoord(modo){
+  const d=leerNuevaSolicitud();
+  if(d.error){showToast(d.error,'warn');return;}
+  const mid=modo==='asignar'?NS.elegido:null;
+  if(modo==='asignar'&&!MENSAJEROS_DATA[mid]){showToast('Elige un mensajero disponible o envía a la Bolsa','warn');return;}
+  if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
+  const{doc,setDoc,serverTimestamp}=window.fbFns;
+  const folio=generateFolio(), ahora=new Date().toISOString(), quien=APP.user?.name||'Coordinación';
+  const m=mid?MENSAJEROS_DATA[mid]:null, v=mid?getVehiculoHoy(mid):null;
+  const tl=[tlEntrada('creada','Creada por Coordinación para '+d.area)];
+  tl.push(m?tlEntrada('asignada',m.name):tlEntrada('bolsa'));
+  const data={
+    folio, area:d.area, areaId:d.areaId, areaGroup:d.areaGroup,
+    unidadNegocio:d.unidadNegocio, unidadNegocioOtro:d.unidadNegocioOtro,
+    solicitante:d.solicitante, prioridad:d.prioridad, necesidad:d.necesidad, hora:d.hora, destino:d.destino, observaciones:d.observaciones,
+    mensajeroId:m?mid:null, mensajeroNombre:m?m.name:'PENDIENTE DE ASIGNAR',
+    resolucion:m?'mensajero':'pendiente', pendienteAsignar:!m, enviadaABolsa:!m,
+    asignadaPorCoordinacion:!!m, asignadaEn:m?ahora:null, asignadaPor:m?quien:null,
+    vehiculoAsignado:v?{id:v.id,nombre:v.nombre,placas:v.placas||''}:null,
+    recoleccion:d.recoleccion, hitos:{solicitada:ahora}, compartirMapa:false, apoyoOperativo:false,
+    creadorUid:SESION.user?.uid||null, creadaPorRol:'coordinacion', creadaPor:quien,
+    status:m?'en_proceso':'pendiente', cancelada:false, codigo:null, transporte:null,
+    timeline:tl, timestamp:serverTimestamp(), tiempoCreado:ahora,
+    turno:getCurrentShift(), fechaProgramada:d.esFutura?d.fecha:null,
+  };
+  try{
+    await setDoc(doc(window.db,'solicitudes',folio),data);
+  }catch(e){console.error('crearSolicitudCoord:',e);showToast('No se pudo crear la solicitud','warn');return;}
+  if(m)avisarAsignacionEnChat(folio,'Asignada por Coordinación a '+m.name+'. Folio '+folio+'. Usen este chat para notas y ubicación de recolección.');
+  closeModal('nuevaSolModal');
+  showToast('Folio '+folio+(m?' asignado a '+m.name:' enviado a la Bolsa de Vueltas'),'ok');
+  try{enviarWebhookRouteIQ('vuelta_mensajeria',{folio,fecha:d.fecha,hora:d.hora,area:d.area,responsable:m?m.name:'PENDIENTE DE ASIGNAR',motivo:d.necesidad,estatus:m?'en_proceso':'pendiente',urgente:d.prioridad==='alta'?'Sí':'No',observaciones:d.observaciones||''});}catch(e){}
+}
+
+// ── 7. Expediente del mensajero (expedientes_mensajeros/{mensajeroId}, solo Coordinación y el propio mensajero) ──
+const EXP={lista:{},unsub:null,editando:null};
+const LIC_TIPOS=['A (automovilista)','B (taxi / servicio)','C (transporte de carga ligera)','D (chofer de transporte)','E (carga pesada)','Motociclista','Federal','Otra'];
+function listenExpedientesAdmin(){
+  if(APP.role!=='admin'||EXP.unsub||!window.db||!window.fbFns)return;
+  const{collection,onSnapshot}=window.fbFns;
+  EXP.unsub=onSnapshot(collection(window.db,'expedientes_mensajeros'),snap=>{
+    EXP.lista={};snap.docs.forEach(d=>{EXP.lista[d.id]=d.data();});
+    try{renderEquipo();}catch(e){}
+    if(document.getElementById('screen-admin-dash')?.classList.contains('active'))renderAdminDash();
+  },e=>console.warn('expedientes:',e));
+}
+function detenerExpedientesAdmin(){if(EXP.unsub){try{EXP.unsub();}catch(e){} EXP.unsub=null;}}
+function licenciaEstado(exp){
+  const v=exp&&exp.licencia&&exp.licencia.vence;
+  if(!v)return null;
+  const dias=Math.floor((new Date(v+'T23:59:59')-Date.now())/86400000);
+  if(dias<0)return {cls:'lic-vencida',txt:'Licencia vencida ('+v+')',dias};
+  if(dias<30)return {cls:'lic-porvencer',txt:'Licencia vence en '+dias+' día'+(dias!==1?'s':'')+' ('+v+')',dias};
+  return {cls:'lic-ok',txt:'Licencia vigente hasta '+v,dias};
+}
+function expedienteCamposHTML(p){
+  return '<div class="exp-foto-row"><div class="exp-foto" id="'+p+'FotoPrev">'+ic('user')+'</div>'
+    +'<div class="field-group" style="flex:1;"><div class="field-label">Foto (opcional)</div><input class="field-input" type="file" accept="image/*" id="'+p+'Foto" onchange="cargarImagenExp(this,\''+p+'FotoPrev\',180)"></div></div>'
+    +'<div class="two-col"><div class="field-group"><div class="field-label">Teléfono</div><input class="field-input" type="tel" id="'+p+'Tel" maxlength="20" placeholder="10 dígitos"></div>'
+    +'<div class="field-group"><div class="field-label">Tipo de personal</div><select class="field-input" id="'+p+'TipoP"><option value="fijo">Fijo</option><option value="temporal">Apoyo temporal</option></select></div></div>'
+    +'<div class="two-col"><div class="field-group"><div class="field-label">Contacto de emergencia</div><input class="field-input" id="'+p+'EmNom" maxlength="60" placeholder="Nombre"></div>'
+    +'<div class="field-group"><div class="field-label">Teléfono de emergencia</div><input class="field-input" type="tel" id="'+p+'EmTel" maxlength="20" placeholder="10 dígitos"></div></div>'
+    +'<div class="section-label" style="margin-top:4px;">'+ic('file')+' Licencia de conducir</div>'
+    +'<div class="two-col"><div class="field-group"><div class="field-label">Número</div><input class="field-input" id="'+p+'LicNum" maxlength="30"></div>'
+    +'<div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="'+p+'LicTipo"><option value="">Seleccionar...</option>'+LIC_TIPOS.map(t=>'<option>'+escAttr(t)+'</option>').join('')+'</select></div></div>'
+    +'<div class="field-group"><div class="field-label">Vencimiento</div><input class="field-input" type="date" id="'+p+'LicVence"></div>'
+    +'<div class="field-group"><div class="field-label">Foto de la licencia o enlace (opcional)</div><input class="field-input" type="file" accept="image/*" id="'+p+'LicFoto" onchange="cargarImagenExp(this,null,900)">'
+    +'<input class="field-input" id="'+p+'LicUrl" maxlength="300" placeholder="o pega un enlace https://..." style="margin-top:6px;"></div>';
+}
+function montarCamposExpediente(contId,p){
+  const c=document.getElementById(contId);
+  if(c&&!c.dataset.montado){c.innerHTML=expedienteCamposHTML(p);c.dataset.montado='1';}
+}
+// Reduce la imagen en el navegador (JPEG) antes de guardarla en Firestore
+function cargarImagenExp(input,prevId,max){
+  const f=input.files&&input.files[0];
+  if(!f)return;
+  if(!/^image\//.test(f.type)){showToast('Selecciona una imagen','warn');input.value='';return;}
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,max/Math.max(img.width,img.height));
+      const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      const url=cv.toDataURL('image/jpeg',max>300?0.6:0.75);
+      if(url.length>380000){showToast('La imagen es muy pesada; usa un enlace','warn');input.value='';return;}
+      input.dataset.url=url;
+      if(prevId){const p=document.getElementById(prevId);if(p)p.innerHTML='<img src="'+url+'" alt="">';}
+    };
+    img.src=fr.result;
+  };
+  fr.readAsDataURL(f);
+}
+function leerExpediente(p){
+  const v=id=>(document.getElementById(p+id)?.value||'').trim();
+  const foto=document.getElementById(p+'Foto')?.dataset.url||null;
+  const licFoto=document.getElementById(p+'LicFoto')?.dataset.url||null;
+  const url=v('LicUrl');
+  if(url&&!/^https:\/\//i.test(url))return {error:'El enlace de la licencia debe empezar con https://'};
+  const exp={telefono:v('Tel').slice(0,20),tipoPersonal:v('TipoP')==='temporal'?'temporal':'fijo',
+    contactoEmergencia:{nombre:v('EmNom').slice(0,60),telefono:v('EmTel').slice(0,20)},
+    licencia:{numero:v('LicNum').slice(0,30),tipo:v('LicTipo').slice(0,40),vence:v('LicVence')||null,url:url||null},
+    actualizadoEn:new Date().toISOString()};
+  if(foto)exp.foto=foto;
+  if(licFoto)exp.licencia.foto=licFoto;
+  return exp;
+}
+function llenarExpediente(p,exp){
+  exp=exp||{};
+  const set=(id,val)=>{const e=document.getElementById(p+id);if(e)e.value=val||'';};
+  set('Tel',exp.telefono);set('TipoP',exp.tipoPersonal||'fijo');
+  set('EmNom',exp.contactoEmergencia?.nombre);set('EmTel',exp.contactoEmergencia?.telefono);
+  set('LicNum',exp.licencia?.numero);set('LicTipo',exp.licencia?.tipo);set('LicVence',exp.licencia?.vence);set('LicUrl',exp.licencia?.url);
+  ['Foto','LicFoto'].forEach(x=>{const e=document.getElementById(p+x);if(e){e.value='';delete e.dataset.url;}});
+  const prev=document.getElementById(p+'FotoPrev');
+  if(prev)prev.innerHTML=exp.foto?'<img src="'+escAttr(exp.foto)+'" alt="">':ic('user');
+}
+function abrirExpediente(mid){
+  const m=MENSAJEROS_DATA[mid];if(!m)return;
+  EXP.editando=mid;
+  montarCamposExpediente('exCampos','ex');
+  const t=document.getElementById('expedienteSub');if(t)t.textContent=m.name+(m.tipo==='temporal'?' · apoyo temporal':' · fijo');
+  const exp={...(expDe(mid)||{})};
+  if(!exp.tipoPersonal)exp.tipoPersonal=m.tipo==='temporal'?'temporal':'fijo';
+  llenarExpediente('ex',exp);
+  const lic=licenciaEstado(exp);
+  const est=document.getElementById('expedienteLic');
+  if(est)est.innerHTML=lic?'<span class="lic-badge '+lic.cls+'">'+escAttr(lic.txt)+'</span>':'';
+  const ver=document.getElementById('expedienteLicVer');
+  if(ver)ver.innerHTML=exp.licencia?.foto?'<img class="exp-lic-img" src="'+escAttr(exp.licencia.foto)+'" alt="Licencia">':(exp.licencia?.url?'<a href="'+escAttr(exp.licencia.url)+'" target="_blank" rel="noopener noreferrer">Ver licencia</a>':'');
+  openModal('expedienteModal');
+}
+async function guardarExpediente(){
+  const mid=EXP.editando;if(!mid)return;
+  const exp=leerExpediente('ex');
+  if(exp.error){showToast(exp.error,'warn');return;}
+  exp.nombre=MENSAJEROS_DATA[mid]?.name||'';
+  exp.mensajeroId=mid;
+  exp.actualizadoPor=APP.user?.name||'Coordinación';
+  if(!window.db||!window.fbFns)return;
+  const{doc,setDoc,updateDoc}=window.fbFns;
+  try{
+    await setDoc(doc(window.db,'expedientes_mensajeros',mid),exp,{merge:true});
+    // El tipo de personal también vive en la ficha (fichas dinámicas)
+    const dyn=(APP.mensajerosDyn||[]).find(x=>x.id===mid);
+    if(dyn&&dyn.tipo!==exp.tipoPersonal)await updateDoc(doc(window.db,'mensajeros',mid),{tipo:exp.tipoPersonal});
+    closeModal('expedienteModal');
+    showToast('Expediente guardado','ok');
+  }catch(e){console.error(e);showToast('No se pudo guardar el expediente','warn');}
+}
+function alertasLicencias(){
+  return Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&MENSAJEROS_DATA[k].activo!==false)
+    .map(k=>({k,l:licenciaEstado(expDe(k))})).filter(x=>x.l&&x.l.cls!=='lic-ok');
+}
+
+// ── 8. Ausencias y Permisos (RH) ──
+// eventos/{id}: bloqueo operativo visible para el motor de asignación (tipo 'ausencia', sin motivo).
+// ausencias/{id}: motivo y observaciones, solo Coordinación (una incapacidad es dato sensible).
+const AUS={lista:[],unsub:null};
+const AUS_TIPOS={vacaciones:'Vacaciones',permiso:'Permiso',incapacidad:'Incapacidad',falta:'Falta'};
+function listenAusenciasAdmin(){
+  if(APP.role!=='admin'||AUS.unsub||!window.db||!window.fbFns)return;
+  const{collection,onSnapshot}=window.fbFns;
+  AUS.unsub=onSnapshot(collection(window.db,'ausencias'),snap=>{
+    AUS.lista=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderAusencias();
+  },e=>console.warn('ausencias:',e));
+}
+function detenerAusenciasAdmin(){if(AUS.unsub){try{AUS.unsub();}catch(e){} AUS.unsub=null;}}
+function renderAusencias(){
+  const sel=document.getElementById('ausMensajero');
+  if(sel&&!sel.dataset.v){sel.innerHTML=opcionesMensajeroCfg('', 'Selecciona mensajero...');}
+  const el=document.getElementById('ausList');if(!el)return;
+  const hoy=cronFechaStr(new Date());
+  const lista=AUS.lista.filter(a=>a.estado!=='cancelada'&&(a.fechaFin||a.fecha)>=hoy)
+    .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+  el.innerHTML=lista.length?lista.map(a=>{
+    const activa=a.fecha<=hoy;
+    return '<div class="team-row"><div class="team-info"><div class="team-name">'+escAttr(MENSAJEROS_DATA[a.mensajeroId]?.name||a.mensajeroId)
+      +'<span class="badge-temp">'+escAttr(AUS_TIPOS[a.motivo]||a.motivo)+'</span>'+(activa?'<span class="badge-temp" style="background:var(--red-pale);color:var(--red);">Activa</span>':'')+'</div>'
+      +escAttr(a.fecha)+(a.fechaFin&&a.fechaFin!==a.fecha?' al '+escAttr(a.fechaFin):'')+(a.observaciones?'<br>'+escAttr(a.observaciones):'')+'</div>'
+      +'<div class="team-actions"><button class="btn-cancel" onclick="cancelarAusencia(\''+a.id+'\')">'+(activa?'Terminar':'Cancelar')+'</button></div></div>';
+  }).join(''):'<div class="exec-note">Sin ausencias activas ni programadas.</div>';
+}
+async function registrarAusencia(){
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const mid=v('ausMensajero'), motivo=v('ausTipo'), fecha=v('ausInicio'), fin=v('ausFin')||v('ausInicio'), obs=v('ausObs').slice(0,300);
+  if(!MENSAJEROS_DATA[mid]){showToast('Selecciona el mensajero','warn');return;}
+  if(!AUS_TIPOS[motivo]){showToast('Selecciona el tipo de ausencia','warn');return;}
+  if(!fecha){showToast('Indica la fecha de inicio','warn');return;}
+  if(fin<fecha){showToast('La fecha fin no puede ser anterior al inicio','warn');return;}
+  if(!window.db||!window.fbFns)return;
+  const{doc,writeBatch}=window.fbFns;
+  const id='aus_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const ahora=new Date().toISOString(), quien=APP.user?.name||'Coordinación';
+  const b=writeBatch(window.db);
+  b.set(doc(window.db,'eventos',id),{titulo:'Ausencia',fecha,fechaFin:fin,hrIn:'',hrOut:'',mensajero:mid,tipo:'ausencia',tipoOtros:null,obs:'',marcadoNoOp:true,origen:'rh',creadoEn:ahora});
+  b.set(doc(window.db,'ausencias',id),{mensajeroId:mid,motivo,fecha,fechaFin:fin,observaciones:obs,estado:'activa',creadoEn:ahora,creadoPor:quien});
+  try{await b.commit();}catch(e){console.error(e);showToast('No se pudo registrar la ausencia','warn');return;}
+  if(!(APP.eventos||[]).some(e=>e.id===id))APP.eventos=[...(APP.eventos||[]),{id,fecha,fechaFin:fin,mensajero:mid,tipo:'ausencia',marcadoNoOp:true}];
+  ['ausObs','ausInicio','ausFin'].forEach(x=>{const e=document.getElementById(x);if(e)e.value='';});
+  const huecos=huecosCobertura(fecha,fin);
+  const al=document.getElementById('ausAlerta');
+  if(al)al.innerHTML=huecos.length?'<div class="cob-box cob-warn"><div class="cob-title">'+ic('alert')+' Turnos sin cobertura</div>'
+    +huecos.slice(0,8).map(x=>escAttr(x.fecha+' '+x.hora)).join(' · ')+(huecos.length>8?' y '+(huecos.length-8)+' más':'')
+    +'. Activa un apoyo temporal o ajusta la matriz de turnos.</div>':'';
+  showToast('Ausencia registrada'+(huecos.length?'. Atención: hay turnos sin cobertura':''),huecos.length?'warn':'ok');
+}
+async function cancelarAusencia(id){
+  const a=AUS.lista.find(x=>x.id===id);if(!a)return;
+  if(!confirm('Terminar o cancelar esta ausencia? El mensajero vuelve a estar disponible para asignación.'))return;
+  const{doc,updateDoc}=window.fbFns;
+  const ahora=new Date().toISOString(), hoy=cronFechaStr(new Date());
+  try{
+    // Si ya empezó, se cierra ayer (queda el historial); si es futura, se cancela
+    if(a.fecha<hoy){
+      const ayer=cronFechaStr(new Date(Date.now()-86400000));
+      await updateDoc(doc(window.db,'eventos',id),{fechaFin:ayer,actualizadoEn:ahora});
+      await updateDoc(doc(window.db,'ausencias',id),{fechaFin:ayer,estado:'terminada',actualizadoEn:ahora});
+    } else {
+      await updateDoc(doc(window.db,'eventos',id),{marcadoNoOp:false,canceladaEn:ahora});
+      await updateDoc(doc(window.db,'ausencias',id),{estado:'cancelada',actualizadoEn:ahora});
+    }
+    showToast('Ausencia actualizada','ok');
+  }catch(e){console.error(e);showToast('No se pudo actualizar','warn');}
+}
+// Horas de muestra en las que siempre debe haber al menos un mensajero en turno
+function huecosCobertura(desde,hasta){
+  const out=[];
+  const d=new Date(desde+'T00:00:00'), fin=new Date((hasta||desde)+'T00:00:00');
+  for(let i=0;i<31&&d<=fin;i++,d.setDate(d.getDate()+1)){
+    const f=cronFechaStr(d), w=d.getDay();
+    const horas=(w===0||w===6)?['09:00','15:00','22:00']:['09:00','13:00','17:30','22:00'];
+    horas.forEach(h=>{
+      const t=new Date(f+'T'+h+':00');
+      const pool=Object.keys(MENSAJEROS_DATA).filter(k=>{try{return !MENSAJEROS_DATA[k].historico&&enTurno(k,t,0)&&!getAusenciaParaFecha(k,f);}catch(e){return false;}});
+      if(!pool.length)out.push({fecha:f,hora:h});
+    });
+  }
+  return out;
+}
+
+// ── 9. Dashboard ejecutivo (CRM) ──
+const DASH={rango:'hoy',unidad:'TODAS',chips:{}};
+const DASH_CHIPS={pend:'Solo pendientes',sin4h:'Sin cerrar >4h',inc:'Con incidencia',queja:'Con queja/comentario'};
+function esSinCerrar4h(s){
+  if(s.cancelada||s.status==='completada')return false;
+  if(String(s.codigo)!=='52'&&String(s.codigo)!=='58')return false;
+  const t=t58Ms(s)||t52Ms(s)||tsMs(s.asignadaEn);
+  return !!t&&Date.now()-t>4*3600000;
+}
+function tieneIncidencia(s){return !!(s.resultado&&s.resultado!=='completada'&&IMPUTABLE_RESULTADO[s.resultado]);}
+function foliosConRetro(){const m={};(RETRO.admin||[]).forEach(r=>{if(r.folio)m[String(r.folio)]=(m[String(r.folio)]||[]).concat(r);});return m;}
+function dashDesde(){
+  const d=new Date();d.setHours(0,0,0,0);
+  if(DASH.rango==='semana'){const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);}
+  if(DASH.rango==='mes')d.setDate(1);
+  return cronFechaStr(d);
+}
+function dashVueltas(){
+  const desde=dashDesde(), hasta=cronFechaStr(new Date());
+  const retro=foliosConRetro();
+  return todasLasVueltas().filter(s=>{
+    const f=fechaVueltaStr(s);
+    if(!f||f<desde||f>hasta)return false;
+    if(DASH.unidad!=='TODAS'&&normUnidadId(s.unidadNegocio||s.areaGroup)!==DASH.unidad)return false;
+    if(DASH.chips.pend&&(s.status==='completada'||s.cancelada))return false;
+    if(DASH.chips.sin4h&&!esSinCerrar4h(s))return false;
+    if(DASH.chips.inc&&!tieneIncidencia(s))return false;
+    if(DASH.chips.queja&&!retro[String(s.folio||s.id)])return false;
+    return true;
+  });
+}
+function setDashRango(r){DASH.rango=r;if(r!=='hoy')cargarDatosIndicadores();renderAdminDash();}
+function setDashUnidad(u){DASH.unidad=u;renderAdminDash();}
+function toggleDashChip(c){DASH.chips[c]=!DASH.chips[c];renderAdminDash();}
+function renderDashFiltros(){
+  const el=document.getElementById('dashFiltros');if(!el)return;
+  el.innerHTML='<div class="crm-seg">'+[['hoy','Hoy'],['semana','Semana'],['mes','Mes']].map(([k,t])=>'<button type="button" class="'+(DASH.rango===k?'sel':'')+'" onclick="setDashRango(\''+k+'\')">'+t+'</button>').join('')+'</div>'
+    +'<div class="ind-chips" style="margin-top:0;">'+[{id:'TODAS',nombre:'Todas',cls:'bu-otros'},...UNIDADES_NEGOCIO].map(u=>'<button type="button" class="ind-chip '+u.cls+(DASH.unidad===u.id?' sel':'')+'" onclick="setDashUnidad(\''+u.id+'\')">'+escAttr(u.nombre)+'</button>').join('')+'</div>'
+    +'<div class="ind-chips" style="margin-top:0;">'+Object.keys(DASH_CHIPS).map(c=>'<button type="button" class="ind-chip crm-chip'+(DASH.chips[c]?' sel':'')+'" onclick="toggleDashChip(\''+c+'\')">'+DASH_CHIPS[c]+'</button>').join('')+'</div>';
+}
+function folioBtn(s){return '<button type="button" class="folio-link" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')">'+escAttr(s.folio||s.id)+'</button>';}
+function renderDashKpis(lista){
+  const el=document.getElementById('dashKpis');if(!el)return;
+  const vivas=lista.filter(s=>!s.cancelada);
+  const base=vivas.filter(s=>s.resolucion!=='autoservicio_area');
+  const ok=base.filter(s=>s.status==='completada'&&(!s.resultado||s.resultado==='completada')).length;
+  const pct=base.length?Math.round(ok*100/base.length):0;
+  const sin4=todasLasVueltas().filter(esSinCerrar4h).filter(s=>DASH.unidad==='TODAS'||normUnidadId(s.unidadNegocio||s.areaGroup)===DASH.unidad);
+  const inc=vivas.filter(tieneIncidencia);
+  const retroAb=(RETRO.admin||[]).filter(r=>r.estado!=='resuelto');
+  const apoyo=vivas.filter(s=>s.apoyoOperativo||s.resolucion==='apoyo_paramedicos').length;
+  const auto=vivas.filter(s=>s.resolucion==='autoservicio_area').length;
+  const porFolio=id=>(APP.solicitudes||[]).concat(IND.archivo||[]).find(s=>String(s.folio||s.id)===String(id));
+  const retroLinks=retroAb.filter(r=>r.folio).slice(0,3).map(r=>{const s=porFolio(r.folio);return s?folioBtn(s):'<span class="folio-link">'+escAttr(r.folio)+'</span>';});
+  el.innerHTML=
+    '<div class="crm-kpi"><div class="crm-kpi-lbl">'+ic('package')+' Total de vueltas</div><div class="crm-kpi-num">'+vivas.length+'</div><div class="crm-kpi-sub">'+pct+'% de cumplimiento ('+ok+' de '+base.length+')</div><div class="crm-bar"><i style="width:'+pct+'%"></i></div></div>'
+    +'<div class="crm-kpi'+(sin4.length?' alerta':'')+'"><div class="crm-kpi-lbl">'+ic('timer')+' Sin cerrar (>4h en 52/58)</div><div class="crm-kpi-num">'+sin4.length+'</div><div class="crm-kpi-sub">'+(sin4.length?sin4.slice(0,4).map(folioBtn).join(' '):'Sin cierres olvidados')+'</div></div>'
+    +'<div class="crm-kpi'+(inc.length+retroAb.length?' aviso':'')+'"><div class="crm-kpi-lbl">'+ic('alert')+' Incidencias / quejas abiertas</div><div class="crm-kpi-num">'+(inc.length+retroAb.length)+'</div><div class="crm-kpi-sub">'+inc.length+' incidencia'+(inc.length!==1?'s':'')+' · '+retroAb.length+' en buzón'+((inc.length||retroLinks.length)?'<br>'+inc.slice(0,3).map(folioBtn).concat(retroLinks).join(' '):'')+'</div></div>'
+    +'<div class="crm-kpi"><div class="crm-kpi-lbl">'+ic('lifebuoy')+' Contingencias</div><div class="crm-kpi-num">'+(apoyo+auto)+'</div><div class="crm-kpi-sub">Apoyo Paramédicos: '+apoyo+' · Autoservicio Área: '+auto+'</div></div>';
+}
+function barrasSVG(datos){
+  const max=Math.max(1,...datos.map(d=>d.v)), n=datos.length||1, W=320,H=130,pad=18, bw=(W-pad)/n;
+  const pico=datos.reduce((a,d)=>d.v>a.v?d:a,{v:-1});
+  return '<svg class="crm-svg" viewBox="0 0 '+W+' '+(H+18)+'" preserveAspectRatio="none" role="img" aria-label="Volumen de vueltas">'
+    +datos.map((d,i)=>{const h=Math.round((d.v/max)*(H-14));const x=pad+i*bw+bw*0.15;
+      return '<rect x="'+x.toFixed(1)+'" y="'+(H-h)+'" width="'+(bw*0.7).toFixed(1)+'" height="'+h+'" rx="2" style="fill:'+(d===pico&&d.v>0?'var(--amber)':'var(--iq-green)')+'"><title>'+escAttr(d.l)+': '+d.v+'</title></rect>'
+        +(d.v?'<text x="'+(x+bw*0.35).toFixed(1)+'" y="'+(H-h-3)+'" text-anchor="middle" class="crm-svg-v">'+d.v+'</text>':'')
+        +((n<=12||i%Math.ceil(n/12)===0)?'<text x="'+(x+bw*0.35).toFixed(1)+'" y="'+(H+13)+'" text-anchor="middle" class="crm-svg-l">'+escAttr(d.l)+'</text>':'');}).join('')
+    +'<line x1="'+pad+'" y1="'+H+'" x2="'+W+'" y2="'+H+'" style="stroke:var(--iq-border)"/></svg>'
+    +(pico.v>0?'<div class="crm-nota">Pico de saturación: <strong>'+escAttr(pico.l)+'</strong> ('+pico.v+' vueltas)</div>':'');
+}
+function renderDashBarras(lista){
+  const el=document.getElementById('dashBarras');if(!el)return;
+  const tit=document.getElementById('dashBarrasTit');
+  let datos=[];
+  if(DASH.rango==='hoy'){
+    if(tit)tit.textContent='Volumen por franja horaria (hoy)';
+    for(let h=6;h<=23;h++)datos.push({l:String(h).padStart(2,'0'),v:0});
+    lista.forEach(s=>{const h=Math.floor((minDeHora(horaDeSolicitud(s))||0)/60);const d=datos.find(x=>+x.l===h);if(d)d.v++;});
+  } else {
+    if(tit)tit.textContent='Volumen por día';
+    const d=new Date(dashDesde()+'T00:00:00'), hoy=new Date();
+    while(cronFechaStr(d)<=cronFechaStr(hoy)){datos.push({f:cronFechaStr(d),l:String(d.getDate()),v:0});d.setDate(d.getDate()+1);}
+    lista.forEach(s=>{const x=datos.find(y=>y.f===fechaVueltaStr(s));if(x)x.v++;});
+  }
+  el.innerHTML=barrasSVG(datos);
+}
+function renderDashDona(lista){
+  const el=document.getElementById('dashDona');if(!el)return;
+  const vals=UNIDADES_NEGOCIO.map(u=>({u,v:lista.filter(s=>normUnidadId(s.unidadNegocio||s.areaGroup)===u.id).length}));
+  const tot=vals.reduce((a,x)=>a+x.v,0);
+  const R=42,C=2*Math.PI*R;let off=0;
+  const arcos=tot?vals.filter(x=>x.v).map(x=>{const len=C*x.v/tot;const a='<circle class="'+x.u.cls+'" cx="60" cy="60" r="'+R+'" fill="none" stroke-width="18" style="stroke:var(--bu)" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 60 60)"><title>'+escAttr(x.u.nombre)+': '+x.v+'</title></circle>';off+=len;return a;}).join('')
+    :'<circle cx="60" cy="60" r="'+R+'" fill="none" stroke-width="18" style="stroke:var(--iq-border)"/>';
+  el.innerHTML='<div class="crm-dona"><svg viewBox="0 0 120 120" class="crm-dona-svg" role="img" aria-label="Distribución por unidad">'+arcos
+    +'<text x="60" y="58" text-anchor="middle" class="crm-dona-n">'+tot+'</text><text x="60" y="72" text-anchor="middle" class="crm-svg-l">vueltas</text></svg>'
+    +'<div class="crm-leyenda">'+vals.map(x=>'<div class="'+x.u.cls+'"><i style="background:var(--bu)"></i>'+escAttr(x.u.nombre)+'<strong>'+x.v+'</strong><span>'+(tot?Math.round(x.v*100/tot):0)+'%</span></div>').join('')+'</div></div>';
+}
+function esperaTxt(s){
+  const t=tCreacionMs(s);if(!t)return '—';
+  const m=Math.max(0,Math.round((Date.now()-t)/60000));
+  return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min';
+}
+function renderDashBolsa(){
+  const el=document.getElementById('dashBolsa');if(!el)return;
+  const bolsa=solsEnBolsa();
+  const urg=(APP.solicitudes||[]).filter(s=>s.status==='pendiente'&&s.prioridad==='alta'&&!s.cancelada&&!s.mensajeroId&&!bolsa.includes(s));
+  const filas=bolsa.concat(urg).filter(s=>DASH.unidad==='TODAS'||normUnidadId(s.unidadNegocio||s.areaGroup)===DASH.unidad);
+  const cnt=document.getElementById('dashBolsaCnt');if(cnt)cnt.textContent=filas.length?'('+filas.length+')':'';
+  if(!filas.length){el.innerHTML='<div class="exec-note">Sin vueltas por asignar.</div>';return;}
+  el.innerHTML='<div class="tbl-wrap"><table class="crm-tbl"><thead><tr><th>Folio</th><th>Unidad</th><th>Área</th><th>Destino</th><th>Prioridad</th><th>Espera</th><th>Asignar</th></tr></thead><tbody>'
+    +filas.map(s=>'<tr><td>'+folioBtn(s)+'</td><td>'+unidadTagHTML(s)+'</td><td>'+escAttr(s.area||'')+'</td><td>'+escAttr(s.destino||'—')+'</td>'
+      +'<td><span class="sol-prio '+(s.prioridad||'baja')+'">'+escAttr((s.prioridad||'baja').toUpperCase())+'</span></td><td>'+escAttr(esperaTxt(s))+'</td>'
+      +'<td class="crm-asig"><select class="sol-select" id="dsel-'+s.id+'">'+opcionesAsignacionInteligenteHTML(s)+'</select><button class="sol-btn" onclick="asignarDesdeDash(\''+s.id+'\')">Asignar</button></td></tr>').join('')
+    +'</tbody></table></div>';
+}
+async function asignarDesdeDash(id){
+  const v=document.getElementById('dsel-'+id)?.value;
+  if(!v){showToast('Selecciona mensajero','warn');return;}
+  await asignarMensajeroASolicitud(id,v);
+}
+function renderDashProd(){
+  const el=document.getElementById('dashProd');if(!el)return;
+  const hoy=cronFechaStr(new Date());
+  const deHoy=(APP.solicitudes||[]).filter(s=>fechaVueltaStr(s)===hoy&&!s.cancelada);
+  const circ=idsEnCircuito(deHoy);
+  const ids=Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&MENSAJEROS_DATA[k].activo!==false);
+  el.innerHTML='<div class="tbl-wrap"><table class="crm-tbl"><thead><tr><th>Mensajero</th><th>Estatus</th><th>Vueltas hoy</th><th>En circuito</th><th>Prom. 52→59</th><th>Sin cerrar</th></tr></thead><tbody>'
+    +ids.map(k=>{
+      const mias=deHoy.filter(s=>s.mensajeroId===k);
+      const t=prom(mias.map(s=>{const a=t52Ms(s)||t58Ms(s),e=t59Ms(s);return a&&e?Math.round((e-a)/60000):null;}));
+      const abiertas=(APP.solicitudes||[]).filter(s=>s.mensajeroId===k&&!s.cancelada&&s.status!=='completada');
+      const st=APP.mensajeroEstatus[k]||'disponible';
+      const enT=(()=>{try{return enTurno(k,new Date(),0.5);}catch(e){return false;}})();
+      return '<tr><td><strong>'+escAttr(MENSAJEROS_DATA[k].name)+'</strong>'+(MENSAJEROS_DATA[k].tipo==='temporal'?' <span class="badge-temp">Apoyo</span>':'')+'</td>'
+        +'<td>'+(enT||st!=='disponible'?escAttr(stLabel(st,false)):'Fuera de horario')+'</td><td>'+mias.length+'</td><td>'+mias.filter(s=>circ.has(s.id)).length+'</td>'
+        +'<td>'+(t==null?'—':t+' min')+'</td><td>'+(abiertas.length?abiertas.slice(0,3).map(folioBtn).join(' ')+(abiertas.length>3?' +'+(abiertas.length-3):''):'0')+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+function renderDashAlertas(){
+  const el=document.getElementById('dashAlertas');if(!el)return;
+  const out=[];
+  const inact=areasSinActividad();
+  const lic=alertasLicencias();
+  const hoy=cronFechaStr(new Date()), en7=cronFechaStr(new Date(Date.now()+6*86400000));
+  const huecos=huecosCobertura(hoy,en7);
+  if(huecos.length)out.push('<div class="crm-alerta rojo">'+ic('alert')+' <strong>Turnos sin cobertura</strong> en los próximos 7 días: '+escAttr(huecos.slice(0,5).map(x=>x.fecha.slice(5)+' '+x.hora).join(', '))+(huecos.length>5?'…':'')+'</div>');
+  if(lic.length)out.push('<div class="crm-alerta ambar">'+ic('file')+' <strong>Licencias:</strong> '+lic.map(x=>escAttr(MENSAJEROS_DATA[x.k].name+' — '+x.l.txt)).join(' · ')+'</div>');
+  const ia=document.getElementById('dashInactivas');
+  if(ia)ia.innerHTML=inact.length?inact.map(x=>'<div class="exec-alert-row"><span>'+escAttr(x.a.name)+'</span><span>'+(x.ult?x.dh+' días hábiles · última '+cronFechaStr(new Date(x.ult)):'Sin vueltas registradas')+'</span></div>').join('')
+    +'<div class="exec-note">Más de 5 días hábiles sin registrar vueltas: revisar si están pidiendo favores por fuera de la app.</div>':'<div class="exec-note">Todas las áreas con usuario registraron vueltas en los últimos 5 días hábiles.</div>';
+  el.innerHTML=out.join('');
+}
+// Ficha completa del folio para Coordinación: datos, chat, trazabilidad y comentarios ligados
+function verFolioAdmin(id){
+  const s=(APP.solicitudes||[]).find(x=>x.id===id||x.folio===id)||(IND.archivo||[]).find(x=>x.id===id||x.folio===id);
+  if(!s){showToast('Folio no encontrado','warn');return;}
+  const cont=document.getElementById('folioModalBody');if(!cont)return;
+  document.getElementById('folioModalTit').textContent='Folio '+(s.folio||s.id);
+  cont.innerHTML='<div class="activa-head">'+unidadTagHTML(s)+'<span class="sol-prio '+(s.prioridad||'baja')+'">'+escAttr((s.prioridad||'baja').toUpperCase())+'</span>'
+    +(s.creadaPorRol==='coordinacion'?'<span class="badge-coord">'+ic('shield')+' Creada por Coordinación</span>':'')+'</div>'
+    +'<div class="activa-det">'+ic('map-pin')+' '+escAttr(s.area||'')+' → '+escAttr(s.destino||'—')+'<br>'+ic('clipboard')+' '+escAttr(s.necesidad||'')
+    +'<br>'+ic('user')+' '+escAttr(s.solicitante||'')+' · '+ic('clock')+' '+escAttr(s.hora||'—')+(s.fechaProgramada?' · '+escAttr(s.fechaProgramada):'')
+    +'<br>'+ic('bike')+' '+escAttr(nombreAsignadoAdmin(s))+' · '+escAttr(tipoResolucion(s))+'</div>'
+    +'<div class="tl-sub">'+ic('clock')+' Trazabilidad</div>'+timelineHTML(s,true)
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"><button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat del folio</button>'
+    +(s.pendienteAsignar&&!s.cancelada?'<button class="sol-btn" onclick="closeModal(\'folioModal\');openAsignar(\''+s.id+'\',\''+escAttr(s.area||'')+'\')">Asignar</button>':'')+'</div>';
+  openModal('folioModal');
+}
+function renderAdminDashCRM(){
+  renderDashFiltros();
+  const lista=dashVueltas();
+  renderDashKpis(lista);
+  renderDashBarras(lista);
+  renderDashDona(lista);
+  renderDashBolsa();
+  renderDashProd();
+  renderDashAlertas();
+}
+
+function expDe(k){
+  if(EXP.lista[k])return EXP.lista[k];
+  const c=(typeof usuarioDeFicha==='function')?usuarioDeFicha(k):null;
+  return c&&EXP.lista[c.uid]?EXP.lista[c.uid]:null;
+}
+function expedienteTieneDatos(e){
+  return !!(e&&(e.foto||e.telefono||e.contactoEmergencia?.nombre||e.contactoEmergencia?.telefono||e.licencia?.numero||e.licencia?.vence||e.licencia?.url||e.licencia?.foto));
+}
+// El formulario de registro ya está en el DOM: monta los campos del expediente
+try{montarCamposExpediente('rgCampos','rg');}catch(e){}
+
 // ════════════════════════════════════════════════════
 // VERSION CHECK
 // ════════════════════════════════════════════════════
-const ROUTEIQ_VERSION = '3.0.0';
+const ROUTEIQ_VERSION = '3.1.0';
 function checkVersion(){
   try{
     const stored = localStorage.getItem('routeiq_version');

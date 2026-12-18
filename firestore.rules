@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // ════════════════════════════════════════════════════════════════
-// RouteIQ's Mensajería — Firestore Security Rules (Fase 3: roles por cuenta)
+// RouteIQ's Mensajería — Firestore Security Rules (Fase 3: roles por cuenta; Fase 4: expediente, ausencias, trazabilidad)
 //
 // Cada persona entra con Firebase Auth (correo o teléfono + contraseña). Su
 // rol y estado viven en usuarios/{uid}:
@@ -107,7 +107,10 @@ service cloud.firestore {
       allow create: if (isSolicitante() || isCoord())
         && request.resource.data.get('creadorUid', null) == request.auth.uid
         && (isCoord() || request.resource.data.areaId == perfil().get('areaId', ''))
-        && isValidSolicitud(request.resource.data);
+        && isValidSolicitud(request.resource.data)
+        // Fase 4: solo Coordinación crea "por cuenta de un área" o nace asignada por Coordinación
+        && (isCoord() || (request.resource.data.get('creadaPorRol', 'area') == 'area'
+                          && request.resource.data.get('asignadaPorCoordinacion', false) == false));
       // Coordinación y mensajeros operan la vuelta (52/58/59, tomar de la Bolsa,
       // resultado). El solicitante solo cancela o ajusta solicitudes de su área,
       // sin tocar la asignación, el mapa compartido ni el apoyo operativo.
@@ -119,7 +122,7 @@ service cloud.firestore {
                 && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                      'mensajeroId', 'mensajeroNombre', 'apoyoOperativo', 'compartirMapa',
                      'asignadaPorCoordinacion', 'asignadaPor', 'asignadaEn', 'vehiculoAsignado',
-                     'creadorUid', 'areaId', 'resolucion', 'pendienteAsignar'])));
+                     'creadorUid', 'areaId', 'resolucion', 'pendienteAsignar', 'creadaPorRol'])));
       // checkAutoArchive() (Coordinación) mueve a solicitudes_archivo y borra aquí.
       allow delete: if isCoord();
 
@@ -190,7 +193,11 @@ service cloud.firestore {
         && isValidUnidadNegocio(d)
         && isValidFechaProgramada(d)
         && isValidTransporte(d)
-        && isValidResolucion(d);
+        && isValidResolucion(d)
+        && (!('creadaPorRol' in d) || d.creadaPorRol in ['area', 'coordinacion'])
+        && (!('timeline' in d) || (d.timeline is list && d.timeline.size() <= 80))
+        && (!('vehiculoAutoservicio' in d) || d.vehiculoAutoservicio == null
+            || (d.vehiculoAutoservicio is string && d.vehiculoAutoservicio.size() <= 80));
     }
 
     // Tipo de resolución (auditoría). Autoservicio del área: el departamento
@@ -405,10 +412,48 @@ service cloud.firestore {
     }
 
     // ---------- eventos (ausencias / bloqueos de agenda) ----------
+    // Las ausencias de RH (origen 'rh') solo las crea o cambia Coordinación; el
+    // evento no lleva el motivo (ese vive en ausencias/{id}, solo Coordinación).
     match /eventos/{eventoId} {
       allow read: if activo();
-      allow create, update: if isCoord() || isMensajero();
+      allow create: if isCoord() || (isMensajero() && request.resource.data.get('origen', '') != 'rh');
+      allow update: if isCoord() || (isMensajero() && resource.data.get('origen', '') != 'rh'
+                                     && request.resource.data.get('origen', '') != 'rh');
       allow delete: if isCoord();
+    }
+
+    // ---------- ausencias (RH: vacaciones, permiso, incapacidad, falta) ----------
+    // Dato sensible (una incapacidad es información de salud): solo Coordinación.
+    match /ausencias/{ausenciaId} {
+      allow read: if isCoord();
+      allow create, update: if isCoord()
+        && request.resource.data.motivo in ['vacaciones', 'permiso', 'incapacidad', 'falta']
+        && request.resource.data.mensajeroId is string
+        && request.resource.data.fecha is string
+        && request.resource.data.get('fechaFin', request.resource.data.fecha) >= request.resource.data.fecha
+        && request.resource.data.get('observaciones', '').size() <= 300
+        && request.resource.data.estado in ['activa', 'terminada', 'cancelada'];
+      allow delete: if false; // se cancela o se termina, nunca se borra
+    }
+
+    // ---------- expedientes_mensajeros (foto, emergencia, licencia) ----------
+    // Datos personales: Coordinación y el propio mensajero (por su ficha o por su
+    // uid si se registró por primera vez). El mensajero solo lo crea al registrarse.
+    match /expedientes_mensajeros/{mid} {
+      allow read: if isCoord() || esMiFicha(mid) || (isSignedIn() && request.auth.uid == mid);
+      allow create: if isValidExpediente(request.resource.data)
+        && (isCoord() || (isSignedIn() && request.auth.uid == mid));
+      allow update: if isCoord() && isValidExpediente(request.resource.data);
+      allow delete: if false;
+    }
+    function isValidExpediente(d) {
+      return !('pin' in d)
+        && (!('foto' in d) || (d.foto is string && d.foto.size() <= 400000))
+        && (!('telefono' in d) || (d.telefono is string && d.telefono.size() <= 20))
+        && (!('tipoPersonal' in d) || d.tipoPersonal in ['fijo', 'temporal'])
+        && (!('licencia' in d) || (d.licencia is map
+            && d.licencia.get('foto', '').size() <= 400000
+            && (d.licencia.get('url', null) == null || d.licencia.url.matches('^https://.{1,290}$'))));
     }
 
     // ---------- bloqueos_agenda (mensajero apartando su propio tiempo) ----------

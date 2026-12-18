@@ -221,7 +221,8 @@ function hojaVueltas_(vueltas, tz) {
   const circ = marcarCircuitos_(vueltas);
   const filas = [['Folio', 'Fecha', 'Hora creación', 'Hora 52', 'Hora 58', 'Hora 59', 'Unidad de negocio',
     'Área', 'Destino', 'Mensajero', 'Tipo de resolución', 'Prioridad', 'Estatus', 'Resultado',
-    'Recolección y regreso', 'Agrupada en circuito', 'Min. atención (creación-52)', 'Min. entrega (58-59)', 'Cancelada']];
+    'Recolección y regreso', 'Agrupada en circuito', 'Min. atención (creación-52)', 'Min. entrega (58-59)', 'Cancelada',
+    'Resolución (código)', 'Creada por', 'Vehículo autoservicio', 'Trazabilidad']];
   vueltas.sort(function (a, b) { return (tCreacion_(a) || 0) - (tCreacion_(b) || 0); }).forEach(function (s) {
     const c = tCreacion_(s), a = t52_(s), r = t58_(s), e = t59_(s);
     filas.push([
@@ -229,9 +230,30 @@ function hojaVueltas_(vueltas, tz) {
       unidadLabel_(s), s.area || '', s.destino || '', nombreMensajero_(s), tipoResolucion_(s),
       s.prioridad || '', s.cancelada ? 'cancelada' : (s.status || ''), RESULTADO_LABEL[s.resultado] || s.resultado || '',
       s.recoleccion ? 'Sí' : 'No', circ[s._id] ? 'Sí' : 'No', minutos_(c, a || r), minutos_(r, e), s.cancelada ? 'Sí' : 'No',
+      s.resolucion || '', s.creadaPorRol === 'coordinacion' ? 'Coordinación' : 'Área solicitante',
+      s.vehiculoAutoservicio || '', timelineTexto_(s, tz),
     ]);
   });
   return filas;
+}
+
+// Fase 4: trazabilidad del folio (solicitudes.timeline) en una celda:
+// "08:10 Creada (Ana · Área solicitante) | 08:15 Asignada: Pedro (Diana · Coordinación) | ..."
+const TIMELINE_LABEL = {
+  creada: 'Creada', asignada: 'Asignada', reasignada: 'Reasignada', bolsa: 'Enviada a Bolsa', tomada: 'Tomada de la Bolsa',
+  apoyo: 'Apoyo Operativo / Paramédicos', autoservicio: 'Autoservicio del área', c52: '52 Enterado', c58: '58 En ruta',
+  recolectada: 'Recolectada', c59: '59 Entregada', cancelada: 'Cancelada',
+};
+const ROL_LABEL = { coordinacion: 'Coordinación', mensajero: 'Mensajero', area: 'Área solicitante' };
+function timelineTexto_(s, tz) {
+  const tl = Array.isArray(s.timeline) ? s.timeline.slice() : [];
+  tl.sort(function (a, b) { return String(a.hora || '').localeCompare(String(b.hora || '')); });
+  return tl.map(function (e) {
+    const t = aFecha_(e.hora);
+    const quien = [e.actor, ROL_LABEL[e.rol]].filter(function (x) { return x; }).join(' · ');
+    return (t ? fmt_(t, tz, 'dd/MM HH:mm') + ' ' : '') + (TIMELINE_LABEL[e.evento] || e.evento)
+      + (e.detalle ? ': ' + e.detalle : '') + (quien ? ' (' + quien + ')' : '');
+  }).join(' | ').slice(0, 45000);
 }
 
 function hojaProductividad_(vueltas, tiempoExtra, mensajeros, tz) {
