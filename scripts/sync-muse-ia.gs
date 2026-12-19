@@ -222,7 +222,7 @@ function hojaVueltas_(vueltas, tz) {
   const filas = [['Folio', 'Fecha', 'Hora creación', 'Hora 52', 'Hora 58', 'Hora 59', 'Unidad de negocio',
     'Área', 'Destino', 'Mensajero', 'Tipo de resolución', 'Prioridad', 'Estatus', 'Resultado',
     'Recolección y regreso', 'Agrupada en circuito', 'Min. atención (creación-52)', 'Min. entrega (58-59)', 'Cancelada',
-    'Resolución (código)', 'Creada por', 'Vehículo autoservicio', 'Trazabilidad']];
+    'Resolución (código)', 'Creada por', 'Vehículo autoservicio', 'Trazabilidad', 'Archivada sin cerrar']];
   vueltas.sort(function (a, b) { return (tCreacion_(a) || 0) - (tCreacion_(b) || 0); }).forEach(function (s) {
     const c = tCreacion_(s), a = t52_(s), r = t58_(s), e = t59_(s);
     filas.push([
@@ -231,7 +231,7 @@ function hojaVueltas_(vueltas, tz) {
       s.prioridad || '', s.cancelada ? 'cancelada' : (s.status || ''), RESULTADO_LABEL[s.resultado] || s.resultado || '',
       s.recoleccion ? 'Sí' : 'No', circ[s._id] ? 'Sí' : 'No', minutos_(c, a || r), minutos_(r, e), s.cancelada ? 'Sí' : 'No',
       s.resolucion || '', s.creadaPorRol === 'coordinacion' ? 'Coordinación' : 'Área solicitante',
-      s.vehiculoAutoservicio || '', timelineTexto_(s, tz),
+      s.vehiculoAutoservicio || '', timelineTexto_(s, tz), s.archivadaSinCerrar ? 'Sí' : 'No',
     ]);
   });
   return filas;
@@ -242,7 +242,7 @@ function hojaVueltas_(vueltas, tz) {
 const TIMELINE_LABEL = {
   creada: 'Creada', asignada: 'Asignada', reasignada: 'Reasignada', bolsa: 'Enviada a Bolsa', tomada: 'Tomada de la Bolsa',
   apoyo: 'Apoyo Operativo / Paramédicos', autoservicio: 'Autoservicio del área', c52: '52 Enterado', c58: '58 En ruta',
-  recolectada: 'Recolectada', c59: '59 Entregada', cancelada: 'Cancelada',
+  recolectada: 'Recolectada', c59: '59 Entregada', cancelada: 'Cancelada', archivada: 'Archivada (más de 14 días)',
 };
 const ROL_LABEL = { coordinacion: 'Coordinación', mensajero: 'Mensajero', area: 'Área solicitante' };
 function timelineTexto_(s, tz) {

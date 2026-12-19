@@ -177,7 +177,11 @@ service cloud.firestore {
         && request.resource.data.archivadoEn is string
         && (request.resource.data.get('status', '') == 'completada'
             || request.resource.data.get('status', '') == 'cancelada'
-            || request.resource.data.get('cancelada', false) == true);
+            || request.resource.data.get('cancelada', false) == true
+            // Fase 4.2: "Archivar vueltas >14 días" también mueve las pendientes o sin
+            // cerrar, marcadas para auditoría (Muse IA e histórico).
+            || (request.resource.data.get('archivadaSinCerrar', false) == true
+                && request.resource.data.get('archivoMotivo', '') == 'antiguedad_14d'));
       allow update, delete: if false;
     }
 

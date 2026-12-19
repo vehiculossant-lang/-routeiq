@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.19-v2-fase4-1';
+window.APP_VERSION='2026.12.19-v2-fase4-2';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1194,6 +1194,21 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
   .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start;}
   .adm-grid .adm-full{grid-column:1 / -1;}
 }
+/* ── Fase 4.2: incidencias detalladas, vista activa de 14 días, autoservicio en la Bolsa ── */
+.inc-lista{margin-top:10px;display:flex;flex-direction:column;gap:6px;max-height:520px;overflow-y:auto;}
+.inc-item{background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:9px 11px;}
+.inc-item-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;}
+.inc-item-det{font-size:12px;color:var(--text-secondary);margin-top:5px;line-height:1.5;}
+.inc-fecha{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--text-muted);}
+.inc-imp{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;}
+.inc-imp.area{background:var(--amber-pale);color:#92400E;}
+.inc-imp.ruta{background:var(--blue-pale);color:var(--blue);}
+.inc-imp.queja{background:var(--red-pale);color:var(--red);}
+.sols-vista{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:9px 12px;margin-bottom:12px;}
+.sols-vista-txt{flex:1;min-width:220px;font-size:12px;color:var(--text-secondary);display:flex;gap:6px;align-items:flex-start;line-height:1.5;}
+.btn-archivar{display:inline-flex;align-items:center;gap:6px;background:#FFFFFF;border:1px solid var(--iq-border2);color:var(--text-primary);border-radius:999px;padding:7px 13px;font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;}
+.btn-archivar:disabled{opacity:.5;cursor:default;}
+.bolsa-auto{margin-top:8px;background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:10px 12px;}
 </style>
 </head>
 <body>
@@ -2164,6 +2179,7 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
         <div class="crm-top">
           <div class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Solicitudes</div>
         </div>
+        <div class="sols-vista" id="solsVista"></div>
         <div id="bolsaCoordWrap" style="display:none;margin-bottom:14px;">
           <div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas · por asignar <span id="bolsaCount"></span></div>
           <div id="adminBolsaList"></div>
@@ -2226,7 +2242,8 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
         <div id="buzonAdminList"></div>
         </div>
         <div id="indPanel-indicadores">
-        <div class="section-label"><svg class=ic><use href=#i-chart></use></svg> Indicadores directivos</div>
+        <div class="section-label"><svg class=ic><use href=#i-alert></use></svg> Incidencias, auditoría y reportes</div>
+        <p class="exec-note" style="margin:0 0 10px;">Las métricas generales, gráficas y productividad por mensajero están en el Dashboard. Aquí queda el detalle que no aparece allá.</p>
         <div class="ind-filtros">
           <div class="two-col">
             <div class="field-group" style="margin-bottom:0;"><div class="field-label">Desde</div><input class="field-input" type="date" id="indDesde" onchange="cambioRangoIndicadores()"></div>
@@ -2235,67 +2252,26 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
           <div class="ind-chips" id="indUnidades"></div>
         </div>
         <div id="indDirectivos"></div>
-        <button class="btn btn-primary" onclick="exportarReporteCSV()"><svg class=ic><use href=#i-file></use></svg> Exportar Reporte CSV / Excel</button>
-        <div class="exec-note" id="indArchivoNota"></div>
-        <button class="btn btn-secondary" onclick="ampliarHistoricoIndicadores()"><svg class=ic><use href=#i-archive></use></svg> Ampliar a todo el histórico archivado</button>
-        <div class="section-label" style="margin-top:16px;">Vista rápida</div>
-        <div class="period-row">
-          <button class="period-btn" onclick="setPeriod('hoy',this)">Hoy</button>
-          <button class="period-btn active" onclick="setPeriod('semana',this)">Esta semana</button>
-          <button class="period-btn" onclick="setPeriod('mes',this)">Este mes</button>
-        </div>
-        <div class="section-label">Métricas generales</div>
-        <div class="kpi-grid">
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-package></use></svg></div><div class="kpi-num g" id="iTotal">0</div><div class="kpi-label">Total vueltas</div></div>
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-check></use></svg></div><div class="kpi-num gr" id="iComp">0</div><div class="kpi-label">Completadas</div></div>
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-timer></use></svg></div><div class="kpi-num" style="color:var(--blue);" id="iTiempo">8.3</div><div class="kpi-label">Min. respuesta</div></div>
-          <div class="kpi-card"><div class="kpi-icon"><svg class=ic><use href=#i-siren></use></svg></div><div class="kpi-num am" id="iUrg">0</div><div class="kpi-label">Urgentes</div></div>
-        </div>
-        <div class="form-card">
-          <div class="section-label">Vueltas por mensajero</div>
-          <div class="bar-chart" id="iBarMens"></div>
-          <div style="height:8px;"></div>
-          <div id="iRanking"></div>
-        </div>
-        <div class="form-card">
-          <div class="section-label">Distribución por prioridad</div>
-          <div class="donut-wrap">
-            <svg width="90" height="90" viewBox="0 0 100 100">
-              <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(15,23,42,0.07)" stroke-width="14"/>
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#DC2626" stroke-width="14" stroke-dasharray="71.6 238.8" stroke-dashoffset="0" transform="rotate(-90 50 50)"/>
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#D97706" stroke-width="14" stroke-dasharray="107.5 238.8" stroke-dashoffset="-71.6" transform="rotate(-90 50 50)"/>
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#059669" stroke-width="14" stroke-dasharray="59.7 238.8" stroke-dashoffset="-179.1" transform="rotate(-90 50 50)"/>
-              <text x="50" y="46" text-anchor="middle" font-size="13" font-weight="700" fill="white" font-family="DM Mono" id="donutTotal">0</text>
-              <text x="50" y="57" text-anchor="middle" font-size="8" fill="rgba(15,23,42,0.4)" font-family="Sora">vueltas</text>
-            </svg>
-            <div class="donut-legend">
-              <div class="legend-item"><div class="legend-dot" style="background:var(--red);"></div><div class="legend-label"><i class=dot-r></i> Alta</div><div class="legend-val" id="iPrioAlta">0</div></div>
-              <div class="legend-item"><div class="legend-dot" style="background:var(--amber);"></div><div class="legend-label"><i class=dot-a></i> Media</div><div class="legend-val" id="iPrioMedia">0</div></div>
-              <div class="legend-item"><div class="legend-dot" style="background:var(--iq-green);"></div><div class="legend-label"><i class=dot-g></i> Baja</div><div class="legend-val" id="iPrioBaja">0</div></div>
-            </div>
+
+        <!-- EXPORTACIÓN CSV / EXCEL -->
+        <div class="form-card" style="margin-bottom:14px;">
+          <div class="section-label"><svg class=ic><use href=#i-file></use></svg> Exportación CSV / Excel</div>
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Reporte del periodo y la unidad elegidos arriba (vueltas, tiempos, incidencias y productividad), listo para Excel.</p>
+          <button class="btn btn-primary" onclick="exportarReporteCSV()"><svg class=ic><use href=#i-file></use></svg> Exportar Reporte CSV / Excel</button>
+          <div class="exec-note" id="indArchivoNota"></div>
+          <button class="btn btn-secondary" onclick="ampliarHistoricoIndicadores()"><svg class=ic><use href=#i-archive></use></svg> Ampliar a todo el histórico archivado</button>
+          <div class="section-label" style="margin-top:14px;">Historial completo por fechas</div>
+          <div class="two-col" style="margin-bottom:10px;">
+            <div><label style="font-size:11px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Desde</label><input class="field-input" type="date" id="exFrom"></div>
+            <div><label style="font-size:11px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Hasta</label><input class="field-input" type="date" id="exTo"></div>
           </div>
+          <button class="btn-excel" onclick="downloadCSV()"><svg class=ic><use href=#i-chart></use></svg> Descargar Excel (.csv)</button>
         </div>
-        <div class="form-card">
-          <div class="section-label">Solicitudes por área</div>
-          <div id="iAreaChart"></div>
-        </div>
-        <div class="form-card">
-          <div class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Resultado de vueltas (vueltas con incidencia)</div>
-          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.4;">No todas las vueltas terminan en entrega. Aquí se ve qué tanto pasa y por qué área, para conversar con datos — sin exponer a nadie en el grupo.</p>
-          <div id="iResultadoVueltas" style="max-height:500px;overflow-y:auto;"></div>
-        </div>
-        <div class="form-card">
-          <div class="section-label">Horas pico</div>
-          <div class="heatmap" id="iHeatmap"></div>
-          <div class="heat-labels" id="iHeatLabels"></div>
-        </div>
-        <div class="form-card">
-          <div class="section-label"><svg class=ic><use href=#i-alarm></use></svg> Tiempo extra semanal</div>
-          <div id="iExtraChart"></div>
-        </div>
+
         <!-- HISTORIAL BUSCADOR -->
         <div class="form-card" style="margin-bottom:14px;">
-          <div class="section-label"><svg class=ic><use href=#i-search></use></svg> Buscar en historial</div>
+          <div class="section-label"><svg class=ic><use href=#i-search></use></svg> Búsqueda en histórico archivado</div>
+          <p class="exec-note" style="margin:0 0 10px;">Busca en las solicitudes activas y en <code>solicitudes_archivo</code> (incluye las vueltas archivadas con más de 14 días).</p>
           <div class="two-col" style="margin-bottom:10px;">
             <div class="field-group">
               <div class="field-label">Desde</div>
@@ -2349,23 +2325,6 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
           <div id="histResultados" style="margin-top:8px;"></div>
         </div>
 
-        <!-- AUTO-ARCHIVE -->
-        <div class="form-card" style="margin-bottom:14px;">
-          <div class="section-label"><svg class=ic><use href=#i-archive></use></svg> Gestión de almacenamiento</div>
-          <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">Las vueltas completadas y canceladas de más de 15 días se archivan automáticamente. Siguen disponibles en el historial pero no aparecen en el panel activo.</p>
-          <div id="archiveInfo" style="background:var(--iq-green-pale);border:1px solid rgba(5,150,105,0.15);border-radius:var(--radius-xs);padding:10px 12px;margin-bottom:12px;font-size:12px;color:var(--iq-green);display:none;"></div>
-          <button class="btn btn-secondary" onclick="archivarVueltas()" style="margin-bottom:8px;"><svg class=ic><use href=#i-archive></use></svg> Archivar vueltas antiguas ahora</button>
-        </div>
-
-        <div class="excel-card">
-          <div class="section-label">Exportar datos</div>
-          <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Descarga el historial completo como archivo .csv compatible con Excel.</p>
-          <div class="two-col" style="margin-bottom:10px;">
-            <div><label style="font-size:11px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Desde</label><input class="field-input" type="date" id="exFrom"></div>
-            <div><label style="font-size:11px;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">Hasta</label><input class="field-input" type="date" id="exTo"></div>
-          </div>
-          <button class="btn-excel" onclick="downloadCSV()"><svg class=ic><use href=#i-chart></use></svg> Descargar Excel (.csv)</button>
-        </div>
         </div><!-- /indPanel-indicadores -->
         <div style="height:16px;"></div>
       </div>
@@ -4312,8 +4271,15 @@ function nombreAsignadoAdmin(s){
   if(s.apoyoOperativo)return 'Apoyo Operativo / Paramédicos';
   return s.mensajeroId&&MENSAJEROS_DATA[s.mensajeroId]?MENSAJEROS_DATA[s.mensajeroId].name:(s.mensajeroNombre||'—');
 }
+// Fase 4.2: la vista activa (Solicitudes, Bolsa de Vueltas y su tabla en el Dashboard) solo muestra
+// los últimos 14 días; lo anterior se archiva con "Archivar vueltas >14 días".
+const DIAS_VISTA_ACTIVA=14;
+function corteVistaActiva(){const d=new Date();d.setDate(d.getDate()-DIAS_VISTA_ACTIVA);return cronFechaStr(d);}
+function esVueltaReciente(s){const f=fechaVueltaStr(s);return !f||f>=corteVistaActiva();}
+function vueltaCerrada(s){return s.status==='completada'||!!s.cancelada||s.status==='cancelada';}
+function solsAntiguas(){return (APP.solicitudes||[]).filter(s=>!esVueltaReciente(s));}
 function solsEnBolsa(){
-  return (APP.solicitudes||[]).filter(s=>s.pendienteAsignar===true&&!s.cancelada&&s.status!=='completada')
+  return (APP.solicitudes||[]).filter(s=>s.pendienteAsignar===true&&!s.cancelada&&s.status!=='completada'&&esVueltaReciente(s))
     .sort((a,b)=>((a.fechaProgramada||'')+(a.hora||'')).localeCompare((b.fechaProgramada||'')+(b.hora||'')));
 }
 function renderBolsaCoordinacion(bolsa){
@@ -4334,8 +4300,10 @@ function renderBolsaCoordinacion(bolsa){
       +'<br>'+ic('user')+' '+escAttr(s.solicitante)+' · '+ic('clock')+' '+escAttr(s.hora||'—')+' hrs'
       +(s.fechaProgramada?' · '+ic('calendar')+' '+escAttr(s.fechaProgramada):'')
       +(s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):'')+'</div>'
-      +'<div class="sol-assign-row"><select class="sol-select" id="ssel-'+s.id+'">'+opcionesAsignacionInteligenteHTML(s)+'</select>'
-      +'<button class="sol-btn" onclick="asignarSol(\''+s.id+'\')">Asignar</button></div>'
+      +'<div class="sol-assign-row"><select class="sol-select" id="ssel-'+s.id+'" onchange="cambioSelBolsa(\''+s.id+'\')">'+opcionesAsignacionInteligenteHTML(s)
+      +'<optgroup label="Contingencia"><option value="'+AUTOSERVICIO_OPT+'">Autoservicio Vehicular (Usar vehículo utilitario)</option></optgroup></select>'
+      +'<button class="sol-btn" id="sbtn-'+s.id+'" onclick="asignarSol(\''+s.id+'\')">Asignar</button></div>'
+      +autoservicioBolsaHTML(s)
       +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'
       +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat</button>'
       +'<button class="btn-cancel" onclick="openCancel(\''+s.id+'\',\''+escAttr(s.area)+'\',\''+escAttr(s.hora)+'\')">'+ic('ban')+' Cancelar</button></div>'
@@ -4344,12 +4312,103 @@ function renderBolsaCoordinacion(bolsa){
   }).join('');
 }
 
+// ════════════════════════════════════════════════════
+// FASE 4.2 — Vista activa de 14 días, archivo de vueltas antiguas y
+// Autoservicio Vehicular desde la Bolsa de Vueltas
+// ════════════════════════════════════════════════════
+function renderSolsVista(){
+  const el=document.getElementById('solsVista');if(!el)return;
+  const ant=solsAntiguas();
+  const abiertas=ant.filter(s=>!vueltaCerrada(s)).length;
+  el.innerHTML='<div class="sols-vista-txt">'+ic('calendar')+' <span>Vista activa: últimos '+DIAS_VISTA_ACTIVA+' días (desde '+escAttr(corteVistaActiva())+').'
+    +(ant.length?' <strong>'+ant.length+' vuelta'+(ant.length!==1?'s':'')+' más antigua'+(ant.length!==1?'s':'')+' oculta'+(ant.length!==1?'s':'')+'</strong>'+(abiertas?' ('+abiertas+' sin cerrar)':'')+'.':' Sin vueltas antiguas pendientes de archivar.')+'</span></div>'
+    +'<button class="btn-archivar" id="btnArchivar14" onclick="archivarVueltasAntiguas()"'+(ant.length?'':' disabled')+'>'+ic('archive')+' Archivar vueltas &gt;'+DIAS_VISTA_ACTIVA+' días</button>';
+}
+// Mueve a solicitudes_archivo todas las vueltas con más de 14 días (cerradas, pendientes o sin cerrar).
+// Cada par (copia al archivo + borrado) va en el mismo lote atómico.
+async function archivarVueltasAntiguas(){
+  if(APP.role!=='admin')return;
+  const ant=solsAntiguas();
+  if(!ant.length){showToast('No hay vueltas con más de '+DIAS_VISTA_ACTIVA+' días','info');return;}
+  const abiertas=ant.filter(s=>!vueltaCerrada(s)).length;
+  if(!confirm('Se moverán '+ant.length+' vueltas con más de '+DIAS_VISTA_ACTIVA+' días a solicitudes_archivo'+(abiertas?' ('+abiertas+' sin cerrar)':'')+'. Seguirán disponibles en el histórico, los indicadores y Muse IA. ¿Continuar?'))return;
+  if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
+  const{doc,writeBatch}=window.fbFns;
+  const btn=document.getElementById('btnArchivar14');if(btn)btn.disabled=true;
+  const ahora=new Date().toISOString();
+  const quien=String(APP.user?.name||'Coordinación').slice(0,80);
+  let hechas=0,error=false;
+  for(let i=0;i<ant.length;i+=200){
+    const lote=writeBatch(window.db);
+    const parte=ant.slice(i,i+200);
+    parte.forEach(s=>{
+      const cerrada=vueltaCerrada(s);
+      const data={};
+      Object.keys(s).forEach(k=>{if(k!=='id'&&s[k]!==undefined)data[k]=s[k];});
+      const tl=Array.isArray(data.timeline)?data.timeline.slice(-79):[];
+      data.timeline=[...tl,tlEntrada('archivada',cerrada?'Más de '+DIAS_VISTA_ACTIVA+' días'
+        :'Más de '+DIAS_VISTA_ACTIVA+' días, sin cerrar ('+(s.pendienteAsignar?'Bolsa de Vueltas':(s.status||'pendiente'))+')')];
+      Object.assign(data,{archivadoEn:ahora,archivadoPor:quien,archivoMotivo:'antiguedad_14d',archivadaSinCerrar:!cerrada});
+      lote.set(doc(window.db,'solicitudes_archivo',s.id),data);
+      lote.delete(doc(window.db,'solicitudes',s.id));
+    });
+    try{await lote.commit();hechas+=parte.length;}
+    catch(e){console.error('archivar >14 días:',e);error=true;break;}
+  }
+  if(btn)btn.disabled=false;
+  showToast(error?'Se archivaron '+hechas+' de '+ant.length+'. Revisa la conexión e intenta de nuevo.':hechas+' vueltas archivadas',error?'warn':'ok');
+  try{renderAdminSols();}catch(e){}
+}
+
+// Autoservicio Vehicular: Coordinación resuelve una vuelta de la Bolsa con un vehículo utilitario
+// (sin mensajero). Queda con el mismo registro que el autoservicio del área: no cuenta para los
+// mensajeros, no comparte GPS y conserva su trazabilidad.
+const AUTOSERVICIO_OPT='__autoservicio_vehicular';
+function autoservicioBolsaHTML(s){
+  const id=s.id;
+  return '<div class="bolsa-auto" id="bauto-'+id+'" style="display:none;">'
+    +'<div class="tl-sub" style="margin-top:0;">'+ic('car')+' Autoservicio Vehicular (Usar vehículo utilitario)</div>'
+    +controlVehicularHTML()
+    +'<div class="field-label" style="margin-top:10px;">Unidad / vehículo utilizado (opcional)</div>'
+    +'<input class="field-input" id="bautoveh-'+id+'" maxlength="80" placeholder="Ej: Aveo XBE-123 / utilitario NP300">'
+    +'</div>';
+}
+function cambioSelBolsa(id){
+  const sel=document.getElementById('ssel-'+id);
+  const auto=sel&&sel.value===AUTOSERVICIO_OPT;
+  const box=document.getElementById('bauto-'+id);if(box)box.style.display=auto?'block':'none';
+  const btn=document.getElementById('sbtn-'+id);if(btn)btn.textContent=auto?'Confirmar autoservicio':'Asignar';
+}
+async function asignarAutoservicioVehicular(id){
+  if(APP.role!=='admin')return false;
+  const s=(APP.solicitudes||[]).find(x=>x.id===id);
+  if(!s){showToast('Solicitud no encontrada','warn');return false;}
+  const veh=(document.getElementById('bautoveh-'+id)?.value||'').trim().slice(0,80)||null;
+  const ahora=new Date().toISOString();
+  const data={pendienteAsignar:false,resolucion:'autoservicio_area',resultado:'autoservicio_area',status:'completada',
+    mensajeroId:null,mensajeroNombre:'Autoservicio vehicular',apoyoOperativo:false,compartirMapa:false,
+    asignadaPorCoordinacion:true,asignadaEn:ahora,asignadaPor:String(APP.user?.name||'Coordinación').slice(0,80),
+    autoservicioVehicular:true,vehiculoAutoservicio:veh};
+  if(window.db&&window.fbFns){
+    const{doc,updateDoc}=window.fbFns;
+    try{await updateDoc(doc(window.db,'solicitudes',id),{...data,timeline:tlUnion(tlEntrada('autoservicio','Autoservicio vehicular indicado por Coordinación'+(veh?' · '+veh:'')))});}
+    catch(e){console.error('autoservicio vehicular:',e);showToast('No se pudo registrar. Revisa la conexión.','warn');return false;}
+    avisarAsignacionEnChat(id,'Coordinación indicó resolver esta vuelta en Autoservicio Vehicular (vehículo utilitario). Reserva la unidad en Control Vehicular: '+URL_CONTROL_VEHICULAR
+      +(veh?' · Unidad: '+veh:''));
+  }
+  Object.assign(s,data);
+  showToast('Vuelta resuelta en Autoservicio Vehicular','ok');
+  try{renderAdminSols();}catch(e){}
+  return true;
+}
+
 function renderAdminSols(){
   const list=document.getElementById('adminSolList');
   if(!list)return;
   const bolsa=solsEnBolsa();
   renderBolsaCoordinacion(bolsa);
-  const resto=(APP.solicitudes||[]).filter(s=>!bolsa.includes(s));
+  const resto=(APP.solicitudes||[]).filter(s=>!bolsa.includes(s)&&esVueltaReciente(s));
+  renderSolsVista();
   if(!resto.length){list.innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-inbox></use></svg></div><p>Sin solicitudes aún</p></div>';return;}
   list.innerHTML=resto.map(s=>{
     const mName=escAttr(nombreAsignadoAdmin(s));
@@ -4389,6 +4448,7 @@ function renderAdminSols(){
 async function asignarSol(id){
   const sel=document.getElementById('ssel-'+id);
   if(!sel?.value){showToast('Selecciona mensajero','warn');return;}
+  if(sel.value===AUTOSERVICIO_OPT){await asignarAutoservicioVehicular(id);return;}
   await asignarMensajeroASolicitud(id,sel.value);
 }
 
@@ -4517,75 +4577,16 @@ function renderEventos(){
 
 // ── INDICADORES ──
 function renderIndicadores(){
-  // Set default dates for historial
-  const hoy = new Date().toISOString().slice(0,10);
-  const hace30 = new Date(Date.now()-30*24*60*60*1000).toISOString().slice(0,10);
-  const hd = document.getElementById('histDesde');
-  const hh = document.getElementById('histHasta');
-  if(hd&&!hd.value) hd.value = hace30;
-  if(hh&&!hh.value) hh.value = hoy;
-
-  // Equipo vivo + históricos que sí tienen vueltas en el periodo
-  const IND_COLORES={humberto:'#0369A1',pedro:'#0284C7',ivan:'#059669',ebert:'#06B6D4',victor:'#7C1D36',moises:'#D97706'};
-  const IND_EXTRA=['#7C3AED','#DB2777','#65A30D','#EA580C','#475569'];
-  let iExtra=0;
-  const mens=Object.keys(MENSAJEROS_DATA).filter(k=>{
-    const m=MENSAJEROS_DATA[k];
-    if(m.activo!==false)return true;
-    return APP.solicitudes.some(s=>s.mensajeroId===k);
-  }).map(k=>({name:MENSAJEROS_DATA[k].name,initials:MENSAJEROS_DATA[k].initials,id:k,color:IND_COLORES[k]||IND_EXTRA[(iExtra++)%IND_EXTRA.length]}));
-  const total=APP.solicitudes.length||0;
-  const comp=APP.solicitudes.filter(s=>s.status==='completada').length||0;
-  const urg=APP.solicitudes.filter(s=>s.prioridad==='alta').length||0;
-  document.getElementById('iTotal').textContent=total||'—';
-  document.getElementById('iComp').textContent=comp||'—';
-  document.getElementById('iUrg').textContent=urg||'—';
-  document.getElementById('donutTotal').textContent=total;
-  document.getElementById('iPrioAlta').textContent=urg;
-  document.getElementById('iPrioMedia').textContent=APP.solicitudes.filter(s=>s.prioridad==='media').length||0;
-  document.getElementById('iPrioBaja').textContent=APP.solicitudes.filter(s=>s.prioridad==='baja').length||0;
-  const vData=mens.map(m=>({...m,v:APP.solicitudes.filter(s=>s.mensajeroId===m.id).length}));
-  const maxV=Math.max(...vData.map(m=>m.v),1);
-  document.getElementById('iBarMens').innerHTML=vData.map(m=>`<div class="bar-wrap"><div class="bar" style="height:${Math.round((m.v/maxV)*90)}px;background:${m.color};position:relative;"><span class="bar-val" style="color:${m.color};">${m.v}</span></div><span class="bar-label">${m.name}</span></div>`).join('');
-  const medals=['<b class=medal>1</b>','<b class=medal>2</b>','<b class=medal>3</b>','4°','5°'];
-  document.getElementById('iRanking').innerHTML=[...vData].sort((a,b)=>b.v-a.v).map((m,i)=>`<div class="rank-row"><div class="rank-medal">${medals[i]||(i+1)+'°'}</div><div class="rank-avatar" style="background:${m.color}20;color:${m.color};">${m.initials}</div><div class="rank-info"><div class="rank-name">${m.name}</div><div class="rank-detail">${m.v} vueltas · ${MENSAJEROS_DATA[m.id]?.turno==='nocturno'?'<svg class=ic><use href=#i-moon></use></svg> Nocturno':'<svg class=ic><use href=#i-sun></use></svg> Matutino'}</div></div><div class="rank-score">${m.v}</div></div>`).join('');
-  const areas=AREAS.map(a=>({...a,c:APP.solicitudes.filter(s=>s.areaId===a.id).length})).sort((a,b)=>b.c-a.c);
-  const maxA=Math.max(...areas.map(a=>a.c),1);
-  document.getElementById('iAreaChart').innerHTML=areas.map(a=>`<div class="area-row-i"><span style="font-size:16px;">${a.icon}</span><span style="font-size:12px;font-weight:500;flex:1;">${a.name}</span><div class="area-bar-mini"><div class="area-bar-fill" style="width:${Math.round((a.c/maxA)*100)}%;"></div></div><div class="area-count-i">${a.c}</div></div>`).join('');
-
-  // Resultado de vueltas (incidencias) — desglose individual auditable, solo lectura interna de coordinación
-  const RV_LABELS={sin_paquete:'<svg class=ic><use href=#i-x-circle></use></svg> Sin paquete / no listo',cerrado:'<svg class=ic><use href=#i-lock></use></svg> Lugar cerrado',reprogramada:'<svg class=ic><use href=#i-hourglass></use></svg> Reprogramada',otro:'<svg class=ic><use href=#i-pencil></use></svg> Otro'};
-  const rvEsc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const conIncidencia=APP.solicitudes.filter(s=>s.resultado && s.resultado!=='completada' && s.resultado!=='autoservicio_area')
-    .sort((a,b)=>new Date(b.horaTerminada||0)-new Date(a.horaTerminada||0));
-  const rvEl=document.getElementById('iResultadoVueltas');
-  if(rvEl){
-    if(!conIncidencia.length){
-      rvEl.innerHTML='<div style="font-size:12px;color:var(--text-muted);">Sin incidencias registradas en este periodo.</div>';
-    } else {
-      rvEl.innerHTML=conIncidencia.map(s=>{
-        const fechaTxt=s.horaTerminada?fmtFechaHora(s.horaTerminada):'—';
-        return '<div style="background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:6px;">'
-          +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">'
-          +'<span style="background:var(--iq-surface2);border:1px solid var(--iq-border2);border-radius:20px;padding:2px 9px;font-size:10.5px;font-weight:700;color:var(--text-secondary);">'+rvEsc(s.area||'—')+'</span>'
-          +'<span style="font-size:10px;font-family:var(--mono);color:var(--text-muted);">'+fechaTxt+'</span>'
-          +'</div>'
-          +'<div style="margin-top:6px;font-size:12.5px;font-weight:700;color:var(--amber);">'+(RV_LABELS[s.resultado]||rvEsc(s.resultado))+'</div>'
-          +'<div style="font-size:11px;color:var(--text-secondary);margin-top:2px;"><svg class=ic><use href=#i-bike></use></svg> '+rvEsc(s.mensajeroNombre||s.mensajeroId||'—')+' · Folio '+rvEsc(s.folio||s.id||'—')+'</div>'
-          +(s.resultadoNota?'<div style="margin-top:6px;background:var(--iq-surface2);border-left:3px solid var(--amber);border-radius:4px;padding:6px 9px;font-size:11.5px;color:var(--text-primary);font-style:italic;">"'+rvEsc(s.resultadoNota)+'"</div>':'')
-          +'</div>';
-      }).join('');
-    }
-  }
-  const hCounts=[0,0,0,0,0,0,0,0,2,5,8,6,4,5,7,4,3,2,2,3,2,1,0,0];const sliceH=hCounts.slice(7,19);const hMax=Math.max(...sliceH,1);
-  const hColor=v=>{if(!v)return'rgba(15,23,42,0.04)';const p=v/hMax;return p<0.3?'rgba(5,150,105,0.15)':p<0.6?'rgba(5,150,105,0.4)':p<0.85?'rgba(5,150,105,0.65)':'#059669';};
-  document.getElementById('iHeatmap').innerHTML=sliceH.map(c=>`<div class="heat-cell" style="background:${hColor(c)};color:${c>0?'white':'transparent'};">${c||''}</div>`).join('');
-  document.getElementById('iHeatLabels').innerHTML=[7,8,9,10,11,12,13,14,15,16,17,18].map(h=>`<div class="heat-lbl">${h}h</div>`).join('');
-  document.getElementById('iExtraChart').innerHTML=vData.map(m=>{const ex=Math.floor(Math.random()*40);return`<div class="hbar-row"><div class="hbar-label">${m.name}</div><div class="hbar-bg"><div class="hbar-fill" style="width:${Math.round((ex/60)*100)}%;background:${m.color};opacity:0.8;"></div><span class="hbar-val">${ex}min</span></div></div>`;}).join('');
-  const today=new Date().toISOString().slice(0,10),week=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
-  document.getElementById('exFrom').value=week;document.getElementById('exTo').value=today;
+  // Fase 4.2: las métricas generales, horas pico, carga por mensajero y conteo por área
+  // se quitaron de esta pestaña porque ya están en el Dashboard. Aquí solo se preparan
+  // los rangos por defecto del histórico y de la exportación.
+  const hoy=cronFechaStr(new Date());
+  const d30=new Date();d30.setDate(d30.getDate()-30);
+  const d7=new Date();d7.setDate(d7.getDate()-7);
+  const def=(id,v)=>{const e=document.getElementById(id);if(e&&!e.value)e.value=v;};
+  def('histDesde',cronFechaStr(d30));def('histHasta',hoy);
+  def('exFrom',cronFechaStr(d7));def('exTo',hoy);
 }
-function setPeriod(p,el){document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
 async function downloadCSV(){
   let rows=[['Folio','Fecha','Hora','Área','Prioridad','Mensajero','Necesidad','Destino','Estatus','Solicitante','Turno']];
   if(APP.solicitudes.length){
@@ -5837,52 +5838,51 @@ function renderIndicadoresDirectivos(){
   if(!cont)return;
   initFiltrosIndicadores();
   const lista=vueltasFiltradas();
-  const servicio=lista.filter(esServicioMensajero);
-  const auto=lista.filter(s=>s.resolucion==='autoservicio_area'&&!s.cancelada).length;
-  const resol={};lista.filter(s=>!s.cancelada).forEach(s=>{const t=tipoResolucion(s);resol[t]=(resol[t]||0)+1;});
-  const prod=productividadPorMensajero(lista);
-  const maxComp=Math.max(1,...prod.map(r=>r.comp));
-  // Ranking de áreas
+  // Auditoría de áreas: un solo ranking (antes había dos listas por área) + áreas sin actividad
   const porArea={};lista.filter(s=>!s.cancelada).forEach(s=>{const k=s.area||s.areaId||'—';porArea[k]=(porArea[k]||0)+1;});
   const ranking=Object.entries(porArea).sort((a,b)=>b[1]-a[1]);
   const maxA=Math.max(1,...ranking.map(r=>r[1]));
+  const autoPorArea={};lista.filter(s=>s.resolucion==='autoservicio_area'&&!s.cancelada).forEach(s=>{const k=s.area||s.areaId||'—';autoPorArea[k]=(autoPorArea[k]||0)+1;});
   const inactivas=areasSinActividad();
   // Incidencias bidireccionales
-  const inc=lista.filter(s=>!s.cancelada&&s.resultado&&IMPUTABLE_RESULTADO[s.resultado]);
+  const inc=lista.filter(s=>!s.cancelada&&s.resultado&&IMPUTABLE_RESULTADO[s.resultado])
+    .sort((a,b)=>(t59Ms(b)||tCreacionMs(b)||0)-(t59Ms(a)||tCreacionMs(a)||0));
   const incArea=inc.filter(s=>IMPUTABLE_RESULTADO[s.resultado]==='area');
   const incRuta=inc.filter(s=>IMPUTABLE_RESULTADO[s.resultado]==='ruta');
   const f=filtroIndicadores();
   const quejas=(RETRO.admin||[]).filter(r=>r.tipo==='queja'&&(!f.desde||(r.creadoEn||'').slice(0,10)>=f.desde)&&(!f.hasta||(r.creadoEn||'').slice(0,10)<=f.hasta));
   const cuenta=(arr,res)=>arr.filter(s=>s.resultado===res).length;
+  const ESTADO_RETRO={nuevo:'Nuevo',en_revision:'En revisión',resuelto:'Resuelto'};
+  const filaInc=s=>{
+    const imp=IMPUTABLE_RESULTADO[s.resultado]==='area';
+    const t=t59Ms(s)||tCreacionMs(s);
+    return '<div class="inc-item"><div class="inc-item-head">'+folioBtn(s)+unidadTagHTML(s)
+      +'<span class="inc-imp '+(imp?'area':'ruta')+'">'+(imp?'Imputable al área':'Ruta / externo')+'</span>'
+      +'<span class="inc-fecha">'+(t?escAttr(fmtFechaHora(new Date(t).toISOString())):'—')+'</span></div>'
+      +'<div class="inc-item-det"><strong>'+escAttr(RESULTADO_TXT[s.resultado]||s.resultado)+'</strong> · '+escAttr(s.area||'—')+' → '+escAttr(s.destino||'—')
+      +'<br>'+ic('bike')+' '+escAttr(nombreAsignadoAdmin(s))+'</div>'
+      +(s.resultadoNota?'<div class="tl-nota">'+escAttr(s.resultadoNota)+'</div>':'')+'</div>';
+  };
+  const filaQueja=r=>'<div class="inc-item"><div class="inc-item-head"><span class="inc-imp queja">Queja</span>'
+    +(r.folio?'<span style="font-family:var(--mono);font-size:11px;">'+escAttr(r.folio)+'</span>':'')
+    +'<span>'+escAttr(r.area||'—')+'</span><span class="inc-fecha">'+escAttr(ESTADO_RETRO[r.estado]||r.estado||'')+'</span></div>'
+    +'<div class="inc-item-det">'+escAttr(String(r.mensaje||'').slice(0,160))+(String(r.mensaje||'').length>160?'...':'')+'</div></div>';
   cont.innerHTML=
-    '<div class="kpi-grid">'
-    +'<div class="kpi-card"><div class="kpi-num g">'+lista.filter(s=>!s.cancelada).length+'</div><div class="kpi-label">Vueltas en el periodo</div></div>'
-    +'<div class="kpi-card"><div class="kpi-num gr">'+servicio.filter(s=>s.status==='completada').length+'</div><div class="kpi-label">Completadas por mensajeros</div></div>'
-    +'<div class="kpi-card"><div class="kpi-num" style="color:var(--blue);">'+(resol['Cascada']||0)+' / '+(resol['Apoyo Paramédicos']||0)+'</div><div class="kpi-label">Cascada / Apoyo paramédicos</div></div>'
-    +'<div class="kpi-card"><div class="kpi-num am">'+auto+'</div><div class="kpi-label">Autoservicio del área</div></div>'
-    +'</div>'
-    // Productividad
-    +'<div class="exec-card"><div class="exec-title">'+ic('users')+' Carga y productividad por mensajero</div>'
-    +'<div class="exec-table-wrap"><table class="exec-table"><thead><tr><th>Mensajero</th><th>Asig.</th><th>Compl.</th><th>En circuito</th><th>Min. atención</th><th>Min. entrega</th><th>Incid.</th><th>T. extra</th></tr></thead><tbody>'
-    +prod.map(r=>{const m=MENSAJEROS_DATA[r.k];return '<tr><td><strong>'+escAttr(m?.name||r.k)+'</strong>'+(m?.tipo==='temporal'?'<span class="badge-temp">Temporal</span>':'')
-      +'<div class="exec-bar"><i style="width:'+Math.round(r.comp/maxComp*100)+'%"></i></div></td>'
-      +'<td>'+r.asig+'</td><td>'+r.comp+'</td><td>'+r.circ+'</td><td>'+(r.aten??'—')+'</td><td>'+(r.entr??'—')+'</td><td>'+r.inc+'</td><td>'+(r.teMin?(Math.round(r.teMin/6)/10)+' h':'—')+'</td></tr>';}).join('')
-    +'</tbody></table></div><div class="exec-note">Atención = solicitud a 52 (o 58). Entrega = 58 a 59. Autoservicio y Apoyo paramédicos no cuentan para los mensajeros.</div></div>'
-    // Áreas
-    +'<div class="exec-card"><div class="exec-title">'+ic('building')+' Ranking de áreas solicitantes</div>'
-    +(ranking.length?ranking.map(([n,c])=>'<div class="area-row-i"><span style="font-size:12px;font-weight:600;flex:1;">'+escAttr(n)+'</span><div class="area-bar-mini"><div class="area-bar-fill" style="width:'+Math.round(c/maxA*100)+'%;"></div></div><div class="area-count-i">'+c+'</div></div>').join(''):'<div class="exec-note">Sin vueltas en el periodo.</div>')
-    +(inactivas.length?'<div class="exec-alert"><div class="exec-alert-title">'+ic('alert')+' Áreas sin actividad reciente ('+inactivas.length+')</div>'
-      +inactivas.map(x=>'<div class="exec-alert-row"><span>'+escAttr(x.a.name)+'</span><span>'+(x.ult?x.dh+' días hábiles · última '+cronFechaStr(new Date(x.ult)):'Sin vueltas registradas')+'</span></div>').join('')
-      +'<div class="exec-note">Más de 5 días hábiles sin registrar vueltas: revisar si están pidiendo favores por fuera de la app.</div></div>':'')
-    +'</div>'
-    // Incidencias
-    +'<div class="exec-card"><div class="exec-title">'+ic('alert')+' Incidencias bidireccionales</div>'
+    '<div class="exec-card"><div class="exec-title">'+ic('alert')+' Incidencias bidireccionales</div>'
     +'<div class="inc-grid">'
     +'<div class="inc-col area"><div class="inc-num">'+incArea.length+'</div><div class="inc-lbl">Imputables al área</div><div class="inc-det">Paquete no listo: '+cuenta(incArea,'sin_paquete')+'</div></div>'
     +'<div class="inc-col ruta"><div class="inc-num">'+incRuta.length+'</div><div class="inc-lbl">Imputables a ruta / externo</div><div class="inc-det">Lugar cerrado: '+cuenta(incRuta,'cerrado')+'<br>Reprogramada: '+cuenta(incRuta,'reprogramada')+'<br>Otro: '+cuenta(incRuta,'otro')+'</div></div>'
     +'<div class="inc-col queja"><div class="inc-num">'+quejas.length+'</div><div class="inc-lbl">Quejas de áreas</div><div class="inc-det">Área a mensajero / servicio</div></div>'
     +'</div>'
-    +inc.slice(0,8).map(s=>'<div class="exec-alert-row"><span>'+escAttr(s.folio||s.id)+' · '+escAttr(s.area||'')+'</span><span>'+escAttr(RESULTADO_TXT[s.resultado]||s.resultado)+(s.resultadoNota?' — '+escAttr(s.resultadoNota):'')+'</span></div>').join('')
+    +'<div class="inc-lista">'+(inc.length?inc.map(filaInc).join(''):'<div class="exec-note">Sin incidencias en el periodo.</div>')
+    +(quejas.length?'<div class="tl-sub">'+ic('message')+' Quejas del periodo</div>'+quejas.map(filaQueja).join(''):'')+'</div>'
+    +'<div class="exec-note">Abre el folio para ver su línea de tiempo y responder la queja ligada.</div></div>'
+    +'<div class="exec-card"><div class="exec-title">'+ic('building')+' Auditoría de áreas</div>'
+    +'<div class="tl-sub" style="margin-top:0;">Vueltas por área solicitante en el periodo</div>'
+    +(ranking.length?ranking.map(([n,c])=>'<div class="area-row-i"><span style="font-size:12px;font-weight:600;flex:1;">'+escAttr(n)+(autoPorArea[n]?' <span class="badge-temp">'+autoPorArea[n]+' autoservicio</span>':'')+'</span><div class="area-bar-mini"><div class="area-bar-fill" style="width:'+Math.round(c/maxA*100)+'%;"></div></div><div class="area-count-i">'+c+'</div></div>').join(''):'<div class="exec-note">Sin vueltas en el periodo.</div>')
+    +'<div class="exec-alert"><div class="exec-alert-title">'+ic('alert')+' Áreas sin actividad reciente ('+inactivas.length+')</div>'
+    +(inactivas.length?inactivas.map(x=>'<div class="exec-alert-row"><span>'+escAttr(x.a.name)+'</span><span>'+(x.ult?x.dh+' días hábiles · última '+cronFechaStr(new Date(x.ult)):'Sin vueltas registradas')+'</span></div>').join(''):'<div class="exec-note">Todas las áreas con cuenta activa registraron vueltas en los últimos 5 días hábiles.</div>')
+    +'<div class="exec-note">Más de 5 días hábiles sin registrar vueltas: revisar si están pidiendo favores por fuera de la app.</div></div>'
     +'</div>'
     +(IND.archivo===null?'<div class="exec-note">Cargando histórico archivado...</div>':'');
   const nota=document.getElementById('indArchivoNota');
@@ -7817,7 +7817,7 @@ async function eliminarEvento(eventoId){
 // ════════════════════════════════════════════════════
 
 // ── 1. Trazabilidad: solicitudes.timeline = [{evento, hora ISO, actor, rol, detalle}] ──
-const TL_TXT={creada:'Creada',asignada:'Asignada',reasignada:'Reasignada',bolsa:'Enviada a Bolsa de Vueltas',tomada:'Tomada de la Bolsa',
+const TL_TXT={archivada:'Archivada (más de 14 días)',creada:'Creada',asignada:'Asignada',reasignada:'Reasignada',bolsa:'Enviada a Bolsa de Vueltas',tomada:'Tomada de la Bolsa',
   apoyo:'Apoyo Operativo / Paramédicos',autoservicio:'Autoservicio del área',c52:'52 Enterado',c58:'58 En ruta',
   recolectada:'Paquete recolectado — en regreso a sede',c59:'59 Entregada',cancelada:'Cancelada'};
 const TL_ROL={coordinacion:'Coordinación',mensajero:'Mensajero',area:'Área solicitante',sistema:'Sistema'};
