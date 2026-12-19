@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.18-v2-fase4';
+window.APP_VERSION='2026.12.19-v2-fase4-1';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1128,6 +1128,72 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
 .lic-porvencer{background:var(--amber-pale);color:#92400E;}
 .lic-ok{background:rgba(5,150,105,.1);color:var(--iq-green);}
 .fs-resumen{font-size:11.5px;color:var(--text-secondary);background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:8px 10px;margin-top:4px;line-height:1.55;}
+/* ── Fase 4.1: cascarón de Coordinación (sidebar + topbar), solo estructura ── */
+.sidebar,.topbar,.sb-backdrop{display:none;}
+body.admin-mode .header{display:none;}
+body.admin-mode #bottomNav{display:none !important;}
+body.admin-mode .sidebar{display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:248px;background:var(--iq-surface2);border-right:1px solid var(--iq-border);z-index:60;transform:translateX(-100%);transition:transform .2s ease;}
+body.admin-mode.sb-abierto .sidebar{transform:none;box-shadow:var(--shadow-lg);}
+body.admin-mode.sb-abierto .sb-backdrop{display:block;position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:55;}
+.sb-brand{display:flex;align-items:center;gap:9px;padding:16px 16px 12px;border-bottom:1px solid var(--iq-border);}
+.sb-brand .h-name{font-size:15px;}
+.sb-cerrar{margin-left:auto;background:none;border:none;color:var(--text-secondary);cursor:pointer;padding:4px;display:flex;}
+.sb-nav{flex:1;overflow-y:auto;padding:8px 10px;}
+.sb-grupo{font-size:10px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--text-muted);padding:14px 10px 6px;}
+.sb-item{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;border-radius:10px;padding:9px 10px;font-family:var(--font);font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;text-align:left;margin-bottom:2px;}
+.sb-item .ic{width:18px;height:18px;}
+.sb-item:hover{background:var(--iq-surface);color:var(--text-primary);}
+.sb-item.active{background:var(--iq-green-pale);color:var(--iq-green);font-weight:800;}
+.sb-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#FFFFFF;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;}
+.sb-foot{border-top:1px solid var(--iq-border);padding:12px 14px;display:flex;align-items:center;gap:10px;}
+.sb-av{width:34px;height:34px;border-radius:50%;background:var(--iq-green-pale);color:var(--iq-green);display:flex;align-items:center;justify-content:center;flex:none;}
+.sb-user{flex:1;min-width:0;}
+.sb-user b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sb-user small{font-size:10.5px;color:var(--text-muted);}
+.sb-salir{display:inline-flex;align-items:center;gap:5px;background:var(--iq-surface);border:1px solid var(--iq-border);color:var(--text-secondary);border-radius:999px;padding:6px 10px;font-family:var(--font);font-size:11.5px;font-weight:700;cursor:pointer;}
+body.admin-mode .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--iq-surface2);border-bottom:1px solid var(--iq-border);padding:10px 14px;flex-shrink:0;z-index:20;position:relative;}
+.tb-menu{background:none;border:1px solid var(--iq-border);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--text-primary);cursor:pointer;flex:none;}
+.tb-tit{min-width:0;flex:1;}
+.tb-crumb{font-size:10.5px;color:var(--text-muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tb-h{font-size:17px;font-weight:800;color:var(--text-primary);letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tb-buscar{order:5;flex:1 1 100%;display:flex;align-items:center;gap:6px;background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:999px;padding:0 12px;height:36px;color:var(--text-muted);}
+.tb-buscar input{flex:1;min-width:0;border:none;background:none;outline:none;font-family:var(--mono);font-size:12px;color:var(--text-primary);text-transform:uppercase;}
+.tb-buscar input::placeholder{text-transform:none;font-family:var(--font);}
+.tb-nueva{margin-left:0;flex:none;}
+.tb-bell-wrap{position:relative;flex:none;}
+.tb-bell{position:relative;background:none;border:1px solid var(--iq-border);border-radius:10px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--text-primary);cursor:pointer;}
+.tb-bell-n{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--red);color:#FFFFFF;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;}
+.tb-pop{display:none;position:absolute;right:0;top:44px;width:280px;background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);padding:6px;z-index:70;}
+.tb-pop.abierto{display:block;}
+.tb-pop button{width:100%;display:flex;align-items:center;gap:8px;background:none;border:none;border-radius:8px;padding:9px 10px;font-family:var(--font);font-size:12.5px;color:var(--text-primary);cursor:pointer;text-align:left;}
+.tb-pop button:hover{background:var(--iq-surface);}
+.tb-pop strong{margin-left:auto;font-family:var(--mono);}
+.tb-pop-vacio{font-size:12px;color:var(--text-muted);padding:10px;}
+body.admin-mode .screen{max-width:1100px;}
+body.admin-mode .screen.screen-wide{max-width:1280px;}
+body.admin-mode #screen-admin-cal{max-width:760px;}
+.crm-kpis-xl .crm-kpi{padding:16px;}
+.crm-kpis-xl .crm-kpi-lbl{font-size:11.5px;}
+.crm-kpis-xl .crm-kpi-num{font-size:38px;line-height:1.1;margin:6px 0 4px;}
+.crm-kpis-xl .crm-kpi-sub{font-size:12px;}
+.crm-main{display:grid;grid-template-columns:1fr;gap:12px;margin-bottom:12px;}
+.crm-col{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.crm-link{margin-left:auto;background:none;border:none;color:var(--iq-green);font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:5px;}
+@media (min-width:700px){
+  .tb-buscar{order:0;flex:0 1 280px;}
+}
+@media (min-width:900px){
+  body.admin-mode .sidebar{transform:none;box-shadow:none;}
+  body.admin-mode #app{padding-left:248px;}
+  body.admin-mode .tb-menu,body.admin-mode .sb-cerrar{display:none;}
+  body.admin-mode .sb-backdrop{display:none !important;}
+  body.admin-mode .topbar{padding:12px 22px;}
+}
+@media (min-width:1100px){
+  .crm-main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);}
+  .adm-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:start;}
+  .adm-grid .adm-full{grid-column:1 / -1;}
+}
 </style>
 </head>
 <body>
@@ -1197,6 +1263,9 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
   <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
   <symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol>
   <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
 </svg>
 
@@ -1261,6 +1330,40 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
       <span class="h-clock" id="hClock">--:--</span>
       <span class="h-badge admin" id="hBadge" style="display:none;"></span>
       <button class="h-logout" id="hLogout" style="display:none;" onclick="logout()">Salir</button>
+    </div>
+  </div>
+
+  <!-- COORDINACIÓN: BARRA LATERAL (escritorio fija, móvil como cajón) -->
+  <aside class="sidebar" id="adminSidebar" aria-label="Menú de Coordinación">
+    <div class="sb-brand">
+      <div class="h-icon"><svg width="18" height="18" viewBox="0 0 32 32" fill="none">
+          <circle cx="6" cy="16" r="3" fill="white"/>
+          <circle cx="26" cy="8" r="3" fill="white"/>
+          <circle cx="26" cy="24" r="3" fill="white"/>
+          <path d="M9 16 Q16 16 23 9" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M9 16 Q16 16 23 23" stroke="white" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg></div>
+      <div><div class="h-name">RouteIQ's <span class="iq">Mensajería</span></div><div class="h-sub">Coordinación</div></div>
+      <button class="sb-cerrar" onclick="cerrarSidebar()" aria-label="Cerrar menú"><svg class=ic><use href=#i-x></use></svg></button>
+    </div>
+    <nav class="sb-nav" id="sbNav"></nav>
+    <div class="sb-foot">
+      <span class="sb-av"><svg class=ic><use href=#i-user></use></svg></span>
+      <div class="sb-user"><b id="sbUsuario">Coordinación</b><small>Coordinación</small></div>
+      <button class="sb-salir" onclick="logout()"><svg class=ic><use href=#i-log-out></use></svg> Salir</button>
+    </div>
+  </aside>
+  <div class="sb-backdrop" id="sbBackdrop" onclick="cerrarSidebar()"></div>
+
+  <!-- COORDINACIÓN: BARRA SUPERIOR -->
+  <div class="topbar" id="adminTopbar">
+    <button class="tb-menu" onclick="abrirSidebar()" aria-label="Abrir menú"><svg class=ic><use href=#i-menu></use></svg></button>
+    <div class="tb-tit"><div class="tb-crumb" id="tbCrumb">Operación / Dashboard</div><div class="tb-h" id="tbTitulo">Dashboard</div></div>
+    <form class="tb-buscar" onsubmit="buscarFolioRapido();return false;" role="search"><svg class=ic><use href=#i-search></use></svg><input type="search" id="tbFolio" maxlength="24" autocomplete="off" placeholder="Buscar folio (MSJ-DDMMYY-NNN)" aria-label="Buscar folio"></form>
+    <button class="btn-nueva tb-nueva" onclick="abrirNuevaSolicitudCoord()"><svg class=ic><use href=#i-plus></use></svg> Nueva solicitud</button>
+    <div class="tb-bell-wrap">
+      <button class="tb-bell" id="tbBell" onclick="toggleCampana()" aria-label="Notificaciones"><svg class=ic><use href=#i-bell></use></svg><span class="tb-bell-n" id="tbBellN" style="display:none;">0</span></button>
+      <div class="tb-pop" id="tbPop"></div>
     </div>
   </div>
 
@@ -1994,31 +2097,45 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
     <div class="screen screen-wide" id="screen-admin-dash">
       <div style="padding-top:14px;">
         <div class="crm-top">
-          <div class="section-label"><svg class=ic><use href=#i-chart></use></svg> Dashboard ejecutivo</div>
-          <button class="btn-nueva" onclick="abrirNuevaSolicitudCoord()"><svg class=ic><use href=#i-plus></use></svg> Nueva solicitud</button>
+          <div class="section-label"><svg class=ic><use href=#i-chart></use></svg> Resumen ejecutivo</div>
+          <button class="crm-link" onclick="goTab('indicadores')"><svg class=ic><use href=#i-chart></use></svg> Indicadores y reportes</button>
         </div>
         <div class="crm-filtros" id="dashFiltros"></div>
         <div id="dashAlertas"></div>
-        <div class="crm-kpis" id="dashKpis"></div>
-        <div class="crm-grid">
-          <div class="crm-card"><div class="section-label" id="dashBarrasTit">Volumen por franja horaria</div><div id="dashBarras"></div></div>
-          <div class="crm-card"><div class="section-label">Distribución por unidad de negocio</div><div id="dashDona"></div></div>
-          <div class="crm-card crm-full"><div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas y urgentes por asignar <span id="dashBolsaCnt"></span></div><div id="dashBolsa"></div></div>
-          <div class="crm-card"><div class="section-label"><svg class=ic><use href=#i-map-pin></use></svg> Mapa en vivo del equipo</div>
-            <div class="mapa-equipo" id="mapaEquipo"></div>
-            <div class="mapa-chips" id="mapaEquipoLista"></div></div>
-          <div class="crm-card"><div class="section-label"><svg class=ic><use href=#i-users></use></svg> Productividad por mensajero (hoy)</div><div id="dashProd"></div></div>
-          <div class="crm-card crm-full"><div class="section-label"><svg class=ic><use href=#i-alert></use></svg> Áreas sin actividad reciente</div><div id="dashInactivas"></div></div>
+        <div class="crm-kpis crm-kpis-xl" id="dashKpis"></div>
+        <div class="crm-main">
+          <div class="crm-col">
+            <div class="crm-card"><div class="section-label" id="dashBarrasTit">Volumen por franja horaria</div><div id="dashBarras"></div></div>
+            <div class="crm-card"><div class="section-label">Distribución por unidad de negocio</div><div id="dashDona"></div></div>
+          </div>
+          <div class="crm-col">
+            <div class="crm-card"><div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas y urgentes por asignar <span id="dashBolsaCnt"></span></div><div id="dashBolsa"></div></div>
+          </div>
         </div>
+        <div class="crm-grid">
+          <div class="crm-card"><div class="section-label"><svg class=ic><use href=#i-users></use></svg> Productividad por mensajero (hoy)</div><div id="dashProd"></div></div>
+          <div class="crm-card"><div class="section-label"><svg class=ic><use href=#i-alert></use></svg> Áreas sin actividad reciente</div><div id="dashInactivas"></div></div>
+        </div>
+      </div>
+    </div>
 
-        <!-- ESTADO EN VIVO -->
+    <!-- ADMIN: GPS EN VIVO -->
+    <div class="screen screen-wide" id="screen-admin-gps">
+      <div style="padding-top:14px;">
+        <div class="crm-card" style="margin-bottom:12px;"><div class="section-label"><svg class=ic><use href=#i-map-pin></use></svg> Mapa en vivo del equipo</div>
+          <div class="mapa-equipo" id="mapaEquipo"></div>
+          <div class="mapa-chips" id="mapaEquipoLista"></div></div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;margin-top:4px;">
           <div class="section-label" style="margin-bottom:0;"><svg class=ic><use href=#i-eye></use></svg> Estado en vivo</div>
           <span style="font-size:10px;font-family:var(--mono);color:var(--iq-green);">● En tiempo real</span>
         </div>
         <div id="adminEstadoVivo" style="margin-bottom:14px;"></div>
+      </div>
+    </div>
 
-
+    <!-- ADMIN: AVISOS LOGÍSTICOS -->
+    <div class="screen" id="screen-admin-avisos">
+      <div style="padding-top:14px;">
         <!-- AVISOS LOGÍSTICOS -->
         <div class="cfg-section">
           <div class="section-label"><svg class=ic><use href=#i-megaphone></use></svg> Avisos logísticos</div>
@@ -2046,7 +2163,6 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
       <div style="padding-top:14px;">
         <div class="crm-top">
           <div class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Solicitudes</div>
-          <button class="btn-nueva" onclick="abrirNuevaSolicitudCoord()"><svg class=ic><use href=#i-plus></use></svg> Nueva solicitud</button>
         </div>
         <div id="bolsaCoordWrap" style="display:none;margin-bottom:14px;">
           <div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas · por asignar <span id="bolsaCount"></span></div>
@@ -2095,8 +2211,8 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
     <div class="screen" id="screen-admin-indicadores">
       <div style="padding-top:14px;">
         <div class="sub-tabs">
-          <button type="button" class="sub-tab sel" id="indSub-indicadores" onclick="verSubIndicadores('indicadores')"><svg class=ic><use href=#i-chart></use></svg> Indicadores</button>
           <button type="button" class="sub-tab destacado" id="indSub-buzon" onclick="verSubIndicadores('buzon')"><svg class=ic><use href=#i-message></use></svg> Buzón <span class="sub-badge" id="buzonBadge" style="display:none;">0</span></button>
+          <button type="button" class="sub-tab sel" id="indSub-indicadores" onclick="verSubIndicadores('indicadores')"><svg class=ic><use href=#i-chart></use></svg> Indicadores e incidencias</button>
         </div>
         <div id="indPanel-buzon" style="display:none;">
           <div class="section-label"><svg class=ic><use href=#i-message></use></svg> Quejas, Comentarios y Sugerencias</div>
@@ -2177,21 +2293,6 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
           <div class="section-label"><svg class=ic><use href=#i-alarm></use></svg> Tiempo extra semanal</div>
           <div id="iExtraChart"></div>
         </div>
-        <!-- TIEMPO EXTRA ADMIN -->
-        <div class="form-card" style="margin-bottom:14px;">
-          <div class="section-label"><svg class=ic><use href=#i-alarm></use></svg> Tiempo extra — Pendientes de aprobación</div>
-          <div id="adminTEPendientes"></div>
-          <div style="height:8px;"></div>
-          <div class="section-label" style="margin-top:4px;">Aprobados este mes</div>
-          <div id="adminTEAprobados"></div>
-          <button class="btn-dl-pdf" onclick="downloadTEExcel()" style="margin-top:12px;">
-            <svg class=ic><use href=#i-chart></use></svg> Descargar Excel tiempo extra (prenómina)
-          </button>
-          <button class="btn-dl-pdf" onclick="downloadTEPDF()" style="background:var(--blue);">
-            <svg class=ic><use href=#i-file></use></svg> Descargar PDF formato tiempo extra
-          </button>
-        </div>
-
         <!-- HISTORIAL BUSCADOR -->
         <div class="form-card" style="margin-bottom:14px;">
           <div class="section-label"><svg class=ic><use href=#i-search></use></svg> Buscar en historial</div>
@@ -2265,17 +2366,18 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
           </div>
           <button class="btn-excel" onclick="downloadCSV()"><svg class=ic><use href=#i-chart></use></svg> Descargar Excel (.csv)</button>
         </div>
+        </div><!-- /indPanel-indicadores -->
         <div style="height:16px;"></div>
       </div>
     </div>
 
 
-    <!-- ADMIN: CONFIG -->
-    <div class="screen" id="screen-admin-cfg">
+    <!-- ADMIN: PERSONAL (RH) -->
+    <div class="screen" id="screen-admin-personal">
       <div style="padding-top:14px;">
-        <div class="section-label">Configuración del sistema</div>
+        <div class="adm-grid">
         <!-- USUARIOS Y ROLES -->
-        <div class="cfg-section">
+        <div class="cfg-section adm-full">
           <div class="section-label"><svg class=ic><use href=#i-shield></use></svg> Usuarios y roles</div>
           <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Cuentas de Firebase Auth. Aprueba los registros nuevos, asigna el rol (Solicitante, Mensajero o Coordinación) y vincula a cada mensajero con su ficha. Si un mensajero cambia de teléfono o correo, vincula la cuenta nueva a su ficha: la anterior se da de baja.</p>
           <div id="usuariosList"></div>
@@ -2319,6 +2421,30 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
           <div class="section-label" style="margin-top:12px;">Activas y programadas</div>
           <div id="ausList"></div>
         </div>
+        <!-- TIEMPO EXTRA ADMIN -->
+        <div class="form-card adm-full" style="margin-bottom:14px;">
+          <div class="section-label"><svg class=ic><use href=#i-alarm></use></svg> Tiempo extra — Pendientes de aprobación</div>
+          <div id="adminTEPendientes"></div>
+          <div style="height:8px;"></div>
+          <div class="section-label" style="margin-top:4px;">Aprobados este mes</div>
+          <div id="adminTEAprobados"></div>
+          <button class="btn-dl-pdf" onclick="downloadTEExcel()" style="margin-top:12px;">
+            <svg class=ic><use href=#i-chart></use></svg> Descargar Excel tiempo extra (prenómina)
+          </button>
+          <button class="btn-dl-pdf" onclick="downloadTEPDF()" style="background:var(--blue);">
+            <svg class=ic><use href=#i-file></use></svg> Descargar PDF formato tiempo extra
+          </button>
+        </div>
+
+        </div>
+        <div style="height:16px;"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN: HORARIOS Y ROLES (configuración) -->
+    <div class="screen" id="screen-admin-cfg">
+      <div style="padding-top:14px;">
+        <div class="adm-grid">
         <!-- HORARIOS Y ROLES: MATRIZ DE FIN DE SEMANA -->
         <div class="cfg-section">
           <div class="section-label"><svg class=ic><use href=#i-clock></use></svg> Horarios y Roles · fin de semana</div>
@@ -2344,18 +2470,18 @@ details.tl-det summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var
             <div class="field-group"><div class="field-label">La cubrió</div><select class="field-input" id="cfgRotInicia"><option value="ebert">Ebert</option><option value="victor">Víctor</option></select></div>
           </div>
         </div>
-        <div class="cfg-section">
+        <div class="cfg-section adm-full">
           <div class="section-label">Empresa / Cliente</div>
           <div class="field-group"><div class="field-label">Nombre de la empresa</div><input class="field-input" type="text" id="cfgEmpresa" placeholder="Ej: Hospital Santander"></div>
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-timer></use></svg> Minutos sin asignar para alerta</div><input class="field-input" type="number" id="cfgAlerta" value="15" min="5" max="60"></div>
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-moon></use></svg> Duración descanso mensajeros (minutos)</div><input class="field-input" type="number" id="cfgDescansoMins" value="60" min="15" max="120" placeholder="60"></div>
         </div>
 
+        </div>
         <button class="btn btn-primary" onclick="saveCfg()"><svg class=ic><use href=#i-save></use></svg> Guardar configuración</button>
         <div style="height:16px;"></div>
       </div>
-    </div><!-- /indPanel-indicadores -->
-      </div>
+    </div>
 
   </div>
 
@@ -2887,6 +3013,7 @@ function goRole(role){
 }
 
 function goTab(tab){
+  if(APP.role==='admin'){irSeccionAdmin(tab);return;}
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   goScreen('screen-'+(APP.role==='mensajero'?'mensajero':'admin')+'-'+tab);
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
@@ -4002,8 +4129,113 @@ function aLoginOk(){
   setTimeout(limpiarEventosPasados, 3000);
 }
 function renderAdminNav(){
-  const nav=document.getElementById('bottomNav');nav.style.display='flex';
-  nav.innerHTML=`<div class="nav-item active" onclick="goTab('dash')" id="tab-dash"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Dashboard</span></div><div class="nav-item" onclick="goTab('sols')" id="tab-sols"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Solicitudes</span></div><div class="nav-item" onclick="goTab('cal')" id="tab-cal"><span class="nav-icon"><svg class=ic><use href=#i-calendar></use></svg></span><span class="nav-label">Calendario</span></div><div class="nav-item" onclick="goTab('indicadores')" id="tab-indicadores"><span class="nav-icon"><svg class=ic><use href=#i-chart></use></svg></span><span class="nav-label">Indicadores</span></div><div class="nav-item" onclick="goTab('cfg')" id="tab-cfg"><span class="nav-icon"><svg class=ic><use href=#i-settings></use></svg></span><span class="nav-label">Config</span></div>`;
+  const nav=document.getElementById('bottomNav');if(nav){nav.style.display='none';nav.innerHTML='';}
+  document.body.classList.add('admin-mode');
+  const u=document.getElementById('sbUsuario');if(u)u.textContent=(APP.user&&APP.user.name)||'Coordinación';
+  const sb=document.getElementById('sbNav');
+  if(sb)sb.innerHTML=ADMIN_MENU.map(g=>'<div class="sb-grupo">'+g.grupo+'</div>'+g.items.map(it=>
+    '<button type="button" class="sb-item" data-tab="'+it[0]+'" id="sb-'+it[0]+'" onclick="goTab(\''+it[0]+'\')">'+ic(it[2])+'<span>'+it[1]+'</span>'
+    +(it[0]==='personal'||it[0]==='buzon'?'<span class="sb-badge" id="sbBadge-'+it[0]+'" style="display:none;">0</span>':'')+'</button>').join('')).join('');
+  actualizarCampana();
+}
+
+// ════════════════════════════════════════════════════
+// FASE 4.1 — Cascarón de Coordinación: barra lateral (2 grupos) + barra superior
+// Cada entrada abre una sección existente; no duplica lógica.
+// ════════════════════════════════════════════════════
+const ADMIN_MENU=[
+  {grupo:'Operación',items:[['dash','Dashboard','chart'],['sols','Solicitudes','clipboard'],['cal','Cronograma','calendar'],['gps','GPS en vivo','map-pin']]},
+  {grupo:'Gestión y Personal',items:[['personal','Personal (RH)','users'],['buzon','Buzón e Incidencias','message'],['avisos','Avisos logísticos','megaphone'],['cfg','Horarios y Roles','clock']]}
+];
+const ADMIN_PANTALLA={buzon:'indicadores'};
+// 'indicadores' es el sub-panel de "Buzón e Incidencias" (indicadores, exportes, historial).
+function seccionAdmin(tab){
+  if(tab==='indicadores')return {nav:'buzon',screen:'indicadores',grupo:'Gestión y Personal',titulo:'Buzón e Incidencias',sub:'Indicadores e incidencias'};
+  for(const g of ADMIN_MENU)for(const it of g.items)if(it[0]===tab)return {nav:tab,screen:ADMIN_PANTALLA[tab]||tab,grupo:g.grupo,titulo:it[1]};
+  return null;
+}
+function pintarMigas(tab){
+  const sec=seccionAdmin(tab);if(!sec)return;
+  const c=document.getElementById('tbCrumb');if(c)c.textContent=sec.grupo+' / '+sec.titulo+(sec.sub?' / '+sec.sub:'');
+  const t=document.getElementById('tbTitulo');if(t)t.textContent=sec.sub||sec.titulo;
+}
+function irSeccionAdmin(tab){
+  if(!seccionAdmin(tab))tab='dash';
+  const sec=seccionAdmin(tab);
+  APP.adminTab=tab;
+  goScreen('screen-admin-'+sec.screen);
+  document.querySelectorAll('.sb-item').forEach(b=>b.classList.toggle('active',b.dataset.tab===sec.nav));
+  pintarMigas(tab);
+  cerrarSidebar();cerrarCampana();
+  if(tab==='dash')renderAdminDash();
+  else if(tab==='sols')renderAdminSols();
+  else if(tab==='cal'){renderCal();renderProgramacionesFuturas();}
+  else if(tab==='gps'){renderEstadoEnVivo();setTimeout(initMapaEquipo,50);}
+  else if(tab==='personal'){renderCfgFields();listenUsuariosAdmin();}
+  else if(tab==='buzon'||tab==='indicadores'){renderIndicadores();renderIndicadoresDirectivos();cargarDatosIndicadores();actualizarBadgeBuzon();verSubIndicadores(tab==='buzon'?'buzon':'indicadores');}
+  else if(tab==='avisos'){listenAvisosAdmin();renderAvisosAdmin();}
+  else if(tab==='cfg')renderCfgFields();
+}
+function abrirSidebar(){document.body.classList.add('sb-abierto');}
+function cerrarSidebar(){document.body.classList.remove('sb-abierto');}
+
+// ── Campana: cuentas por aprobar + mensajes nuevos del buzón ──
+function conteosCampana(){
+  return {
+    cuentas:(APP.usuarios||[]).filter(u=>u.estado==='pendiente').length,
+    buzon:((typeof RETRO!=='undefined'&&RETRO.admin)||[]).filter(r=>r.estado==='nuevo').length
+  };
+}
+function actualizarCampana(){
+  if(APP.role!=='admin')return;
+  const c=conteosCampana(),n=c.cuentas+c.buzon;
+  const b=document.getElementById('tbBellN');if(b){b.textContent=n>99?'99+':String(n);b.style.display=n?'inline-flex':'none';}
+  [['personal',c.cuentas],['buzon',c.buzon]].forEach(([k,v])=>{
+    const e=document.getElementById('sbBadge-'+k);if(e){e.textContent=v;e.style.display=v?'inline-flex':'none';}
+  });
+  const pop=document.getElementById('tbPop');
+  if(pop&&pop.classList.contains('abierto'))pintarCampana();
+}
+function pintarCampana(){
+  const pop=document.getElementById('tbPop');if(!pop)return;
+  const c=conteosCampana();
+  pop.innerHTML=(c.cuentas||c.buzon)
+    ?(c.cuentas?'<button type="button" onclick="goTab(\'personal\')">'+ic('user-plus')+'<span>Cuentas por aprobar</span><strong>'+c.cuentas+'</strong></button>':'')
+     +(c.buzon?'<button type="button" onclick="goTab(\'buzon\')">'+ic('message')+'<span>Mensajes nuevos del buzón</span><strong>'+c.buzon+'</strong></button>':'')
+    :'<div class="tb-pop-vacio">Sin notificaciones pendientes.</div>';
+}
+function toggleCampana(){
+  const pop=document.getElementById('tbPop');if(!pop)return;
+  if(pop.classList.contains('abierto')){cerrarCampana();return;}
+  pintarCampana();pop.classList.add('abierto');
+}
+function cerrarCampana(){const pop=document.getElementById('tbPop');if(pop)pop.classList.remove('abierto');}
+document.addEventListener('click',e=>{
+  const w=document.querySelector('.tb-bell-wrap');
+  if(w&&!w.contains(e.target))cerrarCampana();
+});
+
+// ── Buscador rápido por folio (memoria primero; si no, una sola consulta al archivo) ──
+async function buscarFolioRapido(){
+  const inp=document.getElementById('tbFolio');
+  const q=String(inp?.value||'').trim().toUpperCase();
+  if(!q){showToast('Escribe un folio, por ejemplo MSJ-191226-001','info');return;}
+  const todas=[...(APP.solicitudes||[]),...((typeof IND!=='undefined'&&IND.archivo)||[])];
+  const fol=s=>String(s.folio||'').toUpperCase();
+  const exacta=todas.find(s=>fol(s)===q);
+  if(exacta){verFolioAdmin(exacta.id);return;}
+  const parciales=todas.filter(s=>fol(s).includes(q));
+  if(parciales.length===1){verFolioAdmin(parciales[0].id);return;}
+  if(parciales.length>1){showToast(parciales.length+' folios coinciden; escribe el folio completo','info');return;}
+  if(!/^MSJ-\d{6}-\d{1,4}$/.test(q)||!window.db||!window.fbFns){showToast('No se encontró el folio '+q,'warn');return;}
+  try{
+    const{collection,query,where,getDocs}=window.fbFns;
+    const snap=await getDocs(query(collection(window.db,'solicitudes_archivo'),where('folio','==',q)));
+    if(snap.empty){showToast('No se encontró el folio '+q,'warn');return;}
+    const d=snap.docs[0];const s={id:d.id,...d.data()};
+    if(typeof IND!=='undefined'){IND.archivo=IND.archivo||[];if(!IND.archivo.some(x=>x.id===s.id))IND.archivo.push(s);}
+    verFolioAdmin(s.id);
+  }catch(e){showToast('No se pudo buscar en el archivo','warn');}
 }
 
 function renderAdminDash(){
@@ -4872,6 +5104,7 @@ function listenUsuariosAdmin(){
     USR.lista=snap.docs.map(d=>({uid:d.id,...d.data()}));
     APP.usuarios=USR.lista;
     renderUsuarios();
+    actualizarCampana();
     try{renderEquipo();}catch(e){}
   },e=>console.warn('usuarios:',e));
 }
@@ -4952,13 +5185,13 @@ function verSubIndicadores(t){
     const b=document.getElementById('indSub-'+x);if(b)b.classList.toggle('sel',x===t);
   });
   if(t==='buzon')renderBuzonAdmin();
+  if(APP.role==='admin'&&(APP.adminTab==='buzon'||APP.adminTab==='indicadores')){APP.adminTab=t==='buzon'?'buzon':'indicadores';pintarMigas(APP.adminTab);}
 }
 function actualizarBadgeBuzon(){
   const n=(RETRO.admin||[]).filter(r=>r.estado==='nuevo').length;
   const b=document.getElementById('buzonBadge');
   if(b){b.textContent=n;b.style.display=n?'inline-flex':'none';}
-  const nav=document.querySelector('#tab-indicadores .nav-icon');
-  if(nav){let dot=nav.querySelector('.nav-dot');if(n&&!dot){dot=document.createElement('i');dot.className='nav-dot';nav.appendChild(dot);}if(!n&&dot)dot.remove();}
+  actualizarCampana();
 }
 
 // ════════════════════════════════════════════════════
