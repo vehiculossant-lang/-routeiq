@@ -316,16 +316,20 @@ service cloud.firestore {
     }
 
     // ---------- avisos_logisticos ----------
-    // Publicados y retirados solo por Coordinación; todos los usuarios activos
-    // los leen (una sola where('fecha',...)). Nunca se borran.
+    // Solo Coordinación publica, edita, repite o elimina (eliminar = marca
+    // `eliminado`; nunca se borran, para auditoría). Alcance (Fase 4.3):
+    //  - 'todos': modal obligatorio para las áreas; lleva fechaPublica == fecha.
+    //  - 'interno': solo Coordinación y mensajeros; sin fechaPublica.
+    // Las áreas consultan where('fechaPublica','==',hoy) (una sola where), así
+    // la regla puede garantizar que nunca leen un aviso interno.
     match /avisos_logisticos/{avisoId} {
-      allow read: if activo();
+      allow read: if isCoord() || isMensajero()
+        || (activo() && resource.data.get('fechaPublica', null) is string);
       allow create: if isCoord()
         && isValidAviso(request.resource.data)
-        && request.resource.data.activo == true;
-      allow update: if isCoord()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activo', 'retiradoEn', 'retiradoPor'])
-        && request.resource.data.activo == false;
+        && request.resource.data.activo == true
+        && request.resource.data.get('eliminado', false) == false;
+      allow update: if isCoord() && isValidAviso(request.resource.data);
       allow delete: if false;
     }
 
@@ -335,7 +339,11 @@ service cloud.firestore {
         && d.fecha is string && d.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.horaInicio is string && d.horaInicio.matches('^[0-9]{2}:[0-9]{2}$')
         && d.horaFin is string && d.horaFin.matches('^[0-9]{2}:[0-9]{2}$')
-        && d.mensaje is string && d.mensaje.size() > 0 && d.mensaje.size() <= 600;
+        && d.mensaje is string && d.mensaje.size() > 0 && d.mensaje.size() <= 600
+        && d.activo is bool
+        && d.get('alcance', 'todos') in ['todos', 'interno']
+        // Pantalla de todos <=> fechaPublica igual a la fecha del aviso
+        && (d.get('alcance', 'todos') == 'todos') == (d.get('fechaPublica', null) == d.fecha);
     }
 
     // ---------- retroalimentacion (Quejas, Comentarios y Sugerencias) ----------

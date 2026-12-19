@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.19-v2-fase4-2';
+window.APP_VERSION='2026.12.19-v2-fase4-3';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1171,7 +1171,6 @@ body.admin-mode .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 1
 .tb-pop-vacio{font-size:12px;color:var(--text-muted);padding:10px;}
 body.admin-mode .screen{max-width:1100px;}
 body.admin-mode .screen.screen-wide{max-width:1280px;}
-body.admin-mode #screen-admin-cal{max-width:760px;}
 .crm-kpis-xl .crm-kpi{padding:16px;}
 .crm-kpis-xl .crm-kpi-lbl{font-size:11.5px;}
 .crm-kpis-xl .crm-kpi-num{font-size:38px;line-height:1.1;margin:6px 0 4px;}
@@ -1209,6 +1208,92 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
 .btn-archivar{display:inline-flex;align-items:center;gap:6px;background:#FFFFFF;border:1px solid var(--iq-border2);color:var(--text-primary);border-radius:999px;padding:7px 13px;font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;}
 .btn-archivar:disabled{opacity:.5;cursor:default;}
 .bolsa-auto{margin-top:8px;background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:10px 12px;}
+/* ── Fase 4.3: cronograma Día/Semana/Mes, tiempo extra del mensajero, avisos con alcance ── */
+.gc-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.gc-nav{display:flex;gap:4px;}
+.gc-btn{height:34px;min-width:34px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--iq-border);border-radius:10px;background:#FFFFFF;color:var(--text-primary);font-family:var(--font);font-size:12px;font-weight:800;cursor:pointer;}
+.gc-titulo{flex:1;min-width:160px;font-size:16px;font-weight:800;color:var(--text-primary);}
+.gc-seg{align-self:center;}
+.gc-leyenda{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.gc-ley{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text-secondary);font-weight:600;}
+.gc-ley i{width:12px;height:12px;border-radius:3px;background:color-mix(in srgb,var(--bu) 16%,#FFFFFF);border-left:3px solid var(--bu);}
+.gc-ley-bolsa i{background:#FFFFFF;border:1.5px dashed var(--amber);}
+.gc-ley-hecha i{background:var(--iq-surface);border:1px solid var(--iq-border2);opacity:.6;}
+.gc-tg{border:1px solid var(--iq-border);border-radius:var(--radius-sm);background:#FFFFFF;overflow-x:auto;}
+.gc-head,.gc-body{display:grid;grid-template-columns:52px repeat(var(--gc-cols),minmax(96px,1fr));min-width:calc(52px + var(--gc-cols) * 96px);}
+.gc-head{border-bottom:1px solid var(--iq-border);background:var(--iq-surface2);}
+.gc-dh{border-left:1px solid var(--iq-border);padding:6px 4px;min-width:0;}
+.gc-dh button{width:100%;background:none;border:none;cursor:pointer;font-family:var(--font);display:flex;flex-direction:column;align-items:center;color:var(--text-secondary);}
+.gc-dh button span{font-size:10.5px;font-weight:700;text-transform:uppercase;}
+.gc-dh button b{font-size:18px;color:var(--text-primary);}
+.gc-dh.hoy button b{background:var(--iq-green);color:#FFFFFF;border-radius:999px;min-width:30px;padding:0 6px;}
+.gc-evs{display:flex;flex-direction:column;gap:2px;margin-top:3px;}
+.gc-ev{display:block;font-size:9.5px;font-weight:700;color:#5B21B6;background:rgba(124,58,237,.1);border-radius:4px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gc-scroll{max-height:620px;overflow-y:auto;}
+.gc-body{position:relative;}
+.gc-horas{position:relative;}
+.gc-hl{position:absolute;right:6px;font-size:9.5px;font-family:var(--mono);color:var(--text-muted);transform:translateY(-6px);}
+.gc-hl:first-child{transform:none;}
+.gc-col{position:relative;border-left:1px solid var(--iq-border);background-image:repeating-linear-gradient(to bottom,var(--iq-border) 0,var(--iq-border) 1px,transparent 1px,transparent 44px);}
+.gc-col.hoy{background-color:rgba(5,150,105,.035);}
+.gc-ahora{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:3;}
+.gc-blq{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:1px;overflow:hidden;text-align:left;padding:3px 6px;border:none;border-left:4px solid var(--bu);border-radius:6px;background:color-mix(in srgb,var(--bu) 14%,#FFFFFF);color:var(--text-primary);font-family:var(--font);font-size:11px;line-height:1.25;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.08);}
+.gc-blq:hover{background:color-mix(in srgb,var(--bu) 24%,#FFFFFF);z-index:4;}
+.gc-blq .gc-h{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--bu);}
+.gc-blq b{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.gc-blq .gc-d,.gc-blq .gc-m{font-size:10.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.gc-blq .ic{width:11px;height:11px;}
+.gc-blq .gc-m-bolsa{color:#92400E;font-weight:800;}
+.gc-blq.gc-bolsa{background:#FFFFFF;outline:1.5px dashed var(--amber);outline-offset:-1.5px;}
+.gc-blq.gc-hecha{opacity:.55;}
+.gc-mes{border:1px solid var(--iq-border);border-radius:var(--radius-sm);overflow:hidden;background:#FFFFFF;}
+.gc-mes-head,.gc-mes-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
+.gc-mes-head div{font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--text-muted);padding:6px;text-align:center;background:var(--iq-surface2);border-bottom:1px solid var(--iq-border);}
+.gc-dia{min-height:104px;border-right:1px solid var(--iq-border);border-bottom:1px solid var(--iq-border);padding:3px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.gc-dia:nth-child(7n){border-right:none;}
+.gc-dia.fuera{background:var(--iq-surface);}
+.gc-dia.fuera .gc-dia-n{color:var(--text-muted);}
+.gc-dia-n{align-self:flex-start;background:none;border:none;cursor:pointer;font-family:var(--font);font-size:12px;font-weight:800;color:var(--text-primary);padding:2px 5px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;}
+.gc-dia.hoy .gc-dia-n{background:var(--iq-green);color:#FFFFFF;}
+.gc-ev-dot{width:6px;height:6px;border-radius:50%;background:#7C3AED;}
+.gc-blq.gc-chip{position:static;flex-direction:row;align-items:center;gap:4px;width:100%;padding:2px 5px;font-size:10.5px;white-space:nowrap;}
+.gc-chip{overflow:hidden;text-overflow:ellipsis;}
+.gc-mas{background:none;border:none;font-family:var(--font);font-size:10.5px;font-weight:800;color:var(--iq-green);cursor:pointer;text-align:left;padding:1px 5px;}
+@media (max-width:600px){.gc-dia{min-height:70px;}.gc-blq.gc-chip{font-size:9.5px;}.gc-blq.gc-chip .gc-h{display:none;}}
+.te-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
+.te-top .btn-nueva{margin-left:auto;}
+.te-intro{font-size:12px;color:var(--text-muted);line-height:1.5;margin-bottom:12px;}
+.te-calc{margin-bottom:12px;}
+.te-resumen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px;}
+.te-resumen:empty{display:none;}
+.te-res-item{background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:10px 12px;display:flex;flex-direction:column;}
+.te-res-item strong{font-size:18px;font-family:var(--mono);}
+.te-res-item span{font-size:11px;color:var(--text-muted);}
+.te-quien{font-size:11px;color:var(--text-muted);}
+.te-coment{display:flex;gap:6px;align-items:flex-start;margin-top:8px;font-size:12px;color:var(--text-primary);background:var(--iq-surface);border-left:3px solid var(--iq-green);border-radius:4px;padding:6px 9px;}
+.av-layout{display:grid;grid-template-columns:1fr;gap:0 14px;align-items:start;}
+@media (min-width:1000px){.av-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}}
+.av-alcance{display:flex;flex-direction:column;gap:6px;margin:4px 0 12px;}
+.av-opt{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--iq-border);border-radius:var(--radius-sm);padding:9px 11px;cursor:pointer;background:#FFFFFF;}
+.av-opt input{margin-top:3px;accent-color:var(--iq-green);}
+.av-opt b{display:block;font-size:12.5px;}
+.av-opt small{display:block;font-size:11px;color:var(--text-muted);line-height:1.4;}
+.av-opt:has(input:checked){border-color:var(--iq-green);background:rgba(5,150,105,.05);}
+.av-prev-modal{background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:16px;padding:16px;box-shadow:var(--shadow-lg);}
+.av-prev-banda,.m-avisos{background:var(--amber-pale);border:1px solid rgba(217,119,6,.3);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:12px;}
+.av-prev-nota{font-size:11.5px;color:var(--text-secondary);margin:8px 0;display:flex;gap:6px;align-items:flex-start;line-height:1.45;}
+.av-prev-vacio{font-size:12px;color:var(--text-muted);padding:10px;border:1px dashed var(--iq-border2);border-radius:var(--radius-sm);}
+.av-alc{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;display:inline-block;}
+.av-alc.int{background:rgba(124,58,237,.1);color:#5B21B6;}
+.av-alc.pub{background:var(--iq-green-pale);color:var(--iq-green);}
+.av-st{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;}
+.av-st-on{background:var(--iq-green);color:#FFFFFF;}
+.av-st-prog{background:var(--blue-pale);color:var(--blue);}
+.av-st-off{background:var(--iq-surface);color:var(--text-muted);border:1px solid var(--iq-border);}
+.av-quien{font-size:10.5px;color:var(--text-muted);margin-top:4px;}
+.av-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.av-btns .btn-cancel,.av-btns .sol-btn{margin:0;}
+.av-editando{outline:2px solid var(--iq-green);}
 </style>
 </head>
 <body>
@@ -1230,6 +1315,7 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
   <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
   <symbol id="i-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
   <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></symbol>
@@ -2033,49 +2119,59 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
           <div id="mEventosList"></div>
         </div>
 
+        <div id="mAvisos"></div>
         <div class="section-label">Mis vueltas del día</div>
         <div id="mVueltaList"></div>
 
-        <!-- TIEMPO EXTRA SECTION -->
-        <div style="margin-top:16px;">
-          <div class="section-label"><svg class=ic><use href=#i-alarm></use></svg> Solicitar tiempo extra</div>
-          <div class="te-card">
-            <div class="te-type-row">
-              <button class="te-type-btn active" id="teTipoProg" onclick="selTEType('programado',this)"><svg class=ic><use href=#i-calendar></use></svg> Programado</button>
-              <button class="te-type-btn" id="teTipoNoProg" onclick="selTEType('no_programado',this)"><svg class=ic><use href=#i-zap></use></svg> No programado</button>
-            </div>
-            <div class="field-group">
-              <div class="field-label">Fecha</div>
-              <input class="field-input" type="date" id="teDate">
-            </div>
-            <div class="two-col">
-              <div class="field-group">
-                <div class="field-label">Hora inicio</div>
-                <input class="field-input" type="time" id="teStart">
-              </div>
-              <div class="field-group">
-                <div class="field-label">Hora fin</div>
-                <input class="field-input" type="time" id="teEnd">
-              </div>
-            </div>
-            <div class="field-group">
-              <div class="field-label">Motivo / Justificante</div>
-              <textarea class="field-input" id="teMotivo" placeholder="Ej: Feria de Salud Col. Centro · Traslado de personal 6:30am..."></textarea>
-            </div>
-            <div class="field-group">
-              <div class="field-label">Vuelta de referencia (folio)</div>
-              <input class="field-input" type="text" id="teFolioRef" placeholder="Ej: MSJ-14526-847 (opcional)">
-            </div>
-            <div id="teCalcResult" style="display:none;" class="te-summary" style="margin-bottom:12px;">
-              <div class="te-summary-num" id="teMinutos">0</div>
-              <div class="te-summary-label">minutos de tiempo extra</div>
-            </div>
-            <button class="btn btn-primary" onclick="submitTE()"><svg class=ic><use href=#i-send></use></svg> Enviar solicitud de tiempo extra</button>
-          </div>
+        <div style="height:20px;"></div>
+      </div>
+    </div>
 
-          <div class="section-label" style="margin-top:4px;">Mis solicitudes de tiempo extra</div>
-          <div id="mTEList"></div>
+    <!-- MENSAJERO: TIEMPO EXTRA -->
+    <div class="screen" id="screen-mensajero-te">
+      <div style="padding-top:14px;">
+        <div class="te-top">
+          <div class="section-label" style="margin-bottom:0;"><svg class=ic><use href=#i-alarm></use></svg> Tiempo extra</div>
+          <button class="btn-nueva" id="btnTENuevo" onclick="toggleFormTE()"><svg class=ic><use href=#i-plus></use></svg> Registrar tiempo extra</button>
         </div>
+        <p class="te-intro">Registra el tiempo trabajado fuera de tu turno. Coordinación lo aprueba o lo rechaza y aquí ves la respuesta.</p>
+        <div class="te-card" id="teForm" style="display:none;">
+          <div class="te-type-row">
+            <button class="te-type-btn active" id="teTipoProg" onclick="selTEType('programado',this)"><svg class=ic><use href=#i-calendar></use></svg> Programado</button>
+            <button class="te-type-btn" id="teTipoNoProg" onclick="selTEType('no_programado',this)"><svg class=ic><use href=#i-zap></use></svg> No programado</button>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Fecha</div>
+            <input class="field-input" type="date" id="teDate">
+          </div>
+          <div class="two-col">
+            <div class="field-group">
+              <div class="field-label">Hora inicio</div>
+              <input class="field-input" type="time" id="teStart" oninput="actualizarMinutosTE()">
+            </div>
+            <div class="field-group">
+              <div class="field-label">Hora fin</div>
+              <input class="field-input" type="time" id="teEnd" oninput="actualizarMinutosTE()">
+            </div>
+          </div>
+          <div class="te-summary te-calc" id="teCalcResult" style="display:none;">
+            <div class="te-summary-num" id="teMinutos">0</div>
+            <div class="te-summary-label" id="teMinutosTxt">minutos de tiempo extra</div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Motivo / servicio</div>
+            <textarea class="field-input" id="teMotivo" maxlength="300" placeholder="Ej: Feria de Salud Col. Centro · Traslado de personal 6:30am..."></textarea>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Vuelta de referencia (folio, opcional)</div>
+            <input class="field-input" type="text" id="teFolioRef" maxlength="24" placeholder="Ej: MSJ-191226-001">
+          </div>
+          <button class="btn btn-primary" id="btnTEEnviar" onclick="submitTE()"><svg class=ic><use href=#i-send></use></svg> Enviar a Coordinación</button>
+          <button class="btn btn-secondary" onclick="toggleFormTE(false)">Cancelar</button>
+        </div>
+        <div class="te-resumen" id="mTEResumen"></div>
+        <div class="section-label" style="margin-top:4px;">Mis solicitudes de tiempo extra</div>
+        <div id="mTEList"></div>
         <div style="height:20px;"></div>
       </div>
     </div>
@@ -2151,23 +2247,40 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
     <!-- ADMIN: AVISOS LOGÍSTICOS -->
     <div class="screen" id="screen-admin-avisos">
       <div style="padding-top:14px;">
-        <!-- AVISOS LOGÍSTICOS -->
+        <div class="av-layout">
+          <div class="cfg-section">
+            <div class="section-label"><svg class=ic><use href=#i-megaphone></use></svg> <span id="avFormTit">Nuevo aviso logístico</span></div>
+            <div class="field-label">Alcance</div>
+            <div class="av-alcance">
+              <label class="av-opt"><input type="radio" name="avAlcance" value="interno" onchange="avPrevia()"><span><b>Primero filtro interno</b><small>Solo Coordinación y el equipo interno (mensajeros). Las áreas no lo ven.</small></span></label>
+              <label class="av-opt"><input type="radio" name="avAlcance" value="todos" checked onchange="avPrevia()"><span><b>Pantalla de todos</b><small>Modal obligatorio para las áreas de la unidad indicada mientras esté vigente.</small></span></label>
+            </div>
+            <div class="two-col">
+              <div class="field-group"><div class="field-label">Unidad de negocio</div><select class="field-input" id="avUnidad" onchange="avPrevia()">
+                <option value="TODAS">Todas</option><option value="HES">HES</option><option value="HLF">HLF</option><option value="CYMA">CYMA / UNIMED</option><option value="MMS">MMS</option><option value="OTROS">Otros</option>
+              </select></div>
+              <div class="field-group"><div class="field-label">Fecha</div><input class="field-input" type="date" id="avFecha" oninput="avPrevia()"></div>
+            </div>
+            <div class="two-col">
+              <div class="field-group"><div class="field-label">Hora inicio</div><input class="field-input" type="time" id="avInicio" oninput="avPrevia()"></div>
+              <div class="field-group"><div class="field-label">Hora fin</div><input class="field-input" type="time" id="avFin" oninput="avPrevia()"></div>
+            </div>
+            <div class="field-group"><div class="field-label">Mensaje</div><textarea class="field-input" id="avMensaje" rows="3" maxlength="600" oninput="avPrevia()" placeholder="Ej: Banco cerrado por inventario; las vueltas a bancos salen después de las 13:00."></textarea></div>
+            <button class="btn btn-primary" id="btnAvPublicar" onclick="publicarAviso()"><svg class=ic><use href=#i-send></use></svg> Publicar aviso</button>
+            <button class="btn btn-secondary" id="btnAvCancelar" style="display:none;" onclick="cancelarEdicionAviso()">Cancelar edición</button>
+          </div>
+          <div class="cfg-section">
+            <div class="section-label"><svg class=ic><use href=#i-eye></use></svg> <span id="avPrevTit">Así lo ven las áreas</span></div>
+            <div id="avPrevia"></div>
+          </div>
+        </div>
         <div class="cfg-section">
-          <div class="section-label"><svg class=ic><use href=#i-megaphone></use></svg> Avisos logísticos</div>
-          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Se muestran en un aviso obligatorio a los solicitantes de la unidad indicada mientras estén vigentes.</p>
-          <div class="two-col">
-            <div class="field-group"><div class="field-label">Unidad de negocio</div><select class="field-input" id="avUnidad">
-              <option value="TODAS">Todas</option><option value="HES">HES</option><option value="HLF">HLF</option><option value="CYMA">CYMA / UNIMED</option><option value="MMS">MMS</option><option value="OTROS">Otros</option>
-            </select></div>
-            <div class="field-group"><div class="field-label">Fecha</div><input class="field-input" type="date" id="avFecha"></div>
+          <div class="section-label"><svg class=ic><use href=#i-clock></use></svg> Historial de avisos</div>
+          <div class="ind-chips" id="avFiltro" style="margin-bottom:10px;">
+            <button class="ind-chip sel" data-f="activos" onclick="filtroAvisos('activos')">Activos y programados</button>
+            <button class="ind-chip" data-f="pasados" onclick="filtroAvisos('pasados')">Pasados y retirados</button>
+            <button class="ind-chip" data-f="todos" onclick="filtroAvisos('todos')">Todos</button>
           </div>
-          <div class="two-col">
-            <div class="field-group"><div class="field-label">Hora inicio</div><input class="field-input" type="time" id="avInicio"></div>
-            <div class="field-group"><div class="field-label">Hora fin</div><input class="field-input" type="time" id="avFin"></div>
-          </div>
-          <div class="field-group"><div class="field-label">Mensaje</div><textarea class="field-input" id="avMensaje" rows="3" maxlength="600" placeholder="Ej: Banco cerrado por inventario; las vueltas a bancos salen después de las 13:00."></textarea></div>
-          <button class="btn btn-primary" onclick="publicarAviso()"><svg class=ic><use href=#i-send></use></svg> Publicar aviso</button>
-          <div class="section-label" style="margin-top:12px;">Programados y vigentes</div>
           <div id="avisosAdminList"></div>
         </div>
       </div>
@@ -2190,22 +2303,21 @@ body.admin-mode #screen-admin-cal{max-width:760px;}
     </div>
 
     <!-- ADMIN: CALENDARIO -->
-    <div class="screen" id="screen-admin-cal">
+    <div class="screen screen-wide" id="screen-admin-cal">
       <div style="padding-top:14px;">
-        <div class="cal-header">
-          <button class="cal-nav" onclick="calChange(-1)">‹</button>
-          <div class="cal-month" id="calMonthLabel"></div>
-          <button class="cal-nav" onclick="calChange(1)">›</button>
+        <div class="gc-bar">
+          <div class="gc-nav">
+            <button class="gc-btn" onclick="calMover(-1)" aria-label="Anterior"><svg class=ic><use href=#i-chevron-left></use></svg></button>
+            <button class="gc-btn gc-hoy" onclick="calHoy()">Hoy</button>
+            <button class="gc-btn" onclick="calMover(1)" aria-label="Siguiente"><svg class=ic><use href=#i-chevron-right></use></svg></button>
+          </div>
+          <div class="gc-titulo" id="calTitulo"></div>
+          <div class="crm-seg gc-seg" id="calSeg">
+            <button type="button" data-v="dia" onclick="calVista('dia')">Día</button><button type="button" data-v="semana" onclick="calVista('semana')">Semana</button><button type="button" data-v="mes" onclick="calVista('mes')">Mes</button>
+          </div>
         </div>
-        <div style="display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
-          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--iq-green);display:inline-block;"></span>Iván</span>
-          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:#DB2777;display:inline-block;"></span>Humberto</span>
-          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:#06B6D4;display:inline-block;"></span>Ebert</span>
-          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--bu-hes);display:inline-block;"></span>Víctor</span>
-          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:var(--blue);display:inline-block;"></span>Pedro</span>
-          <span style="font-size:10px;color:var(--text-muted);display:flex;align-items:center;gap:3px;"><span style="width:7px;height:7px;border-radius:50%;background:#7C3AED;display:inline-block;"></span>Evento</span>
-        </div>
-        <div class="cal-grid" id="calGrid"></div>
+        <div class="gc-leyenda" id="calLeyenda"></div>
+        <div id="calVistaWrap"></div>
         <div class="section-label">Eventos programados</div>
         <div id="eventosList"></div>
         <button class="btn btn-primary" onclick="openModal('eventoModal')">+ Agregar evento / programación</button>
@@ -2985,6 +3097,8 @@ function goTab(tab){
     if(tab==='cfg'){renderCfgFields();listenUsuariosAdmin();}
   } else if(APP.role==='mensajero' && tab==='bitacora'){
     renderVehiculoHoyUI();
+  } else if(APP.role==='mensajero' && tab==='te'){
+    loadMyTE();
   }
 }
 
@@ -3413,7 +3527,7 @@ function resetArea(){
 
 function renderMensajeroNav(){
   const nav=document.getElementById('bottomNav');nav.style.display='flex';
-  nav.innerHTML=`<div class="nav-item active" onclick="goTab('home')" id="tab-home"><span class="nav-icon"><svg class=ic><use href=#i-home></use></svg></span><span class="nav-label">Inicio</span></div><div class="nav-item" onclick="goTab('bitacora')" id="tab-bitacora"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Bitácora</span></div>`;
+  nav.innerHTML=`<div class="nav-item active" onclick="goTab('home')" id="tab-home"><span class="nav-icon"><svg class=ic><use href=#i-home></use></svg></span><span class="nav-label">Inicio</span></div><div class="nav-item" onclick="goTab('bitacora')" id="tab-bitacora"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Bitácora</span></div><div class="nav-item" onclick="goTab('te')" id="tab-te"><span class="nav-icon"><svg class=ic><use href=#i-alarm></use></svg></span><span class="nav-label">Tiempo extra</span></div>`;
 }
 
 // ── Huella de turno: identifica el turno actual (fecha + tipo) para no repetir el checkin ──
@@ -3719,7 +3833,7 @@ function listenSolicitudes(){
     if(APP.role==='mensajero'){renderMVueltas();renderApoyoAlerts(APP.solicitudes);renderBolsaProgramadas();gpsEvaluar();}
     if(document.getElementById('screen-area-activas')?.classList.contains('active'))renderAreaActivas();
     if(APP.role==='admin')pintarMapaEquipo();
-    if(APP.role==='admin'){renderAdminDash();renderAdminSols();renderProgramacionesFuturas();}
+    if(APP.role==='admin'){renderAdminDash();renderAdminSols();renderProgramacionesFuturas();if(APP.adminTab==='cal')renderCronograma();}
   });
 }
 
@@ -4132,7 +4246,7 @@ function irSeccionAdmin(tab){
   else if(tab==='gps'){renderEstadoEnVivo();setTimeout(initMapaEquipo,50);}
   else if(tab==='personal'){renderCfgFields();listenUsuariosAdmin();}
   else if(tab==='buzon'||tab==='indicadores'){renderIndicadores();renderIndicadoresDirectivos();cargarDatosIndicadores();actualizarBadgeBuzon();verSubIndicadores(tab==='buzon'?'buzon':'indicadores');}
-  else if(tab==='avisos'){listenAvisosAdmin();renderAvisosAdmin();}
+  else if(tab==='avisos'){listenAvisosAdmin();renderAvisosAdmin();prepararFormAvisos();}
   else if(tab==='cfg')renderCfgFields();
 }
 function abrirSidebar(){document.body.classList.add('sb-abierto');}
@@ -4402,6 +4516,132 @@ async function asignarAutoservicioVehicular(id){
   return true;
 }
 
+// ════════════════════════════════════════════════════
+// FASE 4.3 — Cronograma Día / Semana / Mes (bloques por unidad de negocio)
+// Fuente: solicitudes activas + archivo ya cargado en memoria (sin consultas nuevas).
+// ════════════════════════════════════════════════════
+const CAL={vista:'semana',fecha:null};
+const CAL_HORA_PX=44;
+const CAL_DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const CAL_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function calBase(){if(!CAL.fecha)CAL.fecha=new Date();return CAL.fecha;}
+function calLunes(d){const x=new Date(d);x.setHours(12,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+function calSumar(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function calVueltasPorDia(){
+  const m=new Map();
+  [...((typeof IND!=='undefined'&&IND.archivo)||[]),...(APP.solicitudes||[])].forEach(s=>{if(s&&s.id&&!s.cancelada&&s.status!=='cancelada')m.set(s.id,s);});
+  const porDia={};
+  m.forEach(s=>{const f=fechaVueltaStr(s);if(f)(porDia[f]=porDia[f]||[]).push(s);});
+  Object.values(porDia).forEach(a=>a.sort((x,y)=>horaDeSolicitud(x).localeCompare(horaDeSolicitud(y))));
+  return porDia;
+}
+function calAsignado(s){
+  if(s.resolucion==='autoservicio_area')return 'Autoservicio';
+  if(s.pendienteAsignar)return 'Bolsa';
+  return nombreAsignadoAdmin(s);
+}
+function calBloqueHTML(s,estilo,compacto){
+  const u=unidadDeSolicitud(s);
+  const cls='gc-blq '+(u?u.cls:'bu-otros')+(s.status==='completada'?' gc-hecha':'')+(s.pendienteAsignar?' gc-bolsa':'')+(compacto?' gc-chip':'');
+  const hora=horaDeSolicitud(s),asig=calAsignado(s);
+  const tit=hora+' · '+(s.area||'')+' → '+(s.destino||'')+' · '+asig+(s.folio?' · '+s.folio:'');
+  if(compacto)return '<button type="button" class="'+cls+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')"><span class="gc-h">'+escAttr(hora)+'</span> '+escAttr(s.area||'')+'</button>';
+  return '<button type="button" class="'+cls+'" style="'+estilo+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')">'
+    +'<span class="gc-h">'+escAttr(hora)+'</span> <b>'+escAttr(s.area||'')+'</b>'
+    +'<span class="gc-d">'+ic('map-pin')+' '+escAttr(s.destino||'—')+'</span>'
+    +'<span class="gc-m'+(s.pendienteAsignar?' gc-m-bolsa':'')+'">'+ic(s.pendienteAsignar?'inbox':'bike')+' '+escAttr(asig)+'</span></button>';
+}
+// Coloca los bloques del día en carriles para que no se encimen
+function calColumnaHTML(lista){
+  const items=lista.map(s=>{const ini=minutosDelDia(horaDeSolicitud(s));const i=ini==null?0:ini;return {s,ini:i,fin:i+Math.max(30,Number(s.duracionEstimada)||60)};})
+    .sort((a,b)=>a.ini-b.ini);
+  let grupo=null;const grupos=[];
+  items.forEach(it=>{if(!grupo||it.ini>=grupo.fin){grupo={fin:it.fin,items:[]};grupos.push(grupo);}grupo.items.push(it);grupo.fin=Math.max(grupo.fin,it.fin);});
+  grupos.forEach(g=>{const carriles=[];g.items.forEach(it=>{let l=carriles.findIndex(f=>f<=it.ini);if(l<0){l=carriles.length;carriles.push(0);}carriles[l]=it.fin;it.l=l;});g.items.forEach(it=>{it.n=carriles.length;});});
+  return items.map(it=>{
+    const top=it.ini/60*CAL_HORA_PX,alto=Math.max(34,Math.min(24*60-it.ini,it.fin-it.ini)/60*CAL_HORA_PX-2);
+    return calBloqueHTML(it.s,'top:'+top.toFixed(1)+'px;height:'+alto.toFixed(1)+'px;left:calc('+(it.l*100/it.n).toFixed(3)+'% + 2px);width:calc('+(100/it.n).toFixed(3)+'% - 4px);');
+  }).join('');
+}
+function calEventosDia(ds){
+  const lbl={evento:'Evento',traslado:'Traslado VIP',descanso:'Descanso',vacaciones:'Vacaciones',comision:'Comisión',guardia:'Guardia',ausencia:'Ausencia'};
+  return (APP.eventos||[]).filter(e=>e.fecha===ds&&!e.esSolicitud).map(e=>{
+    const m=e.mensajero&&MENSAJEROS_DATA[e.mensajero]?MENSAJEROS_DATA[e.mensajero].name+' · ':'';
+    return '<span class="gc-ev" title="'+escAttr(e.descripcion||e.titulo||'')+'">'+escAttr(m+(lbl[e.tipo]||e.tipo||'Evento'))+'</span>';
+  }).join('');
+}
+function calRejillaHTML(dias,porDia){
+  const hoy=cronFechaStr(new Date());
+  const head='<div class="gc-head"><div class="gc-gutter"></div>'+dias.map(d=>{
+    const ds=cronFechaStr(d);
+    return '<div class="gc-dh'+(ds===hoy?' hoy':'')+'"><button type="button" onclick="calIrDia(\''+ds+'\')"><span>'+CAL_DIAS[d.getDay()]+'</span><b>'+d.getDate()+'</b></button>'
+      +'<div class="gc-evs">'+calEventosDia(ds)+'</div></div>';
+  }).join('')+'</div>';
+  let horas='';for(let h=0;h<24;h++)horas+='<div class="gc-hl" style="top:'+(h*CAL_HORA_PX)+'px">'+String(h).padStart(2,'0')+':00</div>';
+  const ahora=new Date(),minAhora=ahora.getHours()*60+ahora.getMinutes();
+  const cols=dias.map(d=>{const ds=cronFechaStr(d);const l=porDia[ds]||[];
+    return '<div class="gc-col'+(ds===hoy?' hoy':'')+'">'+calColumnaHTML(l)+(ds===hoy?'<div class="gc-ahora" style="top:'+(minAhora/60*CAL_HORA_PX).toFixed(1)+'px"></div>':'')+'</div>';}).join('');
+  return '<div class="gc-tg" style="--gc-cols:'+dias.length+'">'+head
+    +'<div class="gc-scroll" id="gcScroll"><div class="gc-body" style="height:'+(24*CAL_HORA_PX)+'px"><div class="gc-horas">'+horas+'</div>'+cols+'</div></div></div>';
+}
+function calMesHTML(porDia){
+  const b=calBase(),y=b.getFullYear(),mo=b.getMonth(),hoy=cronFechaStr(new Date());
+  const ini=calLunes(new Date(y,mo,1,12));
+  const fin=new Date(y,mo+1,0,12);
+  const total=Math.ceil(((fin-ini)/86400000+1)/7)*7;
+  let html='<div class="gc-mes"><div class="gc-mes-head">'+['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(n=>'<div>'+n+'</div>').join('')+'</div><div class="gc-mes-grid">';
+  for(let i=0;i<total;i++){
+    const d=calSumar(ini,i),ds=cronFechaStr(d),l=porDia[ds]||[];
+    const ev=(APP.eventos||[]).filter(e=>e.fecha===ds&&!e.esSolicitud).length;
+    html+='<div class="gc-dia'+(d.getMonth()!==mo?' fuera':'')+(ds===hoy?' hoy':'')+'">'
+      +'<button type="button" class="gc-dia-n" onclick="calIrDia(\''+ds+'\')">'+d.getDate()+(ev?'<i class="gc-ev-dot" title="'+ev+' evento(s)"></i>':'')+'</button>'
+      +l.slice(0,3).map(s=>calBloqueHTML(s,'',true)).join('')
+      +(l.length>3?'<button type="button" class="gc-mas" onclick="calIrDia(\''+ds+'\')">+'+(l.length-3)+' más</button>':'')
+      +'</div>';
+  }
+  return html+'</div></div>';
+}
+function calTituloTxt(){
+  const b=calBase();
+  if(CAL.vista==='dia')return CAL_DIAS[b.getDay()]+' '+b.getDate()+' de '+CAL_MESES[b.getMonth()]+' de '+b.getFullYear();
+  if(CAL.vista==='mes')return CAL_MESES[b.getMonth()].replace(/^./,c=>c.toUpperCase())+' '+b.getFullYear();
+  const l=calLunes(b),dom=calSumar(l,6);
+  return l.getDate()+(l.getMonth()!==dom.getMonth()?' '+CAL_MESES[l.getMonth()].slice(0,3):'')+' – '+dom.getDate()+' '+CAL_MESES[dom.getMonth()].slice(0,3)+' '+dom.getFullYear();
+}
+function renderCronograma(){
+  const wrap=document.getElementById('calVistaWrap');if(!wrap)return;
+  const t=document.getElementById('calTitulo');if(t)t.textContent=calTituloTxt();
+  document.querySelectorAll('#calSeg button').forEach(b=>b.classList.toggle('sel',b.dataset.v===CAL.vista));
+  const ley=document.getElementById('calLeyenda');
+  if(ley&&!ley.innerHTML)ley.innerHTML=UNIDADES_NEGOCIO.map(u=>'<span class="gc-ley '+u.cls+'"><i></i>'+escAttr(u.nombre)+'</span>').join('')
+    +'<span class="gc-ley gc-ley-bolsa"><i></i>Bolsa (sin asignar)</span><span class="gc-ley gc-ley-hecha"><i></i>Completada</span>';
+  const porDia=calVueltasPorDia();
+  const b=calBase();
+  if(CAL.vista==='mes'){wrap.innerHTML=calMesHTML(porDia);return;}
+  const dias=CAL.vista==='dia'?[new Date(b)]:Array.from({length:7},(_,i)=>calSumar(calLunes(b),i));
+  const scrollPrevio=document.getElementById('gcScroll')?.scrollTop;
+  wrap.innerHTML=calRejillaHTML(dias,porDia);
+  const sc=document.getElementById('gcScroll');
+  if(sc){
+    if(scrollPrevio!=null&&CAL.mismaVista)sc.scrollTop=scrollPrevio;
+    else{
+      const mins=dias.flatMap(d=>(porDia[cronFechaStr(d)]||[]).map(s=>minutosDelDia(horaDeSolicitud(s))).filter(x=>x!=null));
+      sc.scrollTop=Math.max(0,((mins.length?Math.min(7*60,...mins):7*60)/60-0.5)*CAL_HORA_PX);
+    }
+  }
+  CAL.mismaVista=true;
+}
+function calVista(v){CAL.vista=v;CAL.mismaVista=false;renderCronograma();}
+function calHoy(){CAL.fecha=new Date();CAL.mismaVista=false;renderCronograma();}
+function calMover(dir){
+  const b=new Date(calBase());
+  if(CAL.vista==='dia')b.setDate(b.getDate()+dir);
+  else if(CAL.vista==='semana')b.setDate(b.getDate()+7*dir);
+  else{b.setDate(1);b.setMonth(b.getMonth()+dir);}
+  CAL.fecha=b;CAL.mismaVista=false;renderCronograma();
+}
+function calIrDia(ds){CAL.fecha=new Date(ds+'T12:00:00');CAL.vista='dia';CAL.mismaVista=false;renderCronograma();}
+
 function renderAdminSols(){
   const list=document.getElementById('adminSolList');
   if(!list)return;
@@ -4535,24 +4775,9 @@ function cerrarChat(soloDetener){
 
 // ── CALENDARIO ──
 function renderCal(){
-  const y=APP.calYear,mo=APP.calMonth;
-  const months=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
-  document.getElementById('calMonthLabel').textContent=`${months[mo]} ${y}`;
-  const first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate(),today=new Date();
-  const dnames=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
-  let html=dnames.map(d=>`<div class="cal-day-name">${d}</div>`).join('');
-  for(let i=0;i<first;i++)html+=`<div class="cal-day empty"></div>`;
-  for(let d=1;d<=days;d++){
-    const ds=`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    const isT=today.getFullYear()===y&&today.getMonth()===mo&&today.getDate()===d;
-    const evs=APP.eventos.filter(e=>e.fecha===ds);
-    const dots=evs.map(e=>`<div class="cal-dot ${e.tipo==='evento'||e.tipo==='traslado'?'evento':e.mensajero}"></div>`).join('');
-    html+=`<div class="cal-day ${isT?'today':''}"><div class="cal-day-num">${d}</div>${dots?`<div class="cal-dots">${dots}</div>`:''}</div>`;
-  }
-  document.getElementById('calGrid').innerHTML=html;
+  renderCronograma();
   renderEventos();
 }
-function calChange(dir){APP.calMonth+=dir;if(APP.calMonth<0){APP.calMonth=11;APP.calYear--;}if(APP.calMonth>11){APP.calMonth=0;APP.calYear++;}renderCal();}
 function renderEventos(){
   const tLabel={evento:'Evento',traslado:'Traslado VIP',descanso:'Descanso (D)',vacaciones:'Vacaciones (V)',comision:'Comisión (C)',guardia:'Guardia (G)'};
   const mNames={}; Object.keys(MENSAJEROS_DATA).forEach(k=>{mNames[k]=MENSAJEROS_DATA[k].name;});
@@ -5546,9 +5771,10 @@ function cerrarMapaSolicitante(soloDetener){
 }
 
 // ── 3. AVISOS LOGÍSTICOS ──
-const AVISOS={unsubAdmin:null,admin:[],pendientes:[]};
+const AVISOS={unsubAdmin:null,admin:[],pendientes:[],editId:null,filtro:'activos'};
+const AVISOS_HIST_DIAS=60;
 function avisoVigenteAhora(a,unidad,sinUnidad){
-  if(!a||a.activo===false)return false;
+  if(!a||a.activo===false||a.eliminado)return false;
   const ahora=new Date();
   if(a.fecha!==cronFechaStr(ahora))return false;
   if(!sinUnidad&&a.unidad!=='TODAS'&&normUnidadId(a.unidad)!==normUnidadId(unidad))return false;
@@ -5565,9 +5791,9 @@ async function revisarAvisosLogisticos(unidad){
   if(!window.db||!window.fbFns)return;
   const{collection,query,where,getDocs}=window.fbFns;
   try{
-    const snap=await getDocs(query(collection(window.db,'avisos_logisticos'),where('fecha','==',cronFechaStr(new Date()))));
+    const snap=await getDocs(query(collection(window.db,'avisos_logisticos'),where('fechaPublica','==',cronFechaStr(new Date()))));
     const ok=avisosConfirmados();
-    const vig=snap.docs.map(d=>({id:d.id,...d.data()})).filter(a=>!ok.includes(a.id)&&avisoVigenteAhora(a,unidad));
+    const vig=snap.docs.map(d=>({id:d.id,...d.data()})).filter(a=>!ok.includes(a.id)&&avisoAlcance(a)==='todos'&&avisoVigenteAhora(a,unidad));
     if(!vig.length)return;
     const ya=new Set(AVISOS.pendientes.map(a=>a.id));
     vig.forEach(a=>{if(!ya.has(a.id))AVISOS.pendientes.push(a);});
@@ -5577,11 +5803,7 @@ async function revisarAvisosLogisticos(unidad){
 function mostrarAvisosModal(){
   const el=document.getElementById('avisosLista');
   if(!el||!AVISOS.pendientes.length)return;
-  el.innerHTML=AVISOS.pendientes.map(a=>
-    '<div class="aviso-item"><div class="aviso-meta">'
-    +(a.unidad==='TODAS'?'<span class="bu-tag bu-otros">Todas las unidades</span>':unidadTagHTML({unidadNegocio:a.unidad}))
-    +'<span>'+ic('clock')+' '+escAttr(a.horaInicio)+' – '+escAttr(a.horaFin)+'</span></div>'
-    +'<div class="aviso-msg">'+escAttr(a.mensaje)+'</div></div>').join('');
+  el.innerHTML=AVISOS.pendientes.map(avisoItemHTML).join('');
   const chk=document.getElementById('avisosLeido');
   if(chk)chk.checked=false;
   const btn=document.getElementById('btnAvisosContinuar');
@@ -5604,7 +5826,8 @@ function confirmarAvisos(){
 function listenAvisosAdmin(){
   if(APP.role!=='admin'||AVISOS.unsubAdmin||!window.db||!window.fbFns)return;
   const{collection,query,where,onSnapshot}=window.fbFns;
-  AVISOS.unsubAdmin=onSnapshot(query(collection(window.db,'avisos_logisticos'),where('fecha','>=',cronFechaStr(new Date()))),snap=>{
+  const desde=new Date();desde.setDate(desde.getDate()-AVISOS_HIST_DIAS);
+  AVISOS.unsubAdmin=onSnapshot(query(collection(window.db,'avisos_logisticos'),where('fecha','>=',cronFechaStr(desde))),snap=>{
     AVISOS.admin=snap.docs.map(d=>({id:d.id,...d.data()}));
     renderAvisosAdmin();
   },e=>console.warn('avisos admin:',e));
@@ -5615,46 +5838,164 @@ function detenerAvisosAdmin(){
 function renderAvisosAdmin(){
   const el=document.getElementById('avisosAdminList');
   if(!el)return;
-  const lista=AVISOS.admin.filter(a=>a.activo!==false)
-    .sort((a,b)=>(a.fecha+a.horaInicio).localeCompare(b.fecha+b.horaInicio));
+  const hoy=cronFechaStr(new Date());
+  const f=AVISOS.filtro;
+  const esActivo=a=>a.activo!==false&&a.fecha>=hoy;
+  const lista=AVISOS.admin.filter(a=>!a.eliminado&&(f==='todos'||(f==='activos'?esActivo(a):!esActivo(a))))
+    .sort((a,b)=>f==='activos'?(a.fecha+a.horaInicio).localeCompare(b.fecha+b.horaInicio):(b.fecha+b.horaInicio).localeCompare(a.fecha+a.horaInicio));
   el.innerHTML=lista.length?lista.map(a=>{
     const vigente=avisoVigenteAhora(a,null,true);
-    return '<div class="aviso-item"><div class="aviso-meta">'
+    const estado=a.activo===false?['Retirado','av-st-off']:vigente?['Vigente','av-st-on']:a.fecha>=hoy?['Programado','av-st-prog']:['Pasado','av-st-off'];
+    const interno=avisoAlcance(a)==='interno';
+    return '<div class="aviso-item av-hist'+(AVISOS.editId===a.id?' av-editando':'')+'"><div class="aviso-meta">'
+      +'<span class="av-alc '+(interno?'int':'pub')+'">'+(interno?'Interno':'Pantalla de todos')+'</span>'
       +(a.unidad==='TODAS'?'<span class="bu-tag bu-otros">Todas</span>':unidadTagHTML({unidadNegocio:a.unidad}))
       +'<span>'+ic('calendar')+' '+escAttr(a.fecha)+' · '+escAttr(a.horaInicio)+' – '+escAttr(a.horaFin)+'</span>'
-      +(vigente?'<span class="badge-coord">Vigente</span>':'')+'</div>'
+      +'<span class="av-st '+estado[1]+'">'+estado[0]+'</span></div>'
       +'<div class="aviso-msg">'+escAttr(a.mensaje)+'</div>'
-      +'<button class="btn-cancel" style="margin-top:6px;" onclick="retirarAviso(\''+a.id+'\')">'+ic('ban')+' Retirar</button></div>';
-  }).join(''):'<div style="font-size:12px;color:var(--text-muted);">Sin avisos programados.</div>';
+      +'<div class="av-quien">'+escAttr(a.creadoPor||'Coordinación')+(a.editadoEn?' · editado por '+escAttr(a.editadoPor||'Coordinación'):'')+'</div>'
+      +'<div class="av-btns">'
+      +'<button class="sol-btn" onclick="repetirAviso(\''+a.id+'\')">'+ic('refresh')+' Repetir</button>'
+      +(a.fecha>=hoy?'<button class="sol-btn" onclick="editarAviso(\''+a.id+'\')">'+ic('pencil')+' Editar</button>':'')
+      +(a.activo!==false&&a.fecha>=hoy?'<button class="btn-cancel" onclick="retirarAviso(\''+a.id+'\')">'+ic('ban')+' Retirar</button>':'')
+      +'<button class="btn-cancel" onclick="eliminarAviso(\''+a.id+'\')">'+ic('trash')+' Eliminar</button>'
+      +'</div></div>';
+  }).join(''):'<div style="font-size:12px;color:var(--text-muted);">'+(f==='activos'?'Sin avisos activos ni programados.':f==='pasados'?'Sin avisos pasados en los últimos '+AVISOS_HIST_DIAS+' días.':'Sin avisos en los últimos '+AVISOS_HIST_DIAS+' días.')+'</div>';
 }
 async function publicarAviso(){
-  const unidad=document.getElementById('avUnidad')?.value||'TODAS';
-  const fecha=document.getElementById('avFecha')?.value||'';
-  const ini=document.getElementById('avInicio')?.value||'';
-  const fin=document.getElementById('avFin')?.value||'';
-  const mensaje=(document.getElementById('avMensaje')?.value||'').trim();
-  if(!fecha){showToast('Indica la fecha del aviso','warn');return;}
-  if(fecha<cronFechaStr(new Date())){showToast('La fecha del aviso ya pasó','warn');return;}
-  if(!ini||!fin){showToast('Indica hora de inicio y hora de fin','warn');return;}
-  if(ini===fin){showToast('La hora de fin debe ser distinta a la de inicio','warn');return;}
-  if(mensaje.length<5){showToast('Escribe el mensaje del aviso','warn');return;}
+  const a=leerFormAviso();
+  if(!a.fecha){showToast('Indica la fecha del aviso','warn');return;}
+  if(a.fecha<cronFechaStr(new Date())){showToast('La fecha del aviso ya pasó','warn');return;}
+  if(!a.horaInicio||!a.horaFin){showToast('Indica hora de inicio y hora de fin','warn');return;}
+  if(a.horaInicio===a.horaFin){showToast('La hora de fin debe ser distinta a la de inicio','warn');return;}
+  if(a.mensaje.length<5){showToast('Escribe el mensaje del aviso','warn');return;}
   if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
-  const{collection,addDoc}=window.fbFns;
+  const{collection,addDoc,doc,updateDoc}=window.fbFns;
+  const quien=APP.user?.name||'Coordinación';
+  const data={unidad:a.unidad,fecha:a.fecha,horaInicio:a.horaInicio,horaFin:a.horaFin,mensaje:a.mensaje.slice(0,600),
+    alcance:a.alcance,fechaPublica:a.alcance==='todos'?a.fecha:null};
   try{
-    await addDoc(collection(window.db,'avisos_logisticos'),{
-      unidad, fecha, horaInicio:ini, horaFin:fin, mensaje:mensaje.slice(0,600), activo:true,
-      creadoEn:new Date().toISOString(), creadoPor:APP.user?.name||'Coordinación',
-    });
-    document.getElementById('avMensaje').value='';
-    showToast('Aviso publicado','ok');
-  }catch(e){console.error(e);showToast('No se pudo publicar el aviso','warn');}
+    if(AVISOS.editId){
+      await updateDoc(doc(window.db,'avisos_logisticos',AVISOS.editId),{...data,editadoEn:new Date().toISOString(),editadoPor:quien});
+      showToast('Aviso actualizado','ok');
+    }else{
+      await addDoc(collection(window.db,'avisos_logisticos'),{...data,activo:true,creadoEn:new Date().toISOString(),creadoPor:quien});
+      showToast(a.alcance==='interno'?'Aviso interno publicado (las áreas no lo ven)':'Aviso publicado para las áreas','ok');
+    }
+    cancelarEdicionAviso();
+  }catch(e){console.error(e);showToast('No se pudo guardar el aviso','warn');}
 }
-async function retirarAviso(id){
-  if(!confirm('Retirar este aviso? Ya no se mostrará a los solicitantes.'))return;
+
+// ── Fase 4.3: alcance, vista previa, repetir / editar / eliminar ──
+function avisoAlcance(a){return a&&a.alcance==='interno'?'interno':'todos';}
+// Campos que las reglas exigen coherentes en toda actualización (también en avisos previos a la Fase 4.3)
+function avisoNorm(a){const al=avisoAlcance(a);return {alcance:al,fechaPublica:al==='todos'?a.fecha:null};}
+function avisoItemHTML(a){
+  return '<div class="aviso-item"><div class="aviso-meta">'
+    +(a.unidad==='TODAS'?'<span class="bu-tag bu-otros">Todas las unidades</span>':unidadTagHTML({unidadNegocio:a.unidad}))
+    +'<span>'+ic('clock')+' '+escAttr(a.horaInicio||'--:--')+' – '+escAttr(a.horaFin||'--:--')+'</span></div>'
+    +'<div class="aviso-msg">'+escAttr(a.mensaje)+'</div></div>';
+}
+function leerFormAviso(){
+  const v=id=>(document.getElementById(id)?.value||'');
+  const r=document.querySelector('input[name="avAlcance"]:checked');
+  return {unidad:v('avUnidad')||'TODAS',fecha:v('avFecha'),horaInicio:v('avInicio'),horaFin:v('avFin'),
+    mensaje:v('avMensaje').trim(),alcance:r&&r.value==='interno'?'interno':'todos'};
+}
+function llenarFormAviso(a,fecha){
+  const set=(id,val)=>{const e=document.getElementById(id);if(e)e.value=val||'';};
+  set('avUnidad',a.unidad||'TODAS');set('avFecha',fecha);set('avInicio',a.horaInicio);set('avFin',a.horaFin);set('avMensaje',a.mensaje);
+  const al=avisoAlcance(a);
+  document.querySelectorAll('input[name="avAlcance"]').forEach(r=>{r.checked=r.value===al;});
+}
+// Vista previa en vivo: el mismo contenido que el modal obligatorio de las áreas
+function avPrevia(){
+  const el=document.getElementById('avPrevia');if(!el)return;
+  const a=leerFormAviso();
+  const tit=document.getElementById('avPrevTit');
+  const item=a.mensaje?avisoItemHTML(a):'<div class="av-prev-vacio">Escribe el mensaje para ver la vista previa.</div>';
+  if(a.alcance==='interno'){
+    if(tit)tit.textContent='Así lo ve el equipo interno';
+    el.innerHTML='<div class="av-prev-nota">'+ic('lock')+' Las áreas no verán este aviso. Aparece en el panel de Coordinación y en el inicio de los mensajeros.</div>'
+      +'<div class="av-prev-banda"><div class="tl-sub" style="margin-top:0;">'+ic('megaphone')+' Avisos de logística (interno)</div>'+item+'</div>';
+    return;
+  }
+  if(tit)tit.textContent='Así lo ven las áreas';
+  el.innerHTML='<div class="av-prev-modal">'
+    +'<div class="modal-title">'+ic('megaphone')+' Avisos de logística vigentes</div>'
+    +'<div class="modal-sub">Lee las indicaciones antes de continuar.</div>'
+    +item
+    +'<label class="chk-row" style="margin:10px 0 12px;"><input type="checkbox" disabled> Leí y entendí las indicaciones de logística</label>'
+    +'<button class="btn btn-primary" disabled>Continuar</button></div>'
+    +'<div class="av-prev-nota">Se muestra a '+(a.unidad==='TODAS'?'todas las unidades':'la unidad '+escAttr(unidadNombre(a.unidad)))
+    +(a.fecha?' el '+escAttr(a.fecha):'')+(a.horaInicio&&a.horaFin?' de '+escAttr(a.horaInicio)+' a '+escAttr(a.horaFin):'')+'.</div>';
+}
+function prepararFormAvisos(){
+  const f=document.getElementById('avFecha');if(f&&!f.value)f.value=cronFechaStr(new Date());
+  avPrevia();
+}
+function filtroAvisos(f){
+  AVISOS.filtro=f;
+  document.querySelectorAll('#avFiltro .ind-chip').forEach(b=>b.classList.toggle('sel',b.dataset.f===f));
+  renderAvisosAdmin();
+}
+function repetirAviso(id){
+  const a=AVISOS.admin.find(x=>x.id===id);if(!a)return;
+  AVISOS.editId=null;
+  llenarFormAviso(a,cronFechaStr(new Date()));
+  modoFormAviso();
+  showToast('Aviso copiado con fecha de hoy. Revisa y publica.','info');
+}
+function editarAviso(id){
+  const a=AVISOS.admin.find(x=>x.id===id);if(!a)return;
+  AVISOS.editId=id;
+  llenarFormAviso(a,a.fecha);
+  modoFormAviso();
+}
+function cancelarEdicionAviso(){
+  AVISOS.editId=null;
+  const m=document.getElementById('avMensaje');if(m)m.value='';
+  modoFormAviso();
+}
+function modoFormAviso(){
+  const ed=!!AVISOS.editId;
+  const t=document.getElementById('avFormTit');if(t)t.textContent=ed?'Editar aviso logístico':'Nuevo aviso logístico';
+  const b=document.getElementById('btnAvPublicar');if(b)b.innerHTML=ic(ed?'save':'send')+' '+(ed?'Guardar cambios':'Publicar aviso');
+  const c=document.getElementById('btnAvCancelar');if(c)c.style.display=ed?'':'none';
+  avPrevia();renderAvisosAdmin();
+  const card=document.getElementById('avFormTit');if(card&&card.scrollIntoView)card.scrollIntoView({behavior:'smooth',block:'start'});
+}
+// Eliminar = se oculta del historial y deja de mostrarse; el documento se conserva para auditoría.
+async function eliminarAviso(id){
+  const a=AVISOS.admin.find(x=>x.id===id);if(!a)return;
+  if(!confirm('¿Eliminar este aviso? Deja de mostrarse y sale del historial.'))return;
   if(!window.db||!window.fbFns)return;
   const{doc,updateDoc}=window.fbFns;
   try{
-    await updateDoc(doc(window.db,'avisos_logisticos',id),{activo:false,retiradoEn:new Date().toISOString(),retiradoPor:APP.user?.name||'Coordinación'});
+    await updateDoc(doc(window.db,'avisos_logisticos',id),{...avisoNorm(a),activo:false,eliminado:true,eliminadoEn:new Date().toISOString(),eliminadoPor:APP.user?.name||'Coordinación'});
+    if(AVISOS.editId===id)cancelarEdicionAviso();
+    showToast('Aviso eliminado','info');
+  }catch(e){console.error(e);showToast('No se pudo eliminar','warn');}
+}
+// Mensajeros (equipo interno): avisos vigentes de hoy, internos y para todos
+async function cargarAvisosMensajero(){
+  const el=document.getElementById('mAvisos');
+  if(!el||APP.role!=='mensajero'||!window.db||!window.fbFns)return;
+  const{collection,query,where,getDocs}=window.fbFns;
+  try{
+    const snap=await getDocs(query(collection(window.db,'avisos_logisticos'),where('fecha','==',cronFechaStr(new Date()))));
+    const vig=snap.docs.map(d=>({id:d.id,...d.data()})).filter(a=>avisoVigenteAhora(a,null,true));
+    el.innerHTML=vig.length?'<div class="m-avisos"><div class="tl-sub" style="margin-top:0;">'+ic('megaphone')+' Avisos de logística</div>'
+      +vig.map(a=>(avisoAlcance(a)==='interno'?'<span class="av-alc int">Interno</span>':'')+avisoItemHTML(a)).join('')+'</div>':'';
+  }catch(e){console.warn('avisos mensajero:',e);}
+}
+async function retirarAviso(id){
+  if(!confirm('Retirar este aviso? Ya no se mostrará y quedará en el historial como retirado.'))return;
+  if(!window.db||!window.fbFns)return;
+  const a=AVISOS.admin.find(x=>x.id===id)||{};
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'avisos_logisticos',id),{...(a.fecha?avisoNorm(a):{}),activo:false,retiradoEn:new Date().toISOString(),retiradoPor:APP.user?.name||'Coordinación'});
     showToast('Aviso retirado','info');
   }catch(e){console.error(e);showToast('No se pudo retirar','warn');}
 }
@@ -6294,7 +6635,7 @@ async function submitTE(){
   const fecha=document.getElementById('teDate')?.value;
   const inicio=document.getElementById('teStart')?.value;
   const fin=document.getElementById('teEnd')?.value;
-  const motivo=document.getElementById('teMotivo')?.value.trim();
+  const motivo=(document.getElementById('teMotivo')?.value||'').trim().slice(0,300);
   const folioRef=document.getElementById('teFolioRef')?.value.trim();
   if(!fecha||!inicio||!fin){showToast('Completa fecha y horario','warn');return;}
   if(!motivo){showToast('Ingresa el motivo','warn');return;}
@@ -6309,48 +6650,84 @@ async function submitTE(){
     fecha,inicio,fin,
     minutos:mins,
     motivo,
-    folioRef:folioRef||null,
+    folioRef:(folioRef||'').toUpperCase().slice(0,24)||null,
     status:'pendiente',
     creadoEn:new Date().toISOString(),
     timestamp:serverTimestamp(),
   };
-  await addDoc(collection(window.db,'tiempoExtra'),data);
+  try{await addDoc(collection(window.db,'tiempoExtra'),data);}
+  catch(e){console.error('tiempo extra:',e);showToast('No se pudo enviar. Revisa la conexión.','warn');return;}
   // Clear form
-  ['teDate','teStart','teEnd','teMotivo','teFolioRef'].forEach(id=>{
+  ['teStart','teEnd','teMotivo','teFolioRef'].forEach(id=>{
     const el=document.getElementById(id);if(el)el.value='';
   });
-  showToast('Solicitud enviada — Rubén la revisará','ok');
+  actualizarMinutosTE();
+  toggleFormTE(false);
+  showToast('Solicitud enviada. Coordinación la revisará.','ok');
   loadMyTE();
 }
 
 async function loadMyTE(){
   if(!APP.user||!window.db||!window.fbFns)return;
-  const{collection,query,where,getDocs,orderBy}=window.fbFns;
+  const{collection,query,where,getDocs}=window.fbFns;
   try{
     const q=query(collection(window.db,'tiempoExtra'),where('mensajeroId','==',APP.user.id));
     const snap=await getDocs(q);
     const items=snap.docs.map(d=>({id:d.id,...d.data()}));
-    items.sort((a,b)=>b.fecha.localeCompare(a.fecha));
-    const list=document.getElementById('mTEList');
-    if(!list)return;
-    if(!items.length){list.innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-alarm></use></svg></div><p>Sin solicitudes de tiempo extra</p></div>';return;}
-    list.innerHTML=items.map(t=>{
-      const stClass=t.status==='aprobado'?'aprobado':t.status==='rechazado'?'rechazado':'pendiente';
-      const stLabel=t.status==='aprobado'?'<svg class=ic><use href=#i-check></use></svg> Aprobado':t.status==='rechazado'?'<svg class=ic><use href=#i-x-circle></use></svg> Rechazado':'<svg class=ic><use href=#i-hourglass></use></svg> Pendiente';
-      return`<div class="te-item">
-        <div class="te-item-header">
-          <div class="te-item-date"><svg class=ic><use href=#i-calendar></use></svg> ${t.fecha} · ${t.inicio}–${t.fin}</div>
-          <div class="te-item-mins">${t.minutos}min</div>
-        </div>
-        <div class="te-item-detail">
-          ${t.tipo==='programado'?'<svg class=ic><use href=#i-calendar></use></svg> Programado':'<svg class=ic><use href=#i-zap></use></svg> No programado'} · ${t.motivo}
-          ${t.folioRef?'<br>Folio ref: <span style="font-family:var(--mono);color:var(--iq-green);">'+t.folioRef+'</span>':''}
-          ${t.comentarioRuben?'<br><svg class=ic><use href=#i-message></use></svg> Rubén: '+t.comentarioRuben:''}
-        </div>
-        <div style="margin-top:6px;"><span class="te-status ${stClass}">${stLabel}</span></div>
-      </div>`;
-    }).join('');
+    items.sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(b.creadoEn||'').localeCompare(String(a.creadoEn||'')));
+    pintarMisTE(items);
   }catch(e){console.error(e);}
+}
+function teDuracionTxt(min){
+  min=Number(min)||0;
+  const h=Math.floor(min/60),m=min%60;
+  return h?(h+' h'+(m?' '+m+' min':'')):(m+' min');
+}
+function pintarMisTE(items){
+  const list=document.getElementById('mTEList');
+  if(!list)return;
+  const mes=cronFechaStr(new Date()).slice(0,7);
+  const res=document.getElementById('mTEResumen');
+  if(res){
+    const aprob=items.filter(t=>t.status==='aprobado'&&String(t.fecha||'').startsWith(mes)).reduce((s,t)=>s+(Number(t.minutos)||0),0);
+    const pend=items.filter(t=>t.status==='pendiente').length;
+    res.innerHTML='<div class="te-res-item"><strong>'+escAttr(teDuracionTxt(aprob))+'</strong><span>aprobado este mes</span></div>'
+      +'<div class="te-res-item"><strong>'+pend+'</strong><span>pendiente'+(pend!==1?'s':'')+' de revisión</span></div>';
+  }
+  if(!items.length){list.innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-alarm></use></svg></div><p>Sin solicitudes de tiempo extra</p></div>';return;}
+  const ST={aprobado:['aprobado','check','Aprobado'],rechazado:['rechazado','x-circle','Rechazado'],pendiente:['pendiente','hourglass','Pendiente']};
+  list.innerHTML=items.map(t=>{
+    const st=ST[t.status]||ST.pendiente;
+    const quien=t.status==='aprobado'?t.aprobadoPor:t.status==='rechazado'?t.rechazadoPor:'';
+    return '<div class="te-item">'
+      +'<div class="te-item-header"><div class="te-item-date">'+ic('calendar')+' '+escAttr(t.fecha||'')+' · '+escAttr(t.inicio||'')+'–'+escAttr(t.fin||'')+'</div>'
+      +'<div class="te-item-mins">'+escAttr(teDuracionTxt(t.minutos))+'</div></div>'
+      +'<div class="te-item-detail">'+(t.tipo==='programado'?ic('calendar')+' Programado':ic('zap')+' No programado')+' · '+escAttr(t.motivo||'')
+      +(t.folioRef?'<br>Folio ref: <span style="font-family:var(--mono);color:var(--iq-green);">'+escAttr(t.folioRef)+'</span>':'')+'</div>'
+      +'<div style="margin-top:6px;"><span class="te-status '+st[0]+'">'+ic(st[1])+' '+st[2]+'</span>'
+      +(quien?'<span class="te-quien"> por '+escAttr(quien)+'</span>':'')+'</div>'
+      +(t.comentarioRuben?'<div class="te-coment">'+ic('message')+' <span><b>Comentario de Coordinación:</b> '+escAttr(t.comentarioRuben)+'</span></div>':'')
+      +'</div>';
+  }).join('');
+}
+function toggleFormTE(mostrar){
+  const f=document.getElementById('teForm');if(!f)return;
+  const ver=mostrar===undefined?f.style.display==='none':!!mostrar;
+  f.style.display=ver?'block':'none';
+  const b=document.getElementById('btnTENuevo');if(b)b.style.display=ver?'none':'';
+  if(ver){
+    const d=document.getElementById('teDate');if(d&&!d.value)d.value=cronFechaStr(new Date());
+    actualizarMinutosTE();
+  }
+}
+function actualizarMinutosTE(){
+  const box=document.getElementById('teCalcResult');if(!box)return;
+  const s=document.getElementById('teStart')?.value,e=document.getElementById('teEnd')?.value;
+  if(!s||!e){box.style.display='none';return;}
+  const min=calcTEMinutes();
+  box.style.display='block';
+  document.getElementById('teMinutos').textContent=min;
+  document.getElementById('teMinutosTxt').textContent='minutos de tiempo extra ('+teDuracionTxt(min)+')'+(e<s?' · cruza la medianoche':'');
 }
 
 async function loadAdminTE(){
@@ -7124,6 +7501,7 @@ async function mLoginOk(){
   if(teDate) teDate.value = today;
   // Load data
   setTimeout(loadMyTE, 1500);
+  setTimeout(cargarAvisosMensajero, 1500);
   setTimeout(() => {
     loadEventos().then(() => renderMEventos()).catch(()=>{});
   }, 1500);
