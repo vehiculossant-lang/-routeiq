@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.19-v2-fase4-3';
+window.APP_VERSION='2026.12.21-v2-fase4-4';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -223,6 +223,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text-primary);font
 .steps{display:flex;align-items:center;margin-bottom:18px;}
 .step{display:flex;align-items:center;gap:4px;flex:1;}
 .step-num{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;background:var(--iq-surface2);color:var(--text-muted);flex-shrink:0;border:1px solid var(--iq-border);}
+.step-num .ic{width:12px;height:12px;stroke-width:3;vertical-align:0;}
 .step.done .step-num{background:var(--iq-green);color:var(--on-primary);border-color:var(--iq-green);}
 .step.active .step-num{background:var(--iq-green);color:var(--on-primary);border-color:var(--iq-green);box-shadow:0 0 0 3px rgba(5,150,105,0.2);}
 .step-label{font-size:10px;color:var(--text-muted);}
@@ -1234,7 +1235,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .gc-horas{position:relative;}
 .gc-hl{position:absolute;right:6px;font-size:9.5px;font-family:var(--mono);color:var(--text-muted);transform:translateY(-6px);}
 .gc-hl:first-child{transform:none;}
-.gc-col{position:relative;border-left:1px solid var(--iq-border);background-image:repeating-linear-gradient(to bottom,var(--iq-border) 0,var(--iq-border) 1px,transparent 1px,transparent 44px);}
+.gc-col{position:relative;border-left:1px solid var(--iq-border);background-image:repeating-linear-gradient(to bottom,var(--iq-border) 0,var(--iq-border) 1px,transparent 1px,transparent var(--gc-h,44px));}
 .gc-col.hoy{background-color:rgba(5,150,105,.035);}
 .gc-ahora{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:3;}
 .gc-blq{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:1px;overflow:hidden;text-align:left;padding:3px 6px;border:none;border-left:4px solid var(--bu);border-radius:6px;background:color-mix(in srgb,var(--bu) 14%,#FFFFFF);color:var(--text-primary);font-family:var(--font);font-size:11px;line-height:1.25;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.08);}
@@ -1246,6 +1247,30 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .gc-blq .gc-m-bolsa{color:#92400E;font-weight:800;}
 .gc-blq.gc-bolsa{background:#FFFFFF;outline:1.5px dashed var(--amber);outline-offset:-1.5px;}
 .gc-blq.gc-hecha{opacity:.55;}
+.gc-blq .gc-u{display:none;}
+/* Vista Día (Fase 4.4): texto completo, sin recortes ni encimados */
+.gc-tg-dia .gc-scroll{max-height:720px;}
+.gc-tg-dia .gc-hl{font-size:11px;}
+.gc-tg-dia .gc-blq{gap:3px;padding:7px 10px;overflow:visible;}
+.gc-tg-dia .gc-blq .gc-h{font-size:12px;}
+.gc-tg-dia .gc-blq b{font-size:13.5px;}
+.gc-tg-dia .gc-blq b,.gc-tg-dia .gc-blq .gc-d,.gc-tg-dia .gc-blq .gc-m{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3;}
+.gc-tg-dia .gc-blq .gc-d,.gc-tg-dia .gc-blq .gc-m{font-size:12px;}
+.gc-tg-dia .gc-blq .gc-u{display:inline-block;margin-top:1px;padding:1px 8px;border-radius:999px;font-size:10.5px;font-weight:800;color:var(--bu);background:#FFFFFF;border:1px solid var(--bu);}
+/* Dashboard: resumen compacto de la Bolsa (Fase 4.4) */
+.crm-res-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.crm-res-link{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--iq-border);background:var(--iq-surface2);color:var(--iq-green);font:inherit;font-size:12px;font-weight:800;padding:6px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;}
+.crm-res-link:hover{background:var(--iq-surface);}
+.crm-res-link .ic{width:14px;height:14px;}
+.crm-res{display:flex;flex-direction:column;gap:8px;}
+.crm-res-row{border:1px solid var(--iq-border);border-radius:10px;padding:8px 10px;background:var(--iq-surface2);min-width:0;}
+.crm-res-l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;}
+.crm-res-esp{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:11px;font-family:var(--mono);color:var(--text-secondary);white-space:nowrap;}
+.crm-res-esp .ic{width:12px;height:12px;}
+.crm-res-l2{display:flex;gap:8px;font-size:12px;line-height:1.35;min-width:0;}
+.crm-res-l2 b,.crm-res-l2 span:last-child{overflow-wrap:anywhere;min-width:0;}
+.crm-res-k{flex:0 0 54px;font-size:10px;text-transform:uppercase;letter-spacing:.4px;color:var(--text-muted);font-weight:800;padding-top:1px;}
+.crm-res-mas{margin-top:8px;font-size:11.5px;color:var(--text-muted);}
 .gc-mes{border:1px solid var(--iq-border);border-radius:var(--radius-sm);overflow:hidden;background:#FFFFFF;}
 .gc-mes-head,.gc-mes-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
 .gc-mes-head div{font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--text-muted);padding:6px;text-align:center;background:var(--iq-surface2);border-bottom:1px solid var(--iq-border);}
@@ -1559,7 +1584,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <div class="screen" id="screen-area-form">
       <div style="padding-top:14px;">
         <div class="steps">
-          <div class="step done"><div class="step-num">✓</div><span class="step-label">Área</span></div>
+          <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Área</span></div>
           <div class="step-line done"></div>
           <div class="step active"><div class="step-num">2</div><span class="step-label">Solicitud</span></div>
           <div class="step-line"></div>
@@ -1690,7 +1715,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         </div>
         <div id="saturacionBox" class="cob-box cob-warn" style="display:none;margin-bottom:10px;"></div>
         <button class="btn btn-primary btn-bolsa" id="btnFormBolsa" style="display:none;" onclick="navegarAMensajeros(true)"><svg class=ic><use href=#i-inbox></use></svg> Enviar a Bolsa de Vueltas (Coordinación asignará)</button>
-        <button class="btn btn-auto" id="btnFormAuto" style="display:none;" onclick="elegirAutoservicio()"><svg class=ic><use href=#i-car></use></svg> Hacer vuelta por cuenta propia (Autoservicio)</button>
+        <button class="btn btn-auto" id="btnFormAuto" style="display:none;" onclick="elegirAutoservicio()"><svg class=ic><use href=#i-car></use></svg> Autoservicio Vehicular (vuelta por cuenta propia)</button>
         <button class="btn btn-primary" id="btnFormNext" onclick="navegarAMensajeros()">Ver mensajeros →</button>
       </div>
     </div>
@@ -1699,7 +1724,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <div class="screen" id="screen-cronograma-info">
       <div style="padding-top:14px;">
         <div class="steps">
-          <div class="step done"><div class="step-num">✓</div><span class="step-label">Área</span></div>
+          <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Área</span></div>
           <div class="step-line done"></div>
           <div class="step active"><div class="step-num">2</div><span class="step-label">Disponibilidad</span></div>
           <div class="step-line"></div>
@@ -1805,9 +1830,9 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <div class="screen" id="screen-mensajero-select">
       <div style="padding-top:14px;">
         <div class="steps">
-          <div class="step done"><div class="step-num">✓</div><span class="step-label">Área</span></div>
+          <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Área</span></div>
           <div class="step-line done"></div>
-          <div class="step done"><div class="step-num">✓</div><span class="step-label">Solicitud</span></div>
+          <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Solicitud</span></div>
           <div class="step-line done"></div>
           <div class="step active"><div class="step-num">3</div><span class="step-label">Mensajero</span></div>
           <div class="step-line"></div>
@@ -1839,11 +1864,11 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <div class="screen" id="screen-preview">
       <div style="padding-top:14px;">
         <div class="steps">
-          <div class="step done"><div class="step-num">✓</div><span class="step-label">Área</span></div>
+          <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Área</span></div>
           <div class="step-line done"></div>
-          <div class="step done"><div class="step-num">✓</div><span class="step-label">Solicitud</span></div>
+          <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Solicitud</span></div>
           <div class="step-line done"></div>
-          <div class="step done"><div class="step-num">✓</div><span class="step-label">Mensajero</span></div>
+          <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Mensajero</span></div>
           <div class="step-line done"></div>
           <div class="step active"><div class="step-num">4</div><span class="step-label">Envío</span></div>
         </div>
@@ -1875,7 +1900,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <div class="folio-hint">Guarda este número para rastrear tu solicitud</div>
           </div>
           <div id="autoservicioBox" class="cob-box" style="display:none;text-align:left;margin-bottom:12px;">
-            <div class="cob-title"><svg class=ic><use href=#i-car></use></svg> Registrada como Autoservicio del área</div>
+            <div class="cob-title"><svg class=ic><use href=#i-car></use></svg> Registrada como Autoservicio Vehicular del área</div>
             Tu departamento resolverá esta vuelta por su cuenta. Si necesitas una unidad utilitaria, resérvala en Control Vehicular.
             <div data-cv></div>
             <div class="field-group" style="margin-top:10px;"><div class="field-label">Unidad / vehículo utilizado (opcional)</div>
@@ -1883,7 +1908,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
               <button class="sol-btn" onclick="guardarVehiculoAutoservicioExito()">Guardar</button></div></div>
           </div>
           <div class="track-list" id="successTrack">
-            <div class="track-item done"><div class="track-dot"></div>Solicitud recibida ✓</div>
+            <div class="track-item done"><div class="track-dot"></div>Solicitud recibida <svg class=ic><use href=#i-check></use></svg></div>
             <div class="track-item active"><div class="track-dot"></div>Asignando mensajero...</div>
             <div class="track-item"><div class="track-dot"></div>Mensajero en ruta (58)</div>
             <div class="track-item"><div class="track-dot"></div>Entrega completada (59)</div>
@@ -2094,7 +2119,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <div style="font-size:12px;font-weight:800;color:var(--text-secondary);margin-bottom:3px;"><svg class=ic><use href=#i-moon></use></svg> EN DESCANSO</div>
             <div style="font-size:11px;color:var(--text-muted);">Regreso automático en <span id="descansoCountdown" style="font-family:var(--mono);font-weight:700;color:var(--text-primary);font-size:16px;">60:00</span></div>
           </div>
-          <button onclick="terminarDescansoAntes()" style="background:var(--iq-green-pale);color:var(--iq-green);border:1px solid rgba(5,150,105,0.3);border-radius:var(--radius-xs);padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap;">Ya regresé ✓</button>
+          <button onclick="terminarDescansoAntes()" style="background:var(--iq-green-pale);color:var(--iq-green);border:1px solid rgba(5,150,105,0.3);border-radius:var(--radius-xs);padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap;"><svg class=ic><use href=#i-check></use></svg> Ya regresé</button>
         </div>
         <!-- BANNER ALIMENTOS -->
         <div id="alimentosBanner" style="display:none;background:rgba(77,124,15,0.1);border:1px solid rgba(77,124,15,0.3);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;align-items:center;justify-content:space-between;gap:12px;">
@@ -2102,7 +2127,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <div style="font-size:12px;font-weight:800;color:#4D7C0F;margin-bottom:3px;"><svg class=ic><use href=#i-utensils></use></svg> EN ALIMENTOS</div>
             <div style="font-size:11px;color:var(--text-muted);">Regreso automático en <span id="alimentosCountdown" style="font-family:var(--mono);font-weight:700;color:var(--text-primary);font-size:16px;">60:00</span></div>
           </div>
-          <button onclick="terminarAlimentosAntes()" style="background:rgba(77,124,15,0.15);color:#4D7C0F;border:1px solid rgba(77,124,15,0.35);border-radius:var(--radius-xs);padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap;">Ya regresé ✓</button>
+          <button onclick="terminarAlimentosAntes()" style="background:rgba(77,124,15,0.15);color:#4D7C0F;border:1px solid rgba(77,124,15,0.35);border-radius:var(--radius-xs);padding:8px 16px;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--font);white-space:nowrap;"><svg class=ic><use href=#i-check></use></svg> Ya regresé</button>
         </div>
         <!-- APOYO ALERTS -->
         <div id="apoyoAlertsSection" style="display:none;">
@@ -2220,7 +2245,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <div class="crm-card"><div class="section-label">Distribución por unidad de negocio</div><div id="dashDona"></div></div>
           </div>
           <div class="crm-col">
-            <div class="crm-card"><div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas y urgentes por asignar <span id="dashBolsaCnt"></span></div><div id="dashBolsa"></div></div>
+            <div class="crm-card"><div class="crm-res-head"><div class="section-label" style="color:var(--amber);margin:0;"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas y urgentes por asignar <span id="dashBolsaCnt"></span></div><button type="button" class="crm-res-link" onclick="goTab('sols')">Gestionar en Solicitudes <svg class=ic><use href=#i-chevron-right></use></svg></button></div><div id="dashBolsa"></div></div>
           </div>
         </div>
         <div class="crm-grid">
@@ -3940,11 +3965,11 @@ function renderMVueltas(){
     const isComp=s.status==='completada';
     const auditHtml = renderAuditLog(s.auditLog||[]);
     const cActions=isComp
-      ?`<div style="font-size:11px;color:var(--iq-green);font-family:var(--mono);font-weight:700;">✓ 59 · Orden terminada</div>`
+      ?`<div style="font-size:11px;color:var(--iq-green);font-family:var(--mono);font-weight:700;"><svg class=ic><use href=#i-check></use></svg> 59 · Orden terminada</div>`
       :`<div class="code-actions">
           <button class="code-btn ${s.codigo==='52'?'done':''}" onclick="markCode('${s.id}','52')">52 Enterado</button>
           <button class="code-btn ${s.codigo==='58'?'done':''}" onclick="markCode('${s.id}','58')">58 En ruta</button>
-          <button class="code-btn" onclick="markCode('${s.id}','59')">59 Terminada ✓</button>
+          <button class="code-btn" onclick="markCode('${s.id}','59')">59 Terminada <svg class=ic><use href=#i-check></use></svg></button>
         </div>
         <div style="display:flex;align-items:center;gap:5px;margin-top:7px;flex-wrap:wrap;">
           <span style="font-size:10px;color:var(--text-muted);font-family:var(--mono);"><svg class=ic><use href=#i-timer></use></svg> Duración est:</span>
@@ -4522,6 +4547,9 @@ async function asignarAutoservicioVehicular(id){
 // ════════════════════════════════════════════════════
 const CAL={vista:'semana',fecha:null};
 const CAL_HORA_PX=44;
+const CAL_HORA_PX_DIA=104;   // vista Día: escala más alta para leer el bloque completo
+const CAL_MIN_PX={semana:34,dia:100};
+function calPx(){return CAL.vista==='dia'?CAL_HORA_PX_DIA:CAL_HORA_PX;}
 const CAL_DIAS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 const CAL_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 function calBase(){if(!CAL.fecha)CAL.fecha=new Date();return CAL.fecha;}
@@ -4546,21 +4574,24 @@ function calBloqueHTML(s,estilo,compacto){
   const hora=horaDeSolicitud(s),asig=calAsignado(s);
   const tit=hora+' · '+(s.area||'')+' → '+(s.destino||'')+' · '+asig+(s.folio?' · '+s.folio:'');
   if(compacto)return '<button type="button" class="'+cls+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')"><span class="gc-h">'+escAttr(hora)+'</span> '+escAttr(s.area||'')+'</button>';
+  const uTxt=u?u.nombre+(u.id==='OTROS'&&s.unidadNegocioOtro?' · '+s.unidadNegocioOtro:''):'Sin unidad';
   return '<button type="button" class="'+cls+'" style="'+estilo+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')">'
     +'<span class="gc-h">'+escAttr(hora)+'</span> <b>'+escAttr(s.area||'')+'</b>'
     +'<span class="gc-d">'+ic('map-pin')+' '+escAttr(s.destino||'—')+'</span>'
-    +'<span class="gc-m'+(s.pendienteAsignar?' gc-m-bolsa':'')+'">'+ic(s.pendienteAsignar?'inbox':'bike')+' '+escAttr(asig)+'</span></button>';
+    +'<span class="gc-m'+(s.pendienteAsignar?' gc-m-bolsa':'')+'">'+ic(s.pendienteAsignar?'inbox':'bike')+' '+escAttr(asig)+'</span>'
+    +'<span class="gc-u">'+escAttr(uTxt)+'</span></button>';
 }
 // Coloca los bloques del día en carriles para que no se encimen
 function calColumnaHTML(lista){
-  const items=lista.map(s=>{const ini=minutosDelDia(horaDeSolicitud(s));const i=ini==null?0:ini;return {s,ini:i,fin:i+Math.max(30,Number(s.duracionEstimada)||60)};})
+  const px=calPx(),minPx=CAL.vista==='dia'?CAL_MIN_PX.dia:CAL_MIN_PX.semana,minMin=Math.ceil((minPx+2)/px*60);
+  const items=lista.map(s=>{const ini=minutosDelDia(horaDeSolicitud(s));const i=ini==null?0:ini;return {s,ini:i,fin:i+Math.max(30,minMin,Number(s.duracionEstimada)||60)};})
     .sort((a,b)=>a.ini-b.ini);
   let grupo=null;const grupos=[];
   items.forEach(it=>{if(!grupo||it.ini>=grupo.fin){grupo={fin:it.fin,items:[]};grupos.push(grupo);}grupo.items.push(it);grupo.fin=Math.max(grupo.fin,it.fin);});
   grupos.forEach(g=>{const carriles=[];g.items.forEach(it=>{let l=carriles.findIndex(f=>f<=it.ini);if(l<0){l=carriles.length;carriles.push(0);}carriles[l]=it.fin;it.l=l;});g.items.forEach(it=>{it.n=carriles.length;});});
   return items.map(it=>{
-    const top=it.ini/60*CAL_HORA_PX,alto=Math.max(34,Math.min(24*60-it.ini,it.fin-it.ini)/60*CAL_HORA_PX-2);
-    return calBloqueHTML(it.s,'top:'+top.toFixed(1)+'px;height:'+alto.toFixed(1)+'px;left:calc('+(it.l*100/it.n).toFixed(3)+'% + 2px);width:calc('+(100/it.n).toFixed(3)+'% - 4px);');
+    const top=it.ini/60*px,alto=Math.max(minPx,Math.min(24*60-it.ini,it.fin-it.ini)/60*px-2);
+    return calBloqueHTML(it.s,'top:'+top.toFixed(1)+'px;'+(CAL.vista==='dia'?'min-height':'height')+':'+alto.toFixed(1)+'px;left:calc('+(it.l*100/it.n).toFixed(3)+'% + 2px);width:calc('+(100/it.n).toFixed(3)+'% - 4px);');
   }).join('');
 }
 function calEventosDia(ds){
@@ -4577,12 +4608,13 @@ function calRejillaHTML(dias,porDia){
     return '<div class="gc-dh'+(ds===hoy?' hoy':'')+'"><button type="button" onclick="calIrDia(\''+ds+'\')"><span>'+CAL_DIAS[d.getDay()]+'</span><b>'+d.getDate()+'</b></button>'
       +'<div class="gc-evs">'+calEventosDia(ds)+'</div></div>';
   }).join('')+'</div>';
-  let horas='';for(let h=0;h<24;h++)horas+='<div class="gc-hl" style="top:'+(h*CAL_HORA_PX)+'px">'+String(h).padStart(2,'0')+':00</div>';
+  const px=calPx();
+  let horas='';for(let h=0;h<24;h++)horas+='<div class="gc-hl" style="top:'+(h*px)+'px">'+String(h).padStart(2,'0')+':00</div>';
   const ahora=new Date(),minAhora=ahora.getHours()*60+ahora.getMinutes();
   const cols=dias.map(d=>{const ds=cronFechaStr(d);const l=porDia[ds]||[];
-    return '<div class="gc-col'+(ds===hoy?' hoy':'')+'">'+calColumnaHTML(l)+(ds===hoy?'<div class="gc-ahora" style="top:'+(minAhora/60*CAL_HORA_PX).toFixed(1)+'px"></div>':'')+'</div>';}).join('');
-  return '<div class="gc-tg" style="--gc-cols:'+dias.length+'">'+head
-    +'<div class="gc-scroll" id="gcScroll"><div class="gc-body" style="height:'+(24*CAL_HORA_PX)+'px"><div class="gc-horas">'+horas+'</div>'+cols+'</div></div></div>';
+    return '<div class="gc-col'+(ds===hoy?' hoy':'')+'">'+calColumnaHTML(l)+(ds===hoy?'<div class="gc-ahora" style="top:'+(minAhora/60*px).toFixed(1)+'px"></div>':'')+'</div>';}).join('');
+  return '<div class="gc-tg'+(CAL.vista==='dia'?' gc-tg-dia':'')+'" style="--gc-cols:'+dias.length+';--gc-h:'+px+'px">'+head
+    +'<div class="gc-scroll" id="gcScroll"><div class="gc-body" style="height:'+(24*px)+'px"><div class="gc-horas">'+horas+'</div>'+cols+'</div></div></div>';
 }
 function calMesHTML(porDia){
   const b=calBase(),y=b.getFullYear(),mo=b.getMonth(),hoy=cronFechaStr(new Date());
@@ -4626,7 +4658,7 @@ function renderCronograma(){
     if(scrollPrevio!=null&&CAL.mismaVista)sc.scrollTop=scrollPrevio;
     else{
       const mins=dias.flatMap(d=>(porDia[cronFechaStr(d)]||[]).map(s=>minutosDelDia(horaDeSolicitud(s))).filter(x=>x!=null));
-      sc.scrollTop=Math.max(0,((mins.length?Math.min(7*60,...mins):7*60)/60-0.5)*CAL_HORA_PX);
+      sc.scrollTop=Math.max(0,((mins.length?Math.min(7*60,...mins):7*60)/60-0.5)*calPx());
     }
   }
   CAL.mismaVista=true;
@@ -6401,7 +6433,7 @@ function renderSaturacion(){
   if(!s.saturado){box.style.display='none';bAuto.style.display='none';return;}
   box.innerHTML='<div class="cob-title">'+ic('siren')+' Mensajería saturada</div>'+escAttr(s.motivo)
     +'<div class="sat-opts"><div><strong>Opción A.</strong> Enviar a la Bolsa de Vueltas: queda en espera del siguiente turno o de la cascada.</div>'
-    +'<div><strong>Opción B.</strong> Hacer la vuelta por cuenta propia (Autoservicio). Se registra el folio para auditoría sin afectar las métricas de los mensajeros.</div></div>'
+    +'<div><strong>Opción B.</strong> Autoservicio Vehicular: el área hace la vuelta por cuenta propia con un vehículo utilitario. Se registra el folio para auditoría sin afectar las métricas de los mensajeros.</div></div>'
     +controlVehicularHTML();
   box.style.display='block';
   bAuto.style.display='block';
@@ -6742,7 +6774,7 @@ async function loadAdminTE(){
     // Render pendientes
     const pDiv=document.getElementById('adminTEPendientes');
     if(pDiv){
-      if(!pendientes.length){pDiv.innerHTML='<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Sin pendientes ✓</div>';}
+      if(!pendientes.length){pDiv.innerHTML='<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Sin pendientes <svg class=ic><use href=#i-check></use></svg></div>';}
       else{pDiv.innerHTML=pendientes.map(t=>`
         <div class="te-item">
           <div class="te-item-header">
@@ -8903,23 +8935,25 @@ function esperaTxt(s){
   const m=Math.max(0,Math.round((Date.now()-t)/60000));
   return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min';
 }
+const DASH_BOLSA_MAX=5;
+// Resumen de solo lectura: la asignación completa vive en Solicitudes
 function renderDashBolsa(){
   const el=document.getElementById('dashBolsa');if(!el)return;
   const bolsa=solsEnBolsa();
-  const urg=(APP.solicitudes||[]).filter(s=>s.status==='pendiente'&&s.prioridad==='alta'&&!s.cancelada&&!s.mensajeroId&&!bolsa.includes(s));
-  const filas=bolsa.concat(urg).filter(s=>DASH.unidad==='TODAS'||normUnidadId(s.unidadNegocio||s.areaGroup)===DASH.unidad);
+  const urg=(APP.solicitudes||[]).filter(s=>s.status==='pendiente'&&s.prioridad==='alta'&&!s.cancelada&&!s.mensajeroId&&!bolsa.includes(s)&&esVueltaReciente(s));
+  const peso={alta:0,media:1,baja:2};
+  const filas=bolsa.concat(urg).filter(s=>DASH.unidad==='TODAS'||normUnidadId(s.unidadNegocio||s.areaGroup)===DASH.unidad)
+    .sort((x,y)=>((peso[x.prioridad]??2)-(peso[y.prioridad]??2))||((tCreacionMs(x)||0)-(tCreacionMs(y)||0)));
   const cnt=document.getElementById('dashBolsaCnt');if(cnt)cnt.textContent=filas.length?'('+filas.length+')':'';
-  if(!filas.length){el.innerHTML='<div class="exec-note">Sin vueltas por asignar.</div>';return;}
-  el.innerHTML='<div class="tbl-wrap"><table class="crm-tbl"><thead><tr><th>Folio</th><th>Unidad</th><th>Área</th><th>Destino</th><th>Prioridad</th><th>Espera</th><th>Asignar</th></tr></thead><tbody>'
-    +filas.map(s=>'<tr><td>'+folioBtn(s)+'</td><td>'+unidadTagHTML(s)+'</td><td>'+escAttr(s.area||'')+'</td><td>'+escAttr(s.destino||'—')+'</td>'
-      +'<td><span class="sol-prio '+(s.prioridad||'baja')+'">'+escAttr((s.prioridad||'baja').toUpperCase())+'</span></td><td>'+escAttr(esperaTxt(s))+'</td>'
-      +'<td class="crm-asig"><select class="sol-select" id="dsel-'+s.id+'">'+opcionesAsignacionInteligenteHTML(s)+'</select><button class="sol-btn" onclick="asignarDesdeDash(\''+s.id+'\')">Asignar</button></td></tr>').join('')
-    +'</tbody></table></div>';
-}
-async function asignarDesdeDash(id){
-  const v=document.getElementById('dsel-'+id)?.value;
-  if(!v){showToast('Selecciona mensajero','warn');return;}
-  await asignarMensajeroASolicitud(id,v);
+  if(!filas.length){el.innerHTML='<div class="exec-note">Sin vueltas por asignar en los últimos 14 días.</div>';return;}
+  el.innerHTML='<div class="crm-res">'+filas.slice(0,DASH_BOLSA_MAX).map(s=>'<div class="crm-res-row">'
+      +'<div class="crm-res-l1">'+folioBtn(s)+unidadTagHTML(s)
+      +'<span class="sol-prio '+escAttr(s.prioridad||'baja')+'">'+escAttr((s.prioridad||'baja').toUpperCase())+'</span>'
+      +'<span class="crm-res-esp" title="Espera">'+ic('clock')+' '+escAttr(esperaTxt(s))+'</span></div>'
+      +'<div class="crm-res-l2"><span class="crm-res-k">Área</span><b>'+escAttr(s.area||'—')+'</b></div>'
+      +'<div class="crm-res-l2"><span class="crm-res-k">Destino</span><span>'+escAttr(s.destino||'—')+'</span></div>'
+      +'</div>').join('')+'</div>'
+    +(filas.length>DASH_BOLSA_MAX?'<div class="crm-res-mas">Mostrando '+DASH_BOLSA_MAX+' de '+filas.length+'. Las demás están en Solicitudes.</div>':'');
 }
 function renderDashProd(){
   const el=document.getElementById('dashProd');if(!el)return;
@@ -9113,7 +9147,7 @@ function agregarTraslado(){
     +'<div style="display:flex;align-items:center;gap:8px;">'
     +'<button data-tid="'+id+'" data-status="confirmado" onclick="selStatusTraslado(this)" style="font-size:10px;font-weight:600;padding:4px 12px;border-radius:20px;cursor:pointer;border:1px solid rgba(5,150,105,0.35);background:rgba(5,150,105,0.12);color:var(--iq-green);font-family:var(--font);">Confirmado</button>'
     +'<button data-tid="'+id+'" data-status="tentativo" onclick="selStatusTraslado(this)" style="font-size:10px;font-weight:600;padding:4px 12px;border-radius:20px;cursor:pointer;border:1px solid var(--iq-border2);background:transparent;color:var(--text-muted);font-family:var(--font);">Tentativo</button>'
-    +'<button data-id="'+id+'" onclick="eliminarTraslado(this.dataset.id)" style="background:none;border:none;color:rgba(220,38,38,0.5);font-size:11px;cursor:pointer;font-family:var(--font);">✕</button>'
+    +'<button data-id="'+id+'" onclick="eliminarTraslado(this.dataset.id)" aria-label="Eliminar traslado" style="background:none;border:none;color:rgba(220,38,38,0.5);font-size:11px;cursor:pointer;font-family:var(--font);"><svg class=ic><use href=#i-x></use></svg></button>'
     +'</div></div>'
     +'<div style="padding:14px;">'
     +'<div style="margin-bottom:12px;">'
@@ -9145,7 +9179,7 @@ function agregarPunto(trasladoId){
   div.innerHTML =
     '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">'
     +'<span style="font-size:10px;font-weight:700;color:rgba(15,23,42,0.4);letter-spacing:1px;text-transform:uppercase;">'+label+'</span>'
-    +(!isFirst ? '<button data-tid="'+trasladoId+'" data-pid="'+pid+'" onclick="eliminarPunto(this.dataset.tid,this.dataset.pid)" style="background:none;border:none;color:rgba(220,38,38,0.5);font-size:11px;cursor:pointer;font-family:var(--font);padding:0;">✕ Quitar</button>' : '')
+    +(!isFirst ? '<button data-tid="'+trasladoId+'" data-pid="'+pid+'" onclick="eliminarPunto(this.dataset.tid,this.dataset.pid)" style="background:none;border:none;color:rgba(220,38,38,0.5);font-size:11px;cursor:pointer;font-family:var(--font);padding:0;"><svg class=ic><use href=#i-x></use></svg> Quitar</button>' : '')
     +'</div>'
     +'<div style="display:grid;grid-template-columns:1fr 105px;gap:8px;">'
     +'<input class="field-input" type="text" id="pLugar_'+trasladoId+'_'+pid+'" placeholder="'+placeholder+'">'
