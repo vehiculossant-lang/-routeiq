@@ -415,6 +415,35 @@ service cloud.firestore {
       allow update, delete: if false; // bitácora es de solo-agregar
     }
 
+    // ---------- avisos_ausencia (Fase 4.5) ----------
+    // El mensajero avisa una ausencia, permiso o vacaciones desde Novedades; solo
+    // Coordinación lo aprueba (y entonces crea eventos + ausencias) o lo rechaza.
+    function isValidAvisoAusencia(d) {
+      return d.mensajeroId is string
+        && d.tipo in ['falta', 'permiso', 'vacaciones', 'incapacidad']
+        && d.fecha is string && d.fecha.size() == 10
+        && d.fechaFin is string && d.fechaFin.size() == 10
+        && d.fechaFin >= d.fecha
+        && d.get('nota', '') is string && d.get('nota', '').size() <= 300
+        && d.estado in ['pendiente', 'aprobada', 'rechazada']
+        && d.get('comentario', '') is string && d.get('comentario', '').size() <= 300;
+    }
+    match /avisos_ausencia/{id} {
+      allow read: if isCoord() || (isMensajero() && resource.data.get('mensajeroId', '') == miMensajeroId());
+      allow create: if isMensajero()
+        && isValidAvisoAusencia(request.resource.data)
+        && request.resource.data.mensajeroId == miMensajeroId()
+        && request.resource.data.estado == 'pendiente'
+        && request.resource.data.creadorUid == request.auth.uid
+        && !('comentario' in request.resource.data)
+        && !('revisadoPor' in request.resource.data);
+      allow update: if isCoord()
+        && isValidAvisoAusencia(request.resource.data)
+        && request.resource.data.mensajeroId == resource.data.mensajeroId
+        && request.resource.data.creadorUid == resource.data.creadorUid;
+      allow delete: if false;
+    }
+
     // ---------- tiempoExtra ----------
     match /tiempoExtra/{id} {
       allow read: if isCoord() || (isMensajero() && resource.data.get('mensajeroId', '') == miMensajeroId());

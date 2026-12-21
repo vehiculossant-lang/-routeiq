@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.21-v2-fase4-4';
+window.APP_VERSION='2026.12.21-v2-fase4-5';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1248,6 +1248,25 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .gc-blq.gc-bolsa{background:#FFFFFF;outline:1.5px dashed var(--amber);outline-offset:-1.5px;}
 .gc-blq.gc-hecha{opacity:.55;}
 .gc-blq .gc-u{display:none;}
+/* Novedades del mensajero y Personal (RH) por sub-pestañas (Fase 4.5) */
+.nv-intro{font-size:12px;color:var(--text-muted);line-height:1.5;margin:-4px 0 12px;}
+.nv-item{border:1px solid var(--iq-border);border-radius:10px;padding:9px 11px;margin-bottom:8px;background:var(--iq-surface2);}
+.nv-item-pend{border-color:rgba(217,119,6,.45);background:#FFFBEB;}
+.nv-item-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;}
+.nv-item-top .ic{width:14px;height:14px;color:var(--text-secondary);}
+.nv-item-f{margin-left:auto;font-size:11px;color:var(--text-muted);font-family:var(--mono);}
+.nv-item-sub{font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.45;overflow-wrap:anywhere;}
+.nv-item-com{font-size:11.5px;color:var(--text-primary);background:var(--iq-surface);border-radius:8px;padding:5px 8px;margin-top:6px;}
+.nv-item-warn{font-size:11.5px;color:#92400E;margin-top:6px;display:flex;align-items:center;gap:4px;}
+.nv-com{font-size:12px;padding:7px 10px;margin:8px 0;}
+.rh-tabs{flex-wrap:wrap;}
+.rh-tabs .sub-tab{flex:1 1 160px;}
+.rh-nota{font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;}
+.rh-bloque{margin-top:12px;}
+.rh-bloque-tit{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);padding-bottom:6px;border-bottom:1px solid var(--iq-border);margin-bottom:8px;}
+.rh-bloque-tit span{color:var(--text-muted);font-weight:700;}
+.rh-unidad{border-left:3px solid var(--bu,var(--iq-border));padding-left:10px;margin:10px 0 12px;}
+.rh-unidad-tit{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-muted);margin-bottom:6px;}
 /* Vista Día (Fase 4.4): texto completo, sin recortes ni encimados */
 .gc-tg-dia .gc-scroll{max-height:720px;}
 .gc-tg-dia .gc-hl{font-size:11px;}
@@ -2204,26 +2223,44 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <!-- MENSAJERO: BITÁCORA -->
     <div class="screen" id="screen-mensajero-bitacora">
       <div style="padding-top:14px;">
-        <div class="section-label">Bitácora del día</div>
+        <div class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Novedades del turno</div>
+        <p class="nv-intro">Reporta aquí solo lo que afecta la operación. Tu entrada y salida se registran en RH y el tiempo extra tiene su propia pestaña.</p>
+
         <div class="form-card">
-          <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-car></use></svg> Vehículo de hoy</div><div class="p-vehicle" id="bVehiculoHoy" style="margin-top:0;">Vehículo sin indicar</div></div>
+          <div class="section-label"><svg class=ic><use href=#i-alert></use></svg> Incidencia o queja operativa</div>
           <div class="two-col">
-            <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-clock></use></svg> Entrada</div><input class="field-input" type="time" id="bHrIn"></div>
-            <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-clock></use></svg> Salida</div><input class="field-input" type="time" id="bHrOut"></div>
+            <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="nvIncTipo"><option value="">Seleccionar...</option><option value="area_cerrada">Área o lugar cerrado</option><option value="retraso">Retraso</option><option value="entrega">Problema en la entrega</option><option value="otro">Otro</option></select></div>
+            <div class="field-group"><div class="field-label">Folio relacionado (opcional)</div><input class="field-input" id="nvIncFolio" maxlength="24" placeholder="MSJ-DDMMYY-NNN"></div>
           </div>
-          <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-alert></use></svg> Incidencias de la jornada</div><textarea class="field-input" id="bIncidencias" placeholder="Ej: Retraso en entrega, área cerrada..."></textarea></div>
-          <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-clipboard></use></svg> Resumen del día</div><textarea class="field-input" id="bResumen" placeholder="Describe tus actividades..."></textarea></div>
+          <div class="field-group"><div class="field-label">Qué pasó</div><textarea class="field-input" id="nvIncTexto" maxlength="600" rows="3" placeholder="Ej: Banco cerrado a las 15:10, se reprograma para mañana."></textarea></div>
+          <button class="btn btn-primary" id="btnNvInc" onclick="enviarNovedad('incidencia')"><svg class=ic><use href=#i-send></use></svg> Enviar incidencia a Coordinación</button>
         </div>
 
         <div class="form-card">
-          <div class="section-label"><svg class=ic><use href=#i-alarm></use></svg> Tiempo extra</div>
-          <div class="two-col">
-            <div class="field-group"><div class="field-label">Fin de turno</div><input class="field-input" type="time" id="bTurnoFin" oninput="calcExtra()"></div>
-            <div class="field-group"><div class="field-label">Salida real</div><input class="field-input" type="time" id="bSalidaReal" oninput="calcExtra()"></div>
-          </div>
-          <div class="extra-result" id="extraResult"><svg class=ic><use href=#i-timer></use></svg> Tiempo extra: <strong id="extraMin"></strong> minutos</div>
+          <div class="section-label"><svg class=ic><use href=#i-car></use></svg> Falla o novedad del vehículo</div>
+          <div class="field-group"><div class="field-label">Vehículo de hoy</div><div class="p-vehicle" id="bVehiculoHoy" style="margin-top:0;">Vehículo sin indicar</div></div>
+          <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="nvVehTipo"><option value="">Seleccionar...</option><option value="mecanica">Falla mecánica</option><option value="llanta">Llanta</option><option value="combustible">Combustible</option><option value="golpe">Golpe o daño</option><option value="documentos">Documentos o tarjeta</option><option value="otro">Otro</option></select></div>
+          <div class="field-group"><div class="field-label">Detalle</div><textarea class="field-input" id="nvVehTexto" maxlength="600" rows="3" placeholder="Ej: Ruido en frenos al llegar a HLF."></textarea></div>
+          <button class="btn btn-primary" id="btnNvVeh" onclick="enviarNovedad('vehiculo')"><svg class=ic><use href=#i-send></use></svg> Reportar falla del vehículo</button>
         </div>
-        <button class="btn btn-primary" onclick="saveBitacora()"><svg class=ic><use href=#i-save></use></svg> Guardar bitácora</button>
+
+        <div class="form-card">
+          <div class="section-label"><svg class=ic><use href=#i-calendar></use></svg> Avisar ausencia, permiso o vacaciones</div>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="nvAusTipo"><option value="">Seleccionar...</option><option value="falta">Ausencia</option><option value="permiso">Permiso</option><option value="vacaciones">Vacaciones</option><option value="incapacidad">Incapacidad</option></select></div>
+            <div class="field-group"><div class="field-label">Nota breve</div><input class="field-input" id="nvAusNota" maxlength="300" placeholder="Opcional"></div>
+          </div>
+          <div class="two-col">
+            <div class="field-group"><div class="field-label">Fecha inicio</div><input class="field-input" type="date" id="nvAusInicio"></div>
+            <div class="field-group"><div class="field-label">Fecha fin</div><input class="field-input" type="date" id="nvAusFin"></div>
+          </div>
+          <button class="btn btn-secondary" id="btnNvAus" onclick="avisarAusencia()"><svg class=ic><use href=#i-send></use></svg> Enviar aviso a Coordinación</button>
+          <div class="section-label" style="margin-top:14px;">Mis avisos</div>
+          <div id="nvAusList"></div>
+        </div>
+
+        <div class="section-label">Mis novedades recientes</div>
+        <div id="nvMisList"></div>
         <div style="height:16px;"></div>
       </div>
     </div>
@@ -2377,6 +2414,8 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <button class="ind-chip" data-f="todos" onclick="filtroBuzon('todos')">Todos</button>
         </div>
         <div id="buzonAdminList"></div>
+        <div class="section-label" style="margin-top:18px;"><svg class=ic><use href=#i-bike></use></svg> Novedades de mensajeros (últimos 7 días)</div>
+        <div id="novAdminList"></div>
         </div>
         <div id="indPanel-indicadores">
         <div class="section-label"><svg class=ic><use href=#i-alert></use></svg> Incidencias, auditoría y reportes</div>
@@ -2471,13 +2510,35 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <!-- ADMIN: PERSONAL (RH) -->
     <div class="screen" id="screen-admin-personal">
       <div style="padding-top:14px;">
-        <div class="adm-grid">
-        <!-- USUARIOS Y ROLES -->
-        <div class="cfg-section adm-full">
-          <div class="section-label"><svg class=ic><use href=#i-shield></use></svg> Usuarios y roles</div>
-          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Cuentas de Firebase Auth. Aprueba los registros nuevos, asigna el rol (Solicitante, Mensajero o Coordinación) y vincula a cada mensajero con su ficha. Si un mensajero cambia de teléfono o correo, vincula la cuenta nueva a su ficha: la anterior se da de baja.</p>
-          <div id="usuariosList"></div>
+        <div class="sub-tabs rh-tabs">
+          <button type="button" class="sub-tab" id="rhSub-aprobar" onclick="verSubRH('aprobar')"><svg class=ic><use href=#i-user-plus></use></svg> Por aprobar <span class="sub-badge" id="rhBadgeAprobar" style="display:none;">0</span></button>
+          <button type="button" class="sub-tab" id="rhSub-usuarios" onclick="verSubRH('usuarios')"><svg class=ic><use href=#i-shield></use></svg> Usuarios operativos</button>
+          <button type="button" class="sub-tab" id="rhSub-equipo" onclick="verSubRH('equipo')"><svg class=ic><use href=#i-users></use></svg> Equipo y Perfiles</button>
+          <button type="button" class="sub-tab" id="rhSub-te" onclick="verSubRH('te')"><svg class=ic><use href=#i-alarm></use></svg> Tiempo extra y Ausencias <span class="sub-badge" id="rhBadgeTE" style="display:none;">0</span></button>
         </div>
+
+        <!-- POR APROBAR -->
+        <div id="rhPanel-aprobar" class="rh-panel">
+          <div class="cfg-section">
+            <div class="section-label"><svg class=ic><use href=#i-user-plus></use></svg> Cuentas por aprobar</div>
+            <p class="rh-nota">Registros nuevos de Firebase Auth. Revisa el rol, vincula a cada mensajero con su ficha y aprueba. Nadie entra a la plataforma hasta que Coordinación lo aprueba.</p>
+            <div class="rh-bloque"><div class="rh-bloque-tit"><svg class=ic><use href=#i-bike></use></svg> Mensajeros <span id="usrPendMsjN"></span></div><div id="usrPendMsj"></div></div>
+            <div class="rh-bloque"><div class="rh-bloque-tit"><svg class=ic><use href=#i-building></use></svg> Solicitantes <span id="usrPendSolN"></span></div><div id="usrPendSol"></div></div>
+            <div class="rh-bloque" id="usrPendOtroWrap" style="display:none;"><div class="rh-bloque-tit"><svg class=ic><use href=#i-shield></use></svg> Otros roles</div><div id="usrPendOtro"></div></div>
+          </div>
+        </div>
+
+        <!-- USUARIOS OPERATIVOS -->
+        <div id="rhPanel-usuarios" class="rh-panel" style="display:none;">
+          <div class="cfg-section">
+            <div class="section-label"><svg class=ic><use href=#i-shield></use></svg> Usuarios operativos</div>
+            <p class="rh-nota">Cuentas activas por rol. Si un mensajero cambia de teléfono o de correo, vincula su cuenta nueva a la misma ficha: la anterior se da de baja sola. Nadie puede cambiar su propio rol.</p>
+            <div id="usuariosList"></div>
+          </div>
+        </div>
+
+        <!-- EQUIPO Y PERFILES -->
+        <div id="rhPanel-equipo" class="rh-panel" style="display:none;">
         <!-- EQUIPO Y PERFILES -->
         <div class="cfg-section">
           <div class="section-label"><svg class=ic><use href=#i-users></use></svg> Equipo y Perfiles</div>
@@ -2499,9 +2560,20 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <details class="tl-det" style="margin-bottom:10px;"><summary>Expediente: foto, contacto de emergencia y licencia</summary><div id="eqCampos" style="margin-top:8px;"></div></details>
           <button class="btn btn-primary" onclick="guardarNuevoMensajero()"><svg class=ic><use href=#i-user-plus></use></svg> Añadir Mensajero</button>
         </div>
+        </div>
+
+        <!-- TIEMPO EXTRA Y AUSENCIAS -->
+        <div id="rhPanel-te" class="rh-panel" style="display:none;">
+        <div class="adm-grid">
+        <div class="cfg-section">
+          <div class="section-label"><svg class=ic><use href=#i-bell></use></svg> Radar de ausencias · avisos de mensajeros</div>
+          <p class="rh-nota">Ausencias, permisos y vacaciones que avisan los mensajeros desde Novedades. Al aprobar, la agenda se bloquea y el motivo queda privado.</p>
+          <div id="ausAvisosPend"></div>
+          <details class="tl-det" style="margin-top:10px;"><summary>Avisos resueltos</summary><div id="ausAvisosHist" style="margin-top:8px;"></div></details>
+        </div>
         <!-- AUSENCIAS Y PERMISOS (RH) -->
         <div class="cfg-section">
-          <div class="section-label"><svg class=ic><use href=#i-calendar></use></svg> Ausencias y Permisos</div>
+          <div class="section-label"><svg class=ic><use href=#i-calendar></use></svg> Registrar ausencia (Coordinación)</div>
           <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">El motor de asignación excluye al mensajero mientras la ausencia esté activa. El motivo solo lo ve Coordinación.</p>
           <div class="two-col">
             <div class="field-group"><div class="field-label">Mensajero</div><select class="field-input" id="ausMensajero"></select></div>
@@ -2514,7 +2586,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <div class="field-group"><div class="field-label">Observaciones</div><textarea class="field-input" id="ausObs" rows="2" maxlength="300"></textarea></div>
           <button class="btn btn-primary" onclick="registrarAusencia()"><svg class=ic><use href=#i-save></use></svg> Registrar ausencia</button>
           <div id="ausAlerta" style="margin-top:8px;"></div>
-          <div class="section-label" style="margin-top:12px;">Activas y programadas</div>
+          <div class="section-label" style="margin-top:12px;">Radar: activas y programadas</div>
           <div id="ausList"></div>
         </div>
         <!-- TIEMPO EXTRA ADMIN -->
@@ -2531,7 +2603,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <svg class=ic><use href=#i-file></use></svg> Descargar PDF formato tiempo extra
           </button>
         </div>
-
+        </div>
         </div>
         <div style="height:16px;"></div>
       </div>
@@ -3121,7 +3193,7 @@ function goTab(tab){
     if(tab==='indicadores'){renderIndicadores();renderIndicadoresDirectivos();cargarDatosIndicadores();actualizarBadgeBuzon();}
     if(tab==='cfg'){renderCfgFields();listenUsuariosAdmin();}
   } else if(APP.role==='mensajero' && tab==='bitacora'){
-    renderVehiculoHoyUI();
+    prepararNovedades();
   } else if(APP.role==='mensajero' && tab==='te'){
     loadMyTE();
   }
@@ -3144,8 +3216,8 @@ function listenMensajeros(){
     renderSelectsMensajeros();
     reintentarEntradaMensajero();
     if(APP.role==='admin'){
-      const cfg=document.getElementById('screen-admin-cfg');
-      if(cfg&&cfg.classList.contains('active')){renderEquipo();renderUsuarios();}
+      const per=document.getElementById('screen-admin-personal');
+      if(per&&per.classList.contains('active')){renderEquipo();renderUsuarios();}
       renderAdminDash();renderAdminSols();
     }
   },e=>console.warn('listenMensajeros:',e));
@@ -3552,7 +3624,7 @@ function resetArea(){
 
 function renderMensajeroNav(){
   const nav=document.getElementById('bottomNav');nav.style.display='flex';
-  nav.innerHTML=`<div class="nav-item active" onclick="goTab('home')" id="tab-home"><span class="nav-icon"><svg class=ic><use href=#i-home></use></svg></span><span class="nav-label">Inicio</span></div><div class="nav-item" onclick="goTab('bitacora')" id="tab-bitacora"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Bitácora</span></div><div class="nav-item" onclick="goTab('te')" id="tab-te"><span class="nav-icon"><svg class=ic><use href=#i-alarm></use></svg></span><span class="nav-label">Tiempo extra</span></div>`;
+  nav.innerHTML=`<div class="nav-item active" onclick="goTab('home')" id="tab-home"><span class="nav-icon"><svg class=ic><use href=#i-home></use></svg></span><span class="nav-label">Inicio</span></div><div class="nav-item" onclick="goTab('bitacora')" id="tab-bitacora"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Novedades</span></div><div class="nav-item" onclick="goTab('te')" id="tab-te"><span class="nav-icon"><svg class=ic><use href=#i-alarm></use></svg></span><span class="nav-label">Tiempo extra</span></div>`;
 }
 
 // ── Huella de turno: identifica el turno actual (fecha + tipo) para no repetir el checkin ──
@@ -4118,9 +4190,7 @@ function getAreaIcon(id){return AREAS.find(a=>a.id===id)?.icon||'<svg class=ic><
 // de turno (getTurnoKey), así que la elección expira sola al cambiar de turno.
 const VEHICULOS_MENSAJERIA=[
   {id:'urban',nombre:'Nissan Urban',placas:'XEX096B'},
-  {id:'figo', nombre:'Ford Figo',   placas:'XPJ689C'},
   {id:'np300',nombre:'Nissan NP300',placas:'WW9605B'},
-  {id:'aveo', nombre:'Aveo',        placas:'XPJ687C'},
   {id:'yaris',nombre:'Toyota Yaris',placas:'XBE-856-C'},
 ];
 function getVehiculoHoy(mensajeroId){
@@ -4179,33 +4249,183 @@ function fmtFechaHora(iso){
   return d.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'});
 }
 
-function calcExtra(){
-  const fin=document.getElementById('bTurnoFin').value,sal=document.getElementById('bSalidaReal').value;
-  if(!fin||!sal)return;
-  const[fh,fm]=fin.split(':').map(Number),[sh,sm]=sal.split(':').map(Number),diff=(sh*60+sm)-(fh*60+fm);
-  const res=document.getElementById('extraResult');
-  if(diff>0){document.getElementById('extraMin').textContent=diff;res.style.display='block';}
-  else res.style.display='none';
+// ════════════════════════════════════════════════════
+// FASE 4.5 — Novedades del mensajero
+// bitacoras (solo agregar): incidencias operativas y fallas del vehículo del día.
+// avisos_ausencia: el mensajero avisa; Coordinación aprueba (bloquea agenda) o rechaza.
+// ════════════════════════════════════════════════════
+const NOV_INC={area_cerrada:'Área o lugar cerrado',retraso:'Retraso',entrega:'Problema en la entrega',otro:'Otro'};
+const NOV_VEH={mecanica:'Falla mecánica',llanta:'Llanta',combustible:'Combustible',golpe:'Golpe o daño',documentos:'Documentos o tarjeta',otro:'Otro'};
+const AUS_AVISO_TIPOS={falta:'Ausencia',permiso:'Permiso',vacaciones:'Vacaciones',incapacidad:'Incapacidad'};
+const AVISO_ESTADO={pendiente:['pendiente','Pendiente'],aprobada:['aprobado','Aprobado'],rechazada:['rechazado','Rechazado']};
+const NOV={mias:[],avisos:[]};
+function horaLocalHM(d){d=d||new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function fechaCortaTxt(f){if(!f)return '';const p=String(f).split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(f);}
+function rangoFechasTxt(a,b){return fechaCortaTxt(a)+(b&&b!==a?' al '+fechaCortaTxt(b):'');}
+function novedadEtiqueta(n){return n.tipo==='vehiculo'?'Vehículo · '+(NOV_VEH[n.categoria]||n.categoria||''):'Incidencia · '+(NOV_INC[n.categoria]||n.categoria||'');}
+function prepararNovedades(){
+  renderVehiculoHoyUI();
+  const hoy=cronFechaStr(new Date());
+  ['nvAusInicio','nvAusFin'].forEach(id=>{const e=document.getElementById(id);if(e){e.min=hoy;if(!e.value)e.value=hoy;}});
+  cargarMisNovedades();
+}
+async function enviarNovedad(tipo){
+  if(!APP.user)return;
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const esVeh=tipo==='vehiculo';
+  const cats=esVeh?NOV_VEH:NOV_INC;
+  const cat=v(esVeh?'nvVehTipo':'nvIncTipo'), texto=v(esVeh?'nvVehTexto':'nvIncTexto').slice(0,600);
+  if(!cats[cat]){showToast(esVeh?'Selecciona el tipo de falla':'Selecciona el tipo de incidencia','warn');return;}
+  if(texto.length<5){showToast('Describe brevemente qué pasó','warn');return;}
+  const veh=getVehiculoHoy(APP.user.id), conVeh=!!(veh&&veh.id!=='ninguno');
+  if(esVeh&&!conVeh){showToast('Primero elige en Inicio el vehículo de hoy','warn');return;}
+  const ahora=new Date();
+  const data={tipo:esVeh?'vehiculo':'incidencia',categoria:cat,texto,mensajeroId:APP.user.id,mensajeroNombre:APP.user.name||'',
+    fecha:cronFechaStr(ahora),hora:horaLocalHM(ahora),creadoEn:ahora.toISOString(),
+    vehiculoId:conVeh?veh.id:null,vehiculo:conVeh?veh.nombre:'',placas:conVeh?(veh.placas||''):''};
+  if(!esVeh){const f=v('nvIncFolio').toUpperCase().slice(0,24);if(f)data.folioRef=f;}
+  if(!window.db||!window.fbFns)return;
+  const{collection,addDoc}=window.fbFns;
+  const btn=document.getElementById(esVeh?'btnNvVeh':'btnNvInc');if(btn)btn.disabled=true;
+  try{await addDoc(collection(window.db,'bitacoras'),data);}
+  catch(e){console.error(e);showToast('No se pudo enviar. Intenta de nuevo.','warn');if(btn)btn.disabled=false;return;}
+  if(btn)btn.disabled=false;
+  (esVeh?['nvVehTipo','nvVehTexto']:['nvIncTipo','nvIncTexto','nvIncFolio']).forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  enviarWebhookRouteIQ('bitacora_mensajero',{fecha:data.fecha,hora:data.hora,responsable:data.mensajeroNombre,
+    vehiculo:conVeh?data.vehiculo+(data.placas?' · '+data.placas:''):'Sin vehículo',
+    motivo:novedadEtiqueta(data),estatus:'registrada',urgente:'No',observaciones:texto});
+  showToast(esVeh?'Falla del vehículo reportada a Coordinación':'Incidencia enviada a Coordinación','ok');
+  cargarMisNovedades();
+}
+async function avisarAusencia(){
+  if(!APP.user)return;
+  const v=id=>(document.getElementById(id)?.value||'').trim();
+  const tipo=v('nvAusTipo'),fecha=v('nvAusInicio'),fin=v('nvAusFin')||fecha,nota=v('nvAusNota').slice(0,300);
+  const hoy=cronFechaStr(new Date());
+  if(!AUS_AVISO_TIPOS[tipo]){showToast('Selecciona el tipo de aviso','warn');return;}
+  if(!fecha){showToast('Indica la fecha de inicio','warn');return;}
+  if(fecha<hoy){showToast('La fecha de inicio no puede ser anterior a hoy','warn');return;}
+  if(fin<fecha){showToast('La fecha fin no puede ser anterior al inicio','warn');return;}
+  if(!window.db||!window.fbFns)return;
+  const{collection,addDoc}=window.fbFns;
+  const data={mensajeroId:APP.user.id,mensajeroNombre:APP.user.name||'',tipo,fecha,fechaFin:fin,nota,estado:'pendiente',
+    creadorUid:APP.user.uid||null,creadoEn:new Date().toISOString()};
+  const btn=document.getElementById('btnNvAus');if(btn)btn.disabled=true;
+  try{await addDoc(collection(window.db,'avisos_ausencia'),data);}
+  catch(e){console.error(e);showToast('No se pudo enviar el aviso','warn');if(btn)btn.disabled=false;return;}
+  if(btn)btn.disabled=false;
+  ['nvAusTipo','nvAusNota'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  showToast('Aviso enviado. Coordinación lo revisará.','ok');
+  cargarMisNovedades();
+}
+async function cargarMisNovedades(){
+  if(!APP.user||!window.db||!window.fbFns){pintarMisNovedades();return;}
+  const{collection,getDocs,query,where}=window.fbFns;
+  const porFecha=(x,y)=>String(y.creadoEn||'').localeCompare(String(x.creadoEn||''));
+  try{
+    const a=await getDocs(query(collection(window.db,'avisos_ausencia'),where('mensajeroId','==',APP.user.id)));
+    NOV.avisos=a.docs.map(d=>({id:d.id,...d.data()})).sort(porFecha);
+  }catch(e){console.warn('avisos_ausencia:',e);}
+  try{
+    const b=await getDocs(query(collection(window.db,'bitacoras'),where('mensajeroId','==',APP.user.id)));
+    NOV.mias=b.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.tipo==='incidencia'||x.tipo==='vehiculo').sort(porFecha).slice(0,10);
+  }catch(e){console.warn('bitacoras:',e);}
+  pintarMisNovedades();
+}
+function avisoEstadoHTML(a){
+  const e=AVISO_ESTADO[a.estado]||AVISO_ESTADO.pendiente;
+  return '<span class="te-status '+e[0]+'">'+escAttr(e[1])+(a.revisadoPor&&a.estado!=='pendiente'?' por '+escAttr(a.revisadoPor):'')+'</span>';
+}
+function pintarMisNovedades(){
+  const al=document.getElementById('nvAusList');
+  if(al)al.innerHTML=NOV.avisos.length?NOV.avisos.slice(0,8).map(a=>'<div class="nv-item"><div class="nv-item-top"><b>'+escAttr(AUS_AVISO_TIPOS[a.tipo]||a.tipo)+'</b>'+avisoEstadoHTML(a)+'</div>'
+      +'<div class="nv-item-sub">'+escAttr(rangoFechasTxt(a.fecha,a.fechaFin))+(a.nota?' · '+escAttr(a.nota):'')+'</div>'
+      +(a.comentario?'<div class="nv-item-com">Comentario de Coordinación: '+escAttr(a.comentario)+'</div>':'')+'</div>').join('')
+    :'<div class="exec-note">Sin avisos enviados.</div>';
+  const ml=document.getElementById('nvMisList');
+  if(ml)ml.innerHTML=NOV.mias.length?NOV.mias.map(n=>'<div class="nv-item"><div class="nv-item-top"><b>'+escAttr(novedadEtiqueta(n))+'</b><span class="nv-item-f">'+escAttr(fechaCortaTxt(n.fecha)+' '+(n.hora||''))+'</span></div>'
+      +'<div class="nv-item-sub">'+escAttr(n.texto||'')+(n.vehiculo?' · '+escAttr(n.vehiculo+(n.placas?' '+n.placas:'')):'')+(n.folioRef?' · '+escAttr(n.folioRef):'')+'</div></div>').join('')
+    :'<div class="exec-note">Sin novedades reportadas.</div>';
 }
 
-async function saveBitacora(){
-  if(!APP.user)return;
-  // v2: sin km, gasolina ni checklist — el vehículo es el elegido en el selector del día
-  const veh=getVehiculoHoy(APP.user.id);
-  const data={mensajeroId:APP.user.id,mensajeroNombre:APP.user.name,vehiculo:veh&&veh.id!=='ninguno'?veh.nombre:'',placas:veh?veh.placas||'':'',horaEntrada:document.getElementById('bHrIn').value,horaSalida:document.getElementById('bHrOut').value,incidencias:document.getElementById('bIncidencias').value,resumen:document.getElementById('bResumen').value,fecha:new Date().toISOString().slice(0,10)};
-  if(window.db&&window.fbFns){
-    const{collection,addDoc}=window.fbFns;
-    await addDoc(collection(window.db,'bitacoras'),data);
+// ── Coordinación: radar de avisos de ausencia y novedades de mensajeros ──
+const AVA={lista:[],unsub:null};
+function listenAvisosAusenciaAdmin(){
+  if(APP.role!=='admin'||AVA.unsub||!window.db||!window.fbFns)return;
+  const{collection,onSnapshot}=window.fbFns;
+  AVA.unsub=onSnapshot(collection(window.db,'avisos_ausencia'),snap=>{
+    AVA.lista=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderRadarAusencias();
+    actualizarCampana();
+  },e=>console.warn('avisos_ausencia:',e));
+}
+function detenerAvisosAusenciaAdmin(){if(AVA.unsub){try{AVA.unsub();}catch(e){} AVA.unsub=null;}}
+function renderRadarAusencias(){
+  const pend=AVA.lista.filter(a=>a.estado==='pendiente').sort((x,y)=>String(x.fecha).localeCompare(String(y.fecha)));
+  const el=document.getElementById('ausAvisosPend');
+  if(el)el.innerHTML=pend.length?pend.map(a=>{
+    const huecos=huecosCobertura(a.fecha,a.fechaFin||a.fecha);
+    return '<div class="nv-item nv-item-pend"><div class="nv-item-top"><b>'+escAttr(MENSAJEROS_DATA[a.mensajeroId]?.name||a.mensajeroNombre||a.mensajeroId)+'</b>'
+      +'<span class="badge-temp">'+escAttr(AUS_AVISO_TIPOS[a.tipo]||a.tipo)+'</span><span class="nv-item-f">Aviso del mensajero</span></div>'
+      +'<div class="nv-item-sub">'+escAttr(rangoFechasTxt(a.fecha,a.fechaFin))+(a.nota?' · '+escAttr(a.nota):'')+'</div>'
+      +(huecos.length?'<div class="nv-item-warn">'+ic('alert')+' Deja '+huecos.length+' turno(s) sin cobertura. Considera un apoyo temporal.</div>':'')
+      +'<input class="field-input nv-com" id="ausAvCom-'+escAttr(a.id)+'" maxlength="300" placeholder="Comentario para el mensajero (opcional)">'
+      +'<div class="te-approve-row"><button class="btn-approve" onclick="resolverAvisoAusencia(\''+escAttr(a.id)+'\',true)">'+ic('check')+' Aprobar y bloquear agenda</button>'
+      +'<button class="btn-reject" onclick="resolverAvisoAusencia(\''+escAttr(a.id)+'\',false)">'+ic('x-circle')+' Rechazar</button></div></div>';
+  }).join(''):'<div class="exec-note">Sin avisos por revisar.</div>';
+  const h=document.getElementById('ausAvisosHist');
+  const res=AVA.lista.filter(a=>a.estado!=='pendiente').sort((x,y)=>String(y.revisadoEn||'').localeCompare(String(x.revisadoEn||''))).slice(0,15);
+  if(h)h.innerHTML=res.length?res.map(a=>'<div class="nv-item"><div class="nv-item-top"><b>'+escAttr(MENSAJEROS_DATA[a.mensajeroId]?.name||a.mensajeroNombre||a.mensajeroId)+'</b>'
+      +'<span class="badge-temp">'+escAttr(AUS_AVISO_TIPOS[a.tipo]||a.tipo)+'</span>'+avisoEstadoHTML(a)+'</div>'
+      +'<div class="nv-item-sub">'+escAttr(rangoFechasTxt(a.fecha,a.fechaFin))+(a.comentario?' · '+escAttr(a.comentario):'')+'</div></div>').join('')
+    :'<div class="exec-note">Sin avisos resueltos.</div>';
+  actualizarBadgesRH();
+}
+async function resolverAvisoAusencia(id,aprobar){
+  const a=AVA.lista.find(x=>x.id===id);
+  if(!a||a.estado!=='pendiente'||!window.db||!window.fbFns)return;
+  const comentario=(document.getElementById('ausAvCom-'+id)?.value||'').trim().slice(0,300);
+  const nombre=MENSAJEROS_DATA[a.mensajeroId]?.name||a.mensajeroNombre||'el mensajero';
+  const ahora=new Date().toISOString(), quien=APP.user?.name||'Coordinación';
+  const{doc,writeBatch,updateDoc}=window.fbFns;
+  if(!aprobar){
+    if(!comentario&&!confirm('Rechazar el aviso sin comentario?'))return;
+    try{await updateDoc(doc(window.db,'avisos_ausencia',id),{estado:'rechazada',comentario,revisadoPor:quien,revisadoEn:ahora});}
+    catch(e){console.error(e);showToast('No se pudo actualizar el aviso','warn');return;}
+    showToast('Aviso rechazado','warn');return;
   }
-  enviarWebhookRouteIQ('bitacora_mensajero',{
-    fecha:data.fecha, hora:data.horaSalida||data.horaEntrada||'',
-    responsable:data.mensajeroNombre,
-    vehiculo:data.vehiculo?data.vehiculo+(data.placas?' · '+data.placas:''):'Sin vehículo',
-    motivo:data.resumen||'',
-    estatus:'registrada', urgente:data.incidencias?'Sí':'No',
-    observaciones:data.incidencias||'',
-  });
-  showToast('Bitácora guardada','ok');
+  if(!MENSAJEROS_DATA[a.mensajeroId]){showToast('La ficha del mensajero no existe','warn');return;}
+  if(!AUS_TIPOS[a.tipo]){showToast('Tipo de ausencia no válido','warn');return;}
+  if(!confirm('Aprobar '+(AUS_AVISO_TIPOS[a.tipo]||a.tipo).toLowerCase()+' de '+nombre+' ('+rangoFechasTxt(a.fecha,a.fechaFin)+')? Saldrá de la asignación esas fechas.'))return;
+  const aid='aus_'+id, fin=a.fechaFin||a.fecha;
+  const b=writeBatch(window.db);
+  b.set(doc(window.db,'eventos',aid),{titulo:'Ausencia',fecha:a.fecha,fechaFin:fin,hrIn:'',hrOut:'',mensajero:a.mensajeroId,tipo:'ausencia',tipoOtros:null,obs:'',marcadoNoOp:true,origen:'rh',creadoEn:ahora});
+  b.set(doc(window.db,'ausencias',aid),{mensajeroId:a.mensajeroId,motivo:a.tipo,fecha:a.fecha,fechaFin:fin,observaciones:String(a.nota||'').slice(0,300),estado:'activa',creadoEn:ahora,creadoPor:quien,origenAviso:id});
+  b.update(doc(window.db,'avisos_ausencia',id),{estado:'aprobada',comentario,revisadoPor:quien,revisadoEn:ahora,ausenciaId:aid});
+  try{await b.commit();}catch(e){console.error(e);showToast('No se pudo aprobar el aviso','warn');return;}
+  if(!(APP.eventos||[]).some(e=>e.id===aid))APP.eventos=[...(APP.eventos||[]),{id:aid,fecha:a.fecha,fechaFin:fin,mensajero:a.mensajeroId,tipo:'ausencia',marcadoNoOp:true}];
+  const huecos=huecosCobertura(a.fecha,fin);
+  showToast('Aviso aprobado: agenda bloqueada'+(huecos.length?'. Atención: hay turnos sin cobertura':''),huecos.length?'warn':'ok');
+}
+// Novedades (incidencias y fallas de vehículo) de los últimos 7 días, en Buzón e Incidencias
+const NOVA={lista:[],unsub:null};
+function listenNovedadesAdmin(){
+  if(APP.role!=='admin'||NOVA.unsub||!window.db||!window.fbFns)return;
+  const{collection,onSnapshot,query,where}=window.fbFns;
+  const desde=cronFechaStr(new Date(Date.now()-7*86400000));
+  NOVA.unsub=onSnapshot(query(collection(window.db,'bitacoras'),where('fecha','>=',desde)),snap=>{
+    NOVA.lista=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.tipo==='incidencia'||x.tipo==='vehiculo')
+      .sort((x,y)=>String(y.creadoEn||'').localeCompare(String(x.creadoEn||'')));
+    renderNovedadesAdmin();
+  },e=>console.warn('bitacoras:',e));
+}
+function detenerNovedadesAdmin(){if(NOVA.unsub){try{NOVA.unsub();}catch(e){} NOVA.unsub=null;}}
+function renderNovedadesAdmin(){
+  const el=document.getElementById('novAdminList');if(!el)return;
+  el.innerHTML=NOVA.lista.length?NOVA.lista.slice(0,30).map(n=>'<div class="nv-item"><div class="nv-item-top">'+ic(n.tipo==='vehiculo'?'car':'alert')+'<b>'+escAttr(novedadEtiqueta(n))+'</b>'
+      +'<span class="nv-item-f">'+escAttr((MENSAJEROS_DATA[n.mensajeroId]?.name||n.mensajeroNombre||'')+' · '+fechaCortaTxt(n.fecha)+' '+(n.hora||''))+'</span></div>'
+      +'<div class="nv-item-sub">'+escAttr(n.texto||'')+(n.vehiculo?' · '+escAttr(n.vehiculo+(n.placas?' '+n.placas:'')):'')+(n.folioRef?' · Folio '+escAttr(n.folioRef):'')+'</div></div>').join('')
+    :'<div class="exec-note">Sin novedades de mensajeros en los últimos 7 días.</div>';
 }
 
 function aLoginOk(){
@@ -4216,6 +4436,8 @@ function aLoginOk(){
   listenUsuariosAdmin();
   listenExpedientesAdmin();
   listenAusenciasAdmin();
+  listenAvisosAusenciaAdmin();
+  listenNovedadesAdmin();
   listenSolicitudes();
   listenEstatus();
   listenAgendas();
@@ -4269,7 +4491,7 @@ function irSeccionAdmin(tab){
   else if(tab==='sols')renderAdminSols();
   else if(tab==='cal'){renderCal();renderProgramacionesFuturas();}
   else if(tab==='gps'){renderEstadoEnVivo();setTimeout(initMapaEquipo,50);}
-  else if(tab==='personal'){renderCfgFields();listenUsuariosAdmin();}
+  else if(tab==='personal'){renderCfgFields();listenUsuariosAdmin();listenAvisosAusenciaAdmin();verSubRH(RH.sub||(conteosCampana().cuentas?'aprobar':'usuarios'));}
   else if(tab==='buzon'||tab==='indicadores'){renderIndicadores();renderIndicadoresDirectivos();cargarDatosIndicadores();actualizarBadgeBuzon();verSubIndicadores(tab==='buzon'?'buzon':'indicadores');}
   else if(tab==='avisos'){listenAvisosAdmin();renderAvisosAdmin();prepararFormAvisos();}
   else if(tab==='cfg')renderCfgFields();
@@ -4281,24 +4503,27 @@ function cerrarSidebar(){document.body.classList.remove('sb-abierto');}
 function conteosCampana(){
   return {
     cuentas:(APP.usuarios||[]).filter(u=>u.estado==='pendiente').length,
+    ausencias:((typeof AVA!=='undefined'&&AVA.lista)||[]).filter(a=>a.estado==='pendiente').length,
     buzon:((typeof RETRO!=='undefined'&&RETRO.admin)||[]).filter(r=>r.estado==='nuevo').length
   };
 }
 function actualizarCampana(){
   if(APP.role!=='admin')return;
-  const c=conteosCampana(),n=c.cuentas+c.buzon;
+  const c=conteosCampana(),n=c.cuentas+c.buzon+c.ausencias;
   const b=document.getElementById('tbBellN');if(b){b.textContent=n>99?'99+':String(n);b.style.display=n?'inline-flex':'none';}
-  [['personal',c.cuentas],['buzon',c.buzon]].forEach(([k,v])=>{
+  [['personal',c.cuentas+c.ausencias],['buzon',c.buzon]].forEach(([k,v])=>{
     const e=document.getElementById('sbBadge-'+k);if(e){e.textContent=v;e.style.display=v?'inline-flex':'none';}
   });
   const pop=document.getElementById('tbPop');
   if(pop&&pop.classList.contains('abierto'))pintarCampana();
+  if(typeof RH!=='undefined')actualizarBadgesRH();
 }
 function pintarCampana(){
   const pop=document.getElementById('tbPop');if(!pop)return;
   const c=conteosCampana();
-  pop.innerHTML=(c.cuentas||c.buzon)
-    ?(c.cuentas?'<button type="button" onclick="goTab(\'personal\')">'+ic('user-plus')+'<span>Cuentas por aprobar</span><strong>'+c.cuentas+'</strong></button>':'')
+  pop.innerHTML=(c.cuentas||c.buzon||c.ausencias)
+    ?(c.cuentas?'<button type="button" onclick="irRH(\'aprobar\')">'+ic('user-plus')+'<span>Cuentas por aprobar</span><strong>'+c.cuentas+'</strong></button>':'')
+     +(c.ausencias?'<button type="button" onclick="irRH(\'te\')">'+ic('calendar')+'<span>Avisos de ausencia por revisar</span><strong>'+c.ausencias+'</strong></button>':'')
      +(c.buzon?'<button type="button" onclick="goTab(\'buzon\')">'+ic('message')+'<span>Mensajes nuevos del buzón</span><strong>'+c.buzon+'</strong></button>':'')
     :'<div class="tb-pop-vacio">Sin notificaciones pendientes.</div>';
 }
@@ -5345,7 +5570,7 @@ function entrarAreaSolicitante(){
   revisarAvisosLogisticos(APP.unidadNegocio||area.group);
 }
 function limpiarSesion(){
-  try{gpsDetener();detenerUbicacionesAdmin();detenerAvisosAdmin();detenerRetroAdmin();detenerUsuariosAdmin();}catch(e){}
+  try{gpsDetener();detenerUbicacionesAdmin();detenerAvisosAdmin();detenerRetroAdmin();detenerUsuariosAdmin();detenerAvisosAusenciaAdmin();detenerNovedadesAdmin();}catch(e){}
   ['unsubSolicitudes','unsubEstatus','unsubAgendas','unsubMensajeros','unsubConsulta'].forEach(k=>{if(APP[k]){try{APP[k]();}catch(e){} APP[k]=null;}});
   APP.user=null;APP.role=null;APP.area=null;APP.areaSesion=null;APP.areaUsuario=null;
   APP.unidadNegocio=null;APP.unidadPerfil=null;APP.mensajero=null;APP.consultaSol=null;
@@ -5370,39 +5595,97 @@ function detenerUsuariosAdmin(){if(USR.unsub){try{USR.unsub();}catch(e){} USR.un
 function usuarioDeFicha(mid){
   return USR.lista.find(u=>u.rol==='mensajero'&&u.mensajeroId===mid&&u.estado==='activo')||null;
 }
-function renderUsuarios(){
-  const el=document.getElementById('usuariosList');
-  if(!el)return;
-  const orden={pendiente:0,activo:1,baja:2};
-  const lista=[...USR.lista].sort((a,b)=>(orden[a.estado]-orden[b.estado])||String(a.nombre).localeCompare(String(b.nombre)));
-  const fichas=Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&!(MENSAJEROS_DATA[k].dinamico&&MENSAJEROS_DATA[k].estado==='baja'));
-  el.innerHTML=lista.length?lista.map(u=>{
-    const yo=u.uid===SESION.user?.uid;
-    const pend=u.estado==='pendiente';
-    let det='';
-    if(u.rol==='solicitante')det=escAttr(u.area||'')+' · '+(u.unidadNegocio?escAttr(u.unidadNegocio==='OTROS'&&u.unidadNegocioOtro?'Otros: '+u.unidadNegocioOtro:unidadNombre(u.unidadNegocio)):'Sin unidad');
-    if(u.rol==='mensajero'){
-      const pedido=u.mensajeroSolicitado?MENSAJEROS_DATA[u.mensajeroSolicitado]?.name||u.mensajeroSolicitado:'';
-      det='Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:190px;"><option value="">Sin vincular</option>'
-        +fichas.map(k=>{const otro=usuarioDeFicha(k);const ocupado=otro&&otro.uid!==u.uid;
-          const sel=(u.mensajeroId||u.mensajeroSolicitado)===k;
-          return '<option value="'+k+'"'+(sel?' selected':'')+'>'+escAttr(MENSAJEROS_DATA[k].name)+(ocupado?' (vinculada a '+escAttr(otro.nombre)+')':'')+'</option>';}).join('')
-        +'</select>'+(pedido?'<br><span style="color:var(--amber);">Pidió vincularse como '+escAttr(pedido)+'</span>':'');
+function usuarioFilaHTML(u,fichas){
+  const yo=u.uid===SESION.user?.uid;
+  const pend=u.estado==='pendiente';
+  let det='';
+  if(u.rol==='solicitante')det=(u.unidadNegocio?unidadTagHTML({unidadNegocio:u.unidadNegocio,unidadNegocioOtro:u.unidadNegocioOtro}):'<span class="badge-temp">Sin unidad</span>')
+    +' '+escAttr(u.area||'Sin área')+(normUnidadId(u.unidadNegocio)==='OTROS'?' · Otros: '+escAttr(u.unidadNegocioOtro||'(sin nombre)'):'');
+  if(u.rol==='mensajero'){
+    const pedido=u.mensajeroSolicitado?MENSAJEROS_DATA[u.mensajeroSolicitado]?.name||u.mensajeroSolicitado:'';
+    det='Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:190px;"><option value="">Sin vincular</option>'
+      +fichas.map(k=>{const otro=usuarioDeFicha(k);const ocupado=otro&&otro.uid!==u.uid;
+        const sel=(u.mensajeroId||u.mensajeroSolicitado)===k;
+        return '<option value="'+k+'"'+(sel?' selected':'')+'>'+escAttr(MENSAJEROS_DATA[k].name)+(ocupado?' (vinculada a '+escAttr(otro.nombre)+')':'')+'</option>';}).join('')
+      +'</select>'+(pedido&&pend?'<br><span style="color:var(--amber);">Pidió vincularse como '+escAttr(pedido)+'</span>':'');
+    if(!pend&&u.mensajeroId&&MENSAJEROS_DATA[u.mensajeroId]){
+      const lic=licenciaEstado(expDe(u.mensajeroId));
+      det+='<br><button class="btn-chat" onclick="abrirExpediente(\''+escAttr(u.mensajeroId)+'\')">'+ic('file')+' Expediente</button>'
+        +(lic&&lic.cls!=='lic-ok'?' <span class="lic-tag '+lic.cls+'">'+escAttr(lic.txt||'')+'</span>':'');
     }
-    const rolSel='<select class="sol-select" id="usrRol-'+u.uid+'"'+(yo?' disabled':'')+'>'
-      +['solicitante','mensajero','coordinacion'].map(r=>'<option value="'+r+'"'+(u.rol===r?' selected':'')+'>'+({solicitante:'Solicitante',mensajero:'Mensajero',coordinacion:'Coordinación'})[r]+'</option>').join('')+'</select>';
-    return '<div class="team-row"'+(u.estado==='baja'?' style="opacity:.55;"':'')+'>'
-      +'<div class="team-av">'+escAttr((u.nombre||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())+'</div>'
-      +'<div class="team-info"><div class="team-name">'+escAttr(u.nombre||'(sin nombre)')
-      +(pend?'<span class="badge-temp">Pendiente</span>':u.estado==='baja'?'<span class="badge-temp" style="color:var(--text-muted);background:var(--iq-surface);">Baja</span>':'')+'</div>'
-      +escAttr(u.contacto||'')+'<br>'+rolSel+'<br>'+det+'</div>'
-      +'<div class="team-actions">'
-      +(yo?'<span style="font-size:10px;color:var(--text-muted);">Tu cuenta</span>'
-        :'<button class="sol-btn" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">'+(pend?'Aprobar':'Guardar')+'</button>'
-         +(u.estado!=='baja'?'<button class="btn-cancel" onclick="guardarUsuario(\''+u.uid+'\',\'baja\')">Dar de baja</button>':'')
-         +(u.estado==='baja'?'<button class="btn-chat" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">Reactivar</button>':''))
-      +'</div></div>';
-  }).join(''):'<div class="exec-note">Aún no hay cuentas registradas.</div>';
+  }
+  const rolSel='<select class="sol-select" id="usrRol-'+u.uid+'"'+(yo?' disabled':'')+'>'
+    +['solicitante','mensajero','coordinacion'].map(r=>'<option value="'+r+'"'+(u.rol===r?' selected':'')+'>'+({solicitante:'Solicitante',mensajero:'Mensajero',coordinacion:'Coordinación'})[r]+'</option>').join('')+'</select>';
+  return '<div class="team-row"'+(u.estado==='baja'?' style="opacity:.55;"':'')+'>'
+    +'<div class="team-av">'+escAttr((u.nombre||'?').split(/\s+/).map(x=>x[0]).join('').slice(0,2).toUpperCase())+'</div>'
+    +'<div class="team-info"><div class="team-name">'+escAttr(u.nombre||'(sin nombre)')
+    +(pend?'<span class="badge-temp">Pendiente</span>':u.estado==='baja'?'<span class="badge-temp" style="color:var(--text-muted);background:var(--iq-surface);">Baja</span>':'')+'</div>'
+    +escAttr(u.contacto||'')+'<br>'+rolSel+'<br>'+det+'</div>'
+    +'<div class="team-actions">'
+    +(yo?'<span style="font-size:10px;color:var(--text-muted);">Tu cuenta</span>'
+      :'<button class="sol-btn" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">'+(pend?'Aprobar':'Guardar')+'</button>'
+       +(u.estado!=='baja'?'<button class="btn-cancel" onclick="guardarUsuario(\''+u.uid+'\',\'baja\')">'+(pend?'Rechazar':'Dar de baja')+'</button>':'')
+       +(u.estado==='baja'?'<button class="btn-chat" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">Reactivar</button>':''))
+    +'</div></div>';
+}
+function renderUsuarios(){
+  const fichas=Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&!(MENSAJEROS_DATA[k].dinamico&&MENSAJEROS_DATA[k].estado==='baja'));
+  const porNombre=(a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''));
+  const filas=l=>l.sort(porNombre).map(u=>usuarioFilaHTML(u,fichas)).join('');
+  const set=(id,html)=>{const e=document.getElementById(id);if(e)e.innerHTML=html;};
+  const vacio=t=>'<div class="exec-note">'+t+'</div>';
+  // Por aprobar
+  const pend=USR.lista.filter(u=>u.estado==='pendiente');
+  const pM=pend.filter(u=>u.rol==='mensajero'),pS=pend.filter(u=>u.rol==='solicitante'),pO=pend.filter(u=>u.rol!=='mensajero'&&u.rol!=='solicitante');
+  set('usrPendMsj',pM.length?filas(pM):vacio('Sin mensajeros por aprobar.'));
+  set('usrPendSol',pS.length?filas(pS):vacio('Sin solicitantes por aprobar.'));
+  set('usrPendMsjN',pM.length?'('+pM.length+')':'');set('usrPendSolN',pS.length?'('+pS.length+')':'');
+  set('usrPendOtro',filas(pO));
+  const ow=document.getElementById('usrPendOtroWrap');if(ow)ow.style.display=pO.length?'block':'none';
+  // Usuarios operativos: Coordinación, Mensajeros y Solicitantes por unidad de negocio
+  const el=document.getElementById('usuariosList');
+  if(el){
+    const act=USR.lista.filter(u=>u.estado==='activo');
+    const bloque=(tit,icono,lista,vacioTxt)=>'<div class="rh-bloque"><div class="rh-bloque-tit">'+ic(icono)+' '+escAttr(tit)+' <span>('+lista.length+')</span></div>'+(lista.length?filas(lista):vacio(vacioTxt))+'</div>';
+    const sol=act.filter(u=>u.rol==='solicitante');
+    let html=bloque('Coordinación','shield',act.filter(u=>u.rol==='coordinacion'),'Sin cuentas de Coordinación.')
+      +bloque('Mensajeros','bike',act.filter(u=>u.rol==='mensajero'),'Sin mensajeros activos.');
+    html+='<div class="rh-bloque"><div class="rh-bloque-tit">'+ic('building')+' Solicitantes por unidad de negocio <span>('+sol.length+')</span></div>';
+    UNIDADES_NEGOCIO.forEach(un=>{
+      const l=sol.filter(u=>normUnidadId(u.unidadNegocio)===un.id);
+      if(un.id==='OTROS')l.sort((a,b)=>String(a.unidadNegocioOtro||'').localeCompare(String(b.unidadNegocioOtro||''))||porNombre(a,b));
+      html+='<div class="rh-unidad '+un.cls+'"><div class="rh-unidad-tit"><span class="bu-tag '+un.cls+'">'+escAttr(un.nombre)+'</span> <span>'+l.length+' cuenta(s)</span></div>'
+        +(l.length?(un.id==='OTROS'?l.map(u=>usuarioFilaHTML(u,fichas)).join(''):filas(l)):vacio('Sin solicitantes.'))+'</div>';
+    });
+    const sinU=sol.filter(u=>!UNIDADES_NEGOCIO.some(un=>un.id===normUnidadId(u.unidadNegocio)));
+    if(sinU.length)html+='<div class="rh-unidad"><div class="rh-unidad-tit"><span class="badge-temp">Sin unidad</span></div>'+filas(sinU)+'</div>';
+    html+='</div>';
+    const bajas=USR.lista.filter(u=>u.estado==='baja');
+    if(bajas.length)html+='<details class="tl-det" style="margin-top:10px;"><summary>Cuentas dadas de baja ('+bajas.length+')</summary>'+filas(bajas)+'</details>';
+    el.innerHTML=USR.lista.length?html:vacio('Aún no hay cuentas registradas.');
+  }
+  actualizarBadgesRH();
+}
+// ── Personal (RH): sub-pestañas ──
+const RH={sub:null,tePend:0};
+const RH_SUBS=['aprobar','usuarios','equipo','te'];
+function verSubRH(t){
+  if(!RH_SUBS.includes(t))t='usuarios';
+  RH.sub=t;
+  RH_SUBS.forEach(x=>{
+    const p=document.getElementById('rhPanel-'+x);if(p)p.style.display=x===t?'block':'none';
+    const b=document.getElementById('rhSub-'+x);if(b)b.classList.toggle('sel',x===t);
+  });
+  if(t==='aprobar'||t==='usuarios')renderUsuarios();
+  if(t==='equipo')renderEquipo();
+  if(t==='te'){renderAusencias();renderRadarAusencias();loadAdminTE();}
+}
+function irRH(t){goTab('personal');verSubRH(t);}
+function actualizarBadgesRH(){
+  const c=conteosCampana();
+  const put=(id,n)=>{const e=document.getElementById(id);if(e){e.textContent=n;e.style.display=n?'inline-flex':'none';}};
+  put('rhBadgeAprobar',c.cuentas);
+  put('rhBadgeTE',c.ausencias+(RH.tePend||0));
 }
 async function guardarUsuario(uid,estado){
   const u=USR.lista.find(x=>x.uid===uid);
@@ -6762,64 +7045,51 @@ function actualizarMinutosTE(){
   document.getElementById('teMinutosTxt').textContent='minutos de tiempo extra ('+teDuracionTxt(min)+')'+(e<s?' · cruza la medianoche':'');
 }
 
+// Tiempo extra que capturan los mensajeros: Coordinación solo revisa, aprueba o rechaza y comenta para prenómina
 async function loadAdminTE(){
   if(!window.db||!window.fbFns)return;
-  const{collection,getDocs,query,where}=window.fbFns;
+  const{collection,getDocs}=window.fbFns;
+  let all=[];
   try{
     const snap=await getDocs(collection(window.db,'tiempoExtra'));
-    const all=snap.docs.map(d=>({id:d.id,...d.data()}));
-    all.sort((a,b)=>b.fecha?.localeCompare(a.fecha));
-    const pendientes=all.filter(t=>t.status==='pendiente');
-    const aprobados=all.filter(t=>t.status==='aprobado');
-    // Render pendientes
-    const pDiv=document.getElementById('adminTEPendientes');
-    if(pDiv){
-      if(!pendientes.length){pDiv.innerHTML='<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Sin pendientes <svg class=ic><use href=#i-check></use></svg></div>';}
-      else{pDiv.innerHTML=pendientes.map(t=>`
-        <div class="te-item">
-          <div class="te-item-header">
-            <div class="te-item-date"><svg class=ic><use href=#i-bike></use></svg> ${t.mensajeroNombre} · ${t.fecha}</div>
-            <div class="te-item-mins">${t.minutos}min</div>
-          </div>
-          <div class="te-item-detail">
-            ${t.inicio}–${t.fin} · ${t.tipo==='programado'?'<svg class=ic><use href=#i-calendar></use></svg>':'<svg class=ic><use href=#i-zap></use></svg>'} ${t.motivo}
-            ${t.folioRef?'<br>Ref: <span style="font-family:var(--mono);">'+t.folioRef+'</span>':''}
-          </div>
-          <div class="field-group" style="margin-top:8px;margin-bottom:8px;">
-            <input class="field-input" type="text" id="teComment-${t.id}" placeholder="Comentario (opcional)..." style="font-size:12px;padding:7px 10px;">
-          </div>
-          <div class="te-approve-row">
-            <button class="btn-approve" onclick="aprobarTE('${t.id}','${t.mensajeroNombre}','${t.minutos}')"><svg class=ic><use href=#i-check></use></svg> Aprobar</button>
-            <button class="btn-reject" onclick="rechazarTE('${t.id}','${t.mensajeroNombre}')"><svg class=ic><use href=#i-x-circle></use></svg> Rechazar</button>
-          </div>
-        </div>`).join('');}
-    }
-    // Render aprobados
-    const aDiv=document.getElementById('adminTEAprobados');
-    if(aDiv){
-      if(!aprobados.length){aDiv.innerHTML='<div style="font-size:12px;color:var(--text-muted);padding:8px 0;">Sin aprobados este mes</div>';}
-      else{
-        const totalMins=aprobados.reduce((s,t)=>s+t.minutos,0);
-        aDiv.innerHTML=`<div class="te-summary"><div class="te-summary-num">${totalMins}</div><div class="te-summary-label">minutos aprobados · ${aprobados.length} solicitudes</div></div>`
-        +aprobados.map(t=>`
-          <div class="te-item">
-            <div class="te-item-header">
-              <div class="te-item-date"><svg class=ic><use href=#i-bike></use></svg> ${t.mensajeroNombre} · ${t.fecha}</div>
-              <div class="te-item-mins" style="color:var(--iq-green);">${t.minutos}min</div>
-            </div>
-            <div class="te-item-detail">${t.inicio}–${t.fin} · ${t.motivo}</div>
-            <div style="margin-top:4px;"><span class="te-status aprobado"><svg class=ic><use href=#i-check></use></svg> Aprobado por ${t.aprobadoPor||'Rubén'}</span></div>
-          </div>`).join('');
-      }
-    }
-  }catch(e){console.error(e);}
+    all=snap.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){console.error(e);return;}
+  all.sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+  const mes=cronFechaStr(new Date()).slice(0,7);
+  const pendientes=all.filter(t=>t.status==='pendiente');
+  const aprobados=all.filter(t=>t.status==='aprobado'&&String(t.fecha||'').slice(0,7)===mes);
+  RH.teLista=all;RH.tePend=pendientes.length;actualizarBadgesRH();
+  const nombre=t=>escAttr(MENSAJEROS_DATA[t.mensajeroId]?.name||t.mensajeroNombre||'');
+  const det=t=>escAttr((t.inicio||'')+'–'+(t.fin||''))+' · '+ic(t.tipo==='programado'?'calendar':'zap')+' '+escAttr(t.motivo||'')
+    +(t.folioRef?'<br>Ref: <span style="font-family:var(--mono);">'+escAttr(t.folioRef)+'</span>':'');
+  const pDiv=document.getElementById('adminTEPendientes');
+  if(pDiv)pDiv.innerHTML=pendientes.length?pendientes.map(t=>'<div class="te-item">'
+      +'<div class="te-item-header"><div class="te-item-date">'+ic('bike')+' '+nombre(t)+' · '+escAttr(fechaCortaTxt(t.fecha))+'</div><div class="te-item-mins">'+escAttr(String(t.minutos||0))+' min</div></div>'
+      +'<div class="te-item-detail">'+det(t)+'</div>'
+      +'<div class="field-group" style="margin:8px 0;"><input class="field-input" type="text" id="teComment-'+escAttr(t.id)+'" maxlength="300" placeholder="Comentario para prenómina (opcional)" style="font-size:12px;padding:7px 10px;"></div>'
+      +'<div class="te-approve-row"><button class="btn-approve" onclick="aprobarTE(\''+escAttr(t.id)+'\')">'+ic('check')+' Aprobar</button>'
+      +'<button class="btn-reject" onclick="rechazarTE(\''+escAttr(t.id)+'\')">'+ic('x-circle')+' Rechazar</button></div></div>').join('')
+    :'<div class="exec-note">Sin solicitudes de tiempo extra por revisar.</div>';
+  const aDiv=document.getElementById('adminTEAprobados');
+  if(aDiv){
+    const total=aprobados.reduce((x,t)=>x+(Number(t.minutos)||0),0);
+    aDiv.innerHTML=aprobados.length?'<div class="te-summary"><div class="te-summary-num">'+total+'</div><div class="te-summary-label">minutos aprobados este mes · '+aprobados.length+' solicitudes</div></div>'
+      +aprobados.map(t=>'<div class="te-item"><div class="te-item-header"><div class="te-item-date">'+ic('bike')+' '+nombre(t)+' · '+escAttr(fechaCortaTxt(t.fecha))+'</div>'
+        +'<div class="te-item-mins" style="color:var(--iq-green);">'+escAttr(String(t.minutos||0))+' min</div></div>'
+        +'<div class="te-item-detail">'+det(t)+'</div>'
+        +'<div style="margin-top:4px;"><span class="te-status aprobado">'+ic('check')+' Aprobado'+(t.aprobadoPor?' por '+escAttr(t.aprobadoPor):'')+'</span></div>'
+        +(t.comentarioRuben?'<div class="nv-item-com">Comentario: '+escAttr(t.comentarioRuben)+'</div>':'')+'</div>').join('')
+      :'<div class="exec-note">Sin tiempo extra aprobado este mes.</div>';
+  }
 }
 
-async function aprobarTE(id,nombre,mins){
+async function aprobarTE(id){
   if(!window.db||!window.fbFns){showToast('Sin conexión');return;}
-  if(!confirm('¿Aprobar '+mins+' min de tiempo extra para '+nombre+'?')){return;}
   const{doc,updateDoc}=window.fbFns;
-  const comentario=document.getElementById('teComment-'+id)?.value||'';
+  const t=(RH.teLista||[]).find(x=>x.id===id)||{};
+  const nombre=MENSAJEROS_DATA[t.mensajeroId]?.name||t.mensajeroNombre||'el mensajero';
+  if(!confirm('¿Aprobar '+(t.minutos||0)+' min de tiempo extra para '+nombre+'?')){return;}
+  const comentario=(document.getElementById('teComment-'+id)?.value||'').trim().slice(0,300);
   await updateDoc(doc(window.db,'tiempoExtra',id),{
     status:'aprobado',
     aprobadoPor:APP.user.name,
@@ -6830,9 +7100,9 @@ async function aprobarTE(id,nombre,mins){
   loadAdminTE();
 }
 
-async function rechazarTE(id,nombre){
+async function rechazarTE(id){
   if(!window.db||!window.fbFns){showToast('Sin conexión');return;}
-  const comentario=document.getElementById('teComment-'+id)?.value||'';
+  const comentario=(document.getElementById('teComment-'+id)?.value||'').trim().slice(0,300);
   if(!comentario&&!confirm('¿Rechazar sin comentario?')){return;}
   const{doc,updateDoc}=window.fbFns;
   await updateDoc(doc(window.db,'tiempoExtra',id),{
@@ -8769,7 +9039,8 @@ function renderAusencias(){
   el.innerHTML=lista.length?lista.map(a=>{
     const activa=a.fecha<=hoy;
     return '<div class="team-row"><div class="team-info"><div class="team-name">'+escAttr(MENSAJEROS_DATA[a.mensajeroId]?.name||a.mensajeroId)
-      +'<span class="badge-temp">'+escAttr(AUS_TIPOS[a.motivo]||a.motivo)+'</span>'+(activa?'<span class="badge-temp" style="background:var(--red-pale);color:var(--red);">Activa</span>':'')+'</div>'
+      +'<span class="badge-temp">'+escAttr(AUS_TIPOS[a.motivo]||a.motivo)+'</span>'+(activa?'<span class="badge-temp" style="background:var(--red-pale);color:var(--red);">Activa</span>':'')
+      +'<span class="nv-item-f">'+(a.origenAviso?'Aviso del mensajero':'Registrada por Coordinación')+'</span></div>'
       +escAttr(a.fecha)+(a.fechaFin&&a.fechaFin!==a.fecha?' al '+escAttr(a.fechaFin):'')+(a.observaciones?'<br>'+escAttr(a.observaciones):'')+'</div>'
       +'<div class="team-actions"><button class="btn-cancel" onclick="cancelarAusencia(\''+a.id+'\')">'+(activa?'Terminar':'Cancelar')+'</button></div></div>';
   }).join(''):'<div class="exec-note">Sin ausencias activas ni programadas.</div>';
