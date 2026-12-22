@@ -119,18 +119,24 @@ service cloud.firestore {
       // Fase 4.6: una vuelta programada o foránea en 'pendiente_autorizacion_coordinacion'
       // solo la mueve Coordinación (autorizar, Bolsa o rechazar); el mensajero no la
       // toca y el solicitante solo puede cancelarla.
+      // Fase 4.9: contadores de chat sin leer con forma válida; cada rol solo pone
+      // en 0 su propio contador (nunca baja el de los demás).
       allow update: if keepsUnidadValida()
+        && isValidChatMeta(request.resource.data)
         && (isCoord()
             || (isMensajero()
+                && contadoresNoBajan('noLeidosMensajero')
                 && resource.data.get('status', '') != 'pendiente_autorizacion_coordinacion'
                 && request.resource.data.get('status', '') != 'pendiente_autorizacion_coordinacion')
             || (isSolicitante()
                 && resource.data.get('areaId', '') == perfil().get('areaId', '')
+                && contadoresNoBajan('noLeidosSolicitante')
                 && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                      'mensajeroId', 'mensajeroNombre', 'apoyoOperativo', 'compartirMapa',
                      'asignadaPorCoordinacion', 'asignadaPor', 'asignadaEn', 'vehiculoAsignado',
                      'creadorUid', 'areaId', 'resolucion', 'pendienteAsignar', 'creadaPorRol',
-                     'autorizacion', 'autorizada', 'vehiculoAutorizado', 'requiereAutorizacion'])
+                     'autorizacion', 'autorizada', 'vehiculoAutorizado', 'requiereAutorizacion',
+                     'motivoBolsa', 'siguienteBloque'])
                 && (resource.data.get('status', '') != 'pendiente_autorizacion_coordinacion'
                     || request.resource.data.get('status', '') in ['pendiente_autorizacion_coordinacion', 'cancelada'])
                 && (resource.data.get('status', '') == 'pendiente_autorizacion_coordinacion'
@@ -175,6 +181,27 @@ service cloud.firestore {
       }
     }
 
+    // Fase 4.9: metadatos del chat de la vuelta (base para push iOS / Android)
+    function contadorChatOk(d, f) {
+      return !(f in d) || (d[f] is int && d[f] >= 0 && d[f] <= 9999);
+    }
+    function isValidChatMeta(d) {
+      return contadorChatOk(d, 'noLeidosMensajero')
+        && contadorChatOk(d, 'noLeidosSolicitante')
+        && contadorChatOk(d, 'noLeidosCoordinacion')
+        && (!('ultimoMensajeAt' in d) || d.ultimoMensajeAt is string)
+        && (!('ultimoMensajeAutorRol' in d) || d.ultimoMensajeAutorRol in ['area', 'mensajero', 'coordinacion'])
+        && (!('ultimoMensajeTexto' in d) || (d.ultimoMensajeTexto is string && d.ultimoMensajeTexto.size() <= 160));
+    }
+    function noBaja(f) {
+      return request.resource.data.get(f, 0) >= resource.data.get(f, 0);
+    }
+    function contadoresNoBajan(propio) {
+      return (propio == 'noLeidosMensajero' || noBaja('noLeidosMensajero'))
+        && (propio == 'noLeidosSolicitante' || noBaja('noLeidosSolicitante'))
+        && (propio == 'noLeidosCoordinacion' || noBaja('noLeidosCoordinacion'));
+    }
+
     function keepsUnidadValida() {
       return !('unidadNegocio' in request.resource.data)
         || request.resource.data.unidadNegocio == resource.data.get('unidadNegocio', null)
@@ -214,7 +241,12 @@ service cloud.firestore {
         && (!('creadaPorRol' in d) || d.creadaPorRol in ['area', 'coordinacion'])
         && (!('timeline' in d) || (d.timeline is list && d.timeline.size() <= 80))
         && (!('vehiculoAutoservicio' in d) || d.vehiculoAutoservicio == null
-            || (d.vehiculoAutoservicio is string && d.vehiculoAutoservicio.size() <= 80));
+            || (d.vehiculoAutoservicio is string && d.vehiculoAutoservicio.size() <= 80))
+        // Fase 4.9: por qué entró a la Bolsa y si se agendó en el próximo horario del mensajero
+        && (!('motivoBolsa' in d) || d.motivoBolsa == null
+            || d.motivoBolsa in ['sin_turno', 'sin_espacio_turno', 'urgente_saturado', 'manual'])
+        && (!('siguienteBloque' in d) || d.siguienteBloque is bool)
+        && isValidChatMeta(d);
     }
 
     // Fase 4.6: vuelta con fecha futura (o foránea) que espera autorización de

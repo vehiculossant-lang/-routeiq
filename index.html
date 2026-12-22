@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.22-v2-fase4-8';
+window.APP_VERSION='2026.12.22-v2-fase4-9';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -42,7 +42,7 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
   import {
     getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc,
-    query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch, arrayUnion
+    query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch, arrayUnion, increment
   } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
   import {
     getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
@@ -66,7 +66,7 @@ if('serviceWorker' in navigator && location.protocol!=='file:'){
 
   window.db = db;
   window.auth = auth;
-  window.fbFns = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch, arrayUnion };
+  window.fbFns = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy, where, Timestamp, serverTimestamp, setDoc, getDoc, getDocs, writeBatch, arrayUnion, increment };
   window.authFns = { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail };
 
   // Fase 3: sin sesión anónima. Cada persona entra con su cuenta (correo o
@@ -1315,6 +1315,23 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .rh-ucard.sel{background:var(--iq-green-pale);border-color:var(--iq-green);}
 .fecha-modo .timer-opt{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
 .hora-input{height:40px;padding:6px 10px;font-family:var(--mono);font-size:14px;font-weight:700;border-radius:var(--radius-sm);}
+.nav-item{position:relative;}
+.nav-badge{position:absolute;top:0;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;font-family:var(--mono);display:inline-flex;align-items:center;justify-content:center;line-height:1;}
+.chat-badge{min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;font-family:var(--mono);display:inline-flex;align-items:center;justify-content:center;margin-left:4px;line-height:1;}
+.chat-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:600;display:none;align-items:center;gap:10px;max-width:min(92vw,460px);background:#0F172A;color:#fff;padding:10px 12px;border-radius:12px;box-shadow:var(--shadow-lg);font-size:12.5px;}
+.chat-toast.show{display:flex;}
+.chat-toast .ic{color:#7DD3FC;flex-shrink:0;}
+.chat-toast .ct-txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
+.chat-toast .ct-txt span{color:#CBD5E1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chat-toast .ct-btn{background:var(--iq-green);color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;font-family:var(--font);}
+.chat-toast .ct-x{background:transparent;border:0;color:#94A3B8;cursor:pointer;padding:2px;}
+.ley-1l{font-size:11.5px;line-height:1.45;color:var(--text-secondary);background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:8px;padding:7px 10px;margin:0 0 10px;display:flex;gap:6px;align-items:flex-start;}
+.ley-1l .ic{flex-shrink:0;color:var(--iq-green);margin-top:1px;}
+.btn-prox{background:var(--iq-green);color:#fff;}
+.prox-horario{margin:6px 0;padding:7px 10px;border-radius:8px;background:#fff;border:1px solid rgba(5,150,105,.3);color:var(--text-primary);font-size:12.5px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.bolsa-alerta{display:flex;gap:8px;align-items:flex-start;background:var(--amber-pale);border:1px solid rgba(217,119,6,.35);color:#92400E;border-radius:10px;padding:9px 12px;font-size:12.5px;line-height:1.45;margin:0 0 10px;}
+.motivo-bolsa{font-size:11px;font-weight:700;color:var(--amber);display:inline-flex;align-items:center;gap:4px;margin-top:4px;}
+.cola-extra{font-family:var(--mono);font-size:11px;color:var(--text-muted);}
 .cola-wrap{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;}
 .cola-tit{font-size:12px;font-weight:800;color:var(--text-primary);display:flex;align-items:center;gap:6px;}
 .cola-card{padding:8px 10px;border-radius:9px;border:1px solid var(--iq-border);background:#fff;}
@@ -1764,6 +1781,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <!-- BLOQUEO DE AGENDA ALERT -->
             <div id="bloqueoAlert" style="display:none;background:var(--iq-green-pale);border:1px solid rgba(5,150,105,0.3);border-radius:var(--radius-xs);padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--iq-green);"></div>
             <!-- COBERTURA DE LA UNIDAD: anti-bloqueo + empalmes -->
+            <div id="leyCircuitoForm" class="ley-1l" style="display:none;"></div>
             <div id="colaCircuitoForm" class="cola-wrap" style="display:none;"></div>
             <div id="coberturaBox" style="display:none;"></div>
             <div class="field-group">
@@ -1816,6 +1834,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         </div>
         <div id="saturacionBox" class="cob-box cob-warn" style="display:none;margin-bottom:10px;"></div>
         <button class="btn btn-primary btn-bolsa" id="btnFormBolsa" style="display:none;" onclick="navegarAMensajeros(true)"><svg class=ic><use href=#i-inbox></use></svg> Enviar a Bolsa de Vueltas (Coordinación asignará)</button>
+        <button class="btn btn-primary btn-prox" id="btnFormProx" style="display:none;" onclick="agendarProximoHorario()"><svg class=ic><use href=#i-clock></use></svg> Agendar en el próximo horario disponible</button>
         <button class="btn btn-auto" id="btnFormAuto" style="display:none;" onclick="elegirAutoservicio()"><svg class=ic><use href=#i-car></use></svg> Autoservicio Vehicular (vuelta por cuenta propia)</button>
         <button class="btn btn-primary" id="btnFormNext" onclick="navegarAMensajeros()">Ver mensajeros →</button>
       </div>
@@ -1836,6 +1855,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 
         <div class="section-label">Agenda de tu unidad</div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">Consulta los horarios ya ocupados antes de hacer tu solicitud. Solo ves las vueltas de tu unidad de negocio; si un mensajero también cubre otra sede, ese tiempo aparece como "Horario ocupado".</p>
+        <div id="leyCircuitoInfo" class="ley-1l" style="display:none;"></div>
         <div id="colaCircuitoInfo" class="cola-wrap" style="display:none;"></div>
         <div id="calSolWrap" class="calsol-full"></div>
 
@@ -2059,7 +2079,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         <!-- BOLSA DE VUELTAS: solicitudes programadas sin mensajero asignado -->
         <div id="mBolsaWrap" style="display:none;margin-bottom:16px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-            <div class="section-label" style="margin-bottom:0;color:var(--amber);"><svg class=ic><use href=#i-megaphone></use></svg> Solicitudes programadas disponibles</div>
+            <div class="section-label" style="margin-bottom:0;color:var(--amber);"><svg class=ic><use href=#i-megaphone></use></svg> Bolsa de vueltas disponible (tus sedes)</div>
             <span id="mBolsaBadge" style="display:none;background:var(--amber-pale);color:var(--amber);font-size:10px;font-weight:700;font-family:var(--mono);padding:2px 8px;border-radius:20px;border:1px solid rgba(217,119,6,0.25);"></span>
           </div>
           <div id="mBolsaProgramadas"></div>
@@ -2177,6 +2197,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         </div>
 
         <div id="mAvisos"></div>
+        <div id="mLeyCircuito" class="ley-1l" style="display:none;"></div>
         <div class="section-label">Mis vueltas del día</div>
         <div id="mVueltaList"></div>
 
@@ -2374,6 +2395,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         </div>
         <div id="bolsaCoordWrap" style="display:none;margin-bottom:14px;">
           <div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas · por asignar <span id="bolsaCount"></span></div>
+          <div id="bolsaAlerta" class="bolsa-alerta" style="display:none;"></div>
           <div id="adminBolsaList"></div>
         </div>
         <div class="section-label">Todas las solicitudes</div>
@@ -2899,6 +2921,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="chat-toast" id="chatToast" role="status" aria-live="polite"></div>
 
 <!-- CANCEL VUELTA MODAL -->
 <div class="modal-overlay" id="cancelModal">
@@ -3305,6 +3328,7 @@ function goToAreaForm(){
   if(!APP.unidadNegocio&&APP.unidadPerfil)APP.unidadNegocio=normUnidadId(APP.unidadPerfil);
   APP.enviarABolsa=false;
   APP.autoservicio=false;
+  APP.siguienteBloque=false;APP.agendaProxima=null;
   renderUnidadPicker();
   actualizarHoraUI();
   actualizarPrioridadPorFecha();
@@ -3379,8 +3403,11 @@ function renderCoberturaForm(){
   const box=document.getElementById('coberturaBox');
   const bBolsa=document.getElementById('btnFormBolsa'),bNext=document.getElementById('btnFormNext');
   if(!box||!bBolsa||!bNext)return null;
-  const mostrar=bolsa=>{bBolsa.style.display=bolsa?'block':'none';bNext.style.display=bolsa?'none':'block';};
+  const bProx=document.getElementById('btnFormProx');
+  const mostrar=bolsa=>{bBolsa.style.display=bolsa?'block':'none';bNext.style.display=bolsa?'none':'block';if(bProx)bProx.style.display='none';};
   bBolsa.innerHTML=ic('inbox')+' Enviar a Bolsa de Vueltas (Coordinación asignará)';
+  if(bProx)bProx.style.display='none';
+  APP.proxHorario=null;APP.motivoBolsa=null;
   try{renderColaCircuito('colaCircuitoForm');}catch(e){console.warn('cola:',e);}
   bNext.innerHTML=fechaMode==='futura'?ic('shield')+' Enviar a autorización de Coordinación':'Ver mensajeros →';
   if(!APP.unidadNegocio||fechaMode==='futura'){box.style.display='none';mostrar(false);APP.cobertura=null;return null;}
@@ -3389,25 +3416,45 @@ function renderCoberturaForm(){
   const cob=coberturaUnidad(APP.unidadNegocio,d);
   APP.cobertura=cob;
   if(cob.modo==='bolsa'){
+    // Último filtro: nadie de la unidad está en turno a esa hora -> Bolsa directa + aviso a Coordinación
+    APP.motivoBolsa='sin_turno';
     box.className='cob-box cob-warn';
     box.innerHTML='<div class="cob-title">'+ic('inbox')+' Se envía a Coordinación</div>'+escAttr(cob.nota);
     box.style.display='block';mostrar(true);return cob;
   }
-  // Fase 4.8: tope de circuito (cola de salida) — solo para vueltas de hoy
+  // Fase 4.8 / 4.9: saturación (bloque ocupado o cola de salida llena) — solo para vueltas de hoy
   const esHoyCob=fecha===cronFechaStr(new Date());
-  if(esHoyCob&&cob.ids.length>0&&cob.ids.every(colaLlena)){
-    const alta=APP.prioridad==='alta';
+  const alta=APP.prioridad==='alta';
+  const saturados=esHoyCob&&cob.ids.length>0&&cob.ids.every(k=>mensajeroSaturadoA(k,fecha,hora));
+  if(saturados){
+    const colaTodos=cob.ids.every(colaLlena);
+    const titulo=colaTodos?ic('refresh')+' Cola de salida llena':ic('alert')+' Agenda llena en ese horario';
+    const prox=proximoHorarioUnidad(cob.ids,fecha,hora);
     box.className='cob-box cob-warn';
-    box.innerHTML='<div class="cob-title">'+ic('refresh')+' Cola de salida llena</div>'+escAttr(alta?MSG_COLA_LLENA_ALTA:MSG_COLA_LLENA_NORMAL());
+    if(prox){
+      // Sigue en turno: primero el próximo horario disponible (no va sola a la Bolsa)
+      APP.proxHorario=prox;
+      APP.motivoBolsa=alta?'urgente_saturado':null;
+      const nom=MENSAJEROS_DATA[prox.k]?.name||'';
+      box.innerHTML='<div class="cob-title">'+titulo+'</div>'
+        +escAttr(colaTodos?'El mensajero de tu unidad ya tiene '+maxCircuito()+' vueltas en espera de salida.':'El mensajero de tu unidad tiene ocupado ese horario (bloque de '+durVueltaMin()+' min por vuelta).')
+        +'<div class="prox-horario">'+ic('clock')+' Próximo horario disponible dentro de su turno: <strong id="proxHorarioTxt">'+escAttr(prox.hora)+'</strong> con '+escAttr(nom)+'</div>'
+        +escAttr(alta?'Tu solicitud es urgente (Alta): elige agendarla en ese horario o enviarla a la Bolsa de Vueltas para que Coordinación la priorice.'
+          :'Puedes agendarla en ese horario o resolverla con Autoservicio Vehicular.');
+      box.style.display='block';
+      bNext.style.display='none';
+      if(bProx){bProx.innerHTML=ic('clock')+' Agendar en el próximo horario disponible ('+escAttr(prox.hora)+')';bProx.style.display='block';}
+      bBolsa.innerHTML=ic('inbox')+' Enviar a Bolsa de Vueltas (avisa a Coordinación)';
+      bBolsa.style.display=alta?'block':'none';
+      return cob;
+    }
+    // Ya no queda espacio dentro del turno de hoy: último filtro -> Bolsa
+    APP.motivoBolsa='sin_espacio_turno';
+    box.innerHTML='<div class="cob-title">'+titulo+'</div>'
+      +escAttr((colaTodos?(alta?MSG_COLA_LLENA_ALTA:MSG_COLA_LLENA_NORMAL()):(alta?MSG_COLA_LLENA_ALTA:MSG_AGENDA_LLENA()))+' Ya no queda un horario libre dentro del turno de hoy.');
     box.style.display='block';mostrar(true);
     bBolsa.innerHTML=alta?ic('siren')+' Enviar urgente a Coordinación':ic('inbox')+' Enviar a Bolsa de Vueltas (Coordinación asignará)';
     return cob;
-  }
-  const todosOcupados=!!hora&&cob.ids.length>0&&cob.ids.every(k=>!evalDisponibilidadMensajero(k,fecha,hora).libre);
-  if(todosOcupados){
-    box.className='cob-box cob-warn';
-    box.innerHTML='<div class="cob-title">'+ic('alert')+' Agenda llena en ese horario</div>'+escAttr(MSG_AGENDA_LLENA());
-    box.style.display='block';mostrar(true);return cob;
   }
   box.style.display='none';box.innerHTML='';
   mostrar(false);
@@ -3497,6 +3544,16 @@ function navegarAMensajeros(aBolsa){
     return;
   }
   APP.autoservicio=false;
+  APP.siguienteBloque=false;
+  // Fase 4.9: agendar en el próximo horario disponible del mensajero (dentro de su turno)
+  if(aBolsa==='proximo'){
+    const p=APP.agendaProxima;
+    if(!p||!MENSAJEROS_DATA[p.k]||fechaMode==='futura'){showToast('Ya no hay un horario disponible dentro del turno','warn');return;}
+    APP.mensajero={id:p.k,...MENSAJEROS_DATA[p.k]};
+    APP.enviarABolsa=false;APP.siguienteBloque=true;
+    try{ goToPreview(); }catch(e){ console.warn(e); }
+    return;
+  }
   // Fase 4.6: fecha futura = autorización previa de Coordinación (sin elegir mensajero)
   if(fechaMode==='futura'){
     const f=getFechaSeleccionada(),hoyL=cronFechaStr(new Date());
@@ -3654,7 +3711,7 @@ function renderConsulta(){
     ${asig&&asig.veh?fila('car','Vehículo',escAttr(asig.veh)):''}
     <div class="tl-sub">${ic('clock')} Trazabilidad del folio</div>
     ${timelineHTML(s,false)}
-    ${!s.cancelada?`<button class="btn btn-secondary" style="margin-top:12px;" onclick="abrirChat('${escAttr(folio)}')">${ic('message')} Chat con mensajero y Coordinación</button>`:''}
+    ${!s.cancelada?`<button class="btn btn-secondary" style="margin-top:12px;" onclick="abrirChat('${escAttr(folio)}')">${ic('message')} Chat con mensajero y Coordinación${chatBadgeHTML(s)}</button>`:''}
     ${s.status!=='completada'&&!s.cancelada?`<button class="btn" style="background:var(--red-pale);color:var(--red);border:1px solid rgba(220,38,38,0.2);margin-top:6px;" onclick="openCancel('${escAttr(folio)}','${escAttr(s.area)}','${escAttr(s.hora)}')">${ic('ban')} Cancelar mi solicitud</button>`:''}
     ${s.status==='completada'?`<button class="btn btn-secondary" onclick="goScreen('screen-rating');APP.lastFolio='${escAttr(folio)}';">${ic('star')} Calificar servicio</button>`:''}`;
 }
@@ -3670,7 +3727,8 @@ function resetArea(){
 
 function renderMensajeroNav(){
   const nav=document.getElementById('bottomNav');nav.style.display='flex';
-  nav.innerHTML=`<div class="nav-item active" onclick="goTab('home')" id="tab-home"><span class="nav-icon"><svg class=ic><use href=#i-home></use></svg></span><span class="nav-label">Inicio</span></div><div class="nav-item" onclick="goTab('bitacora')" id="tab-bitacora"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Novedades</span></div><div class="nav-item" onclick="goTab('te')" id="tab-te"><span class="nav-icon"><svg class=ic><use href=#i-alarm></use></svg></span><span class="nav-label">Tiempo extra</span></div>`;
+  nav.innerHTML=`<div class="nav-item active" onclick="goTab('home')" id="tab-home"><span class="nav-icon"><svg class=ic><use href=#i-home></use></svg></span><span class="nav-label">Inicio</span><span class="nav-badge" id="navChatBadge-home" style="display:none;">0</span></div><div class="nav-item" onclick="goTab('bitacora')" id="tab-bitacora"><span class="nav-icon"><svg class=ic><use href=#i-clipboard></use></svg></span><span class="nav-label">Novedades</span></div><div class="nav-item" onclick="goTab('te')" id="tab-te"><span class="nav-icon"><svg class=ic><use href=#i-alarm></use></svg></span><span class="nav-label">Tiempo extra</span></div>`;
+  try{actualizarBadgesChat();}catch(e){}
 }
 
 // ── Huella de turno: identifica el turno actual (fecha + tipo) para no repetir el checkin ──
@@ -3973,6 +4031,7 @@ function listenSolicitudes(){
   APP.unsubSolicitudes=onSnapshot(q,snap=>{
     APP.solicitudes=snap.docs.map(d=>({id:d.id,...d.data()}));
     try{notificarCambiosSolicitudes(APP.solicitudes);}catch(e){console.warn('avisos:',e);}
+    try{if(CHAT.solId)marcarChatLeido(CHAT.solId);actualizarBadgesChat();}catch(e){console.warn('chat badges:',e);}
     if(APP.role==='mensajero'){renderMVueltas();renderApoyoAlerts(APP.solicitudes);renderBolsaProgramadas();gpsEvaluar();}
     if(document.getElementById('screen-area-activas')?.classList.contains('active'))renderAreaActivas();
     if(APP.role==='area'){if(document.getElementById('screen-cronograma-info')?.classList.contains('active'))renderCalSolicitante();if(document.getElementById('screen-area-form')?.classList.contains('active'))renderFormCalSol();}
@@ -4004,11 +4063,9 @@ function renderBolsaProgramadas(){
   const cont = document.getElementById('mBolsaProgramadas');
   const badge = document.getElementById('mBolsaBadge');
   if(!wrap || !cont) return;
-  const hoy = cronFechaStr(new Date());
-  const pendientes = (APP.solicitudes||[]).filter(s=>
-    s.pendienteAsignar===true && !s.cancelada && s.status!=='completada' &&
-    (!s.fechaProgramada || s.fechaProgramada>=hoy)
-  ).sort((a,b)=>(a.fechaProgramada||'').localeCompare(b.fechaProgramada||'')||(a.hora||'').localeCompare(b.hora||''));
+  // Fase 4.9: solo en turno y solo la Bolsa de su unidad base o sus sedes activas de hoy
+  const k = APP.user?.id;
+  const pendientes = (k&&mensajeroEnTurnoAhora(k)?bolsaDeMisSedes(k):[]).sort((a,b)=>(a.fechaProgramada||'').localeCompare(b.fechaProgramada||'')||(a.hora||'').localeCompare(b.hora||''));
 
   wrap.style.display = pendientes.length ? 'block' : 'none';
   if(badge){
@@ -4036,7 +4093,10 @@ function renderBolsaProgramadas(){
         <div style="font-size:11.5px;color:var(--text-secondary);margin-top:6px;"><svg class=ic><use href=#i-phone-call></use></svg> Contacto en sitio: ${contacto}</div>
         ${notas?`<div style="font-size:11.5px;color:var(--text-secondary);margin-top:3px;"><svg class=ic><use href=#i-pencil></use></svg> ${notas}</div>`:''}
       </div>
-      <button class="btn btn-primary" style="margin-top:10px;" onclick="tomarSolicitud('${s.id}')"><svg class=ic><use href=#i-hand></use></svg> Tomar esta solicitud</button>
+      <div class="sede-row" style="margin-top:6px;">${sedeBadgeHTML(s)}</div>
+      ${(()=>{const e=espacioParaVuelta(k,s);return e.ok
+        ?`<button class="btn btn-primary" style="margin-top:10px;" onclick="tomarSolicitud('${s.id}')"><svg class=ic><use href=#i-hand></use></svg> Tomar vuelta</button>`
+        :`<button class="btn btn-secondary" style="margin-top:10px;" disabled title="${escAttr(e.motivo)}"><svg class=ic><use href=#i-lock></use></svg> Tomar vuelta</button><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${escAttr(e.motivo)}</div>`;})()}
     </div>`;
   }).join('');
 }
@@ -4052,6 +4112,10 @@ function tomarSolicitud(solId){
   const sol = (APP.solicitudes||[]).find(s=>s.id===solId||s.folio===solId);
   if(!sol){showToast('Solicitud no encontrada','warn');return;}
   if(!sol.pendienteAsignar){showToast('Esta solicitud ya fue tomada','warn');return;}
+  if(!mensajeroEnTurnoAhora(APP.user.id)){showToast('Solo puedes tomar vueltas de la Bolsa mientras estás en turno','warn');return;}
+  if(!misSedesHoy(APP.user.id).includes(normUnidadId(sol.unidadNegocio||sol.areaGroup))){showToast('Esta vuelta no es de tus sedes de hoy: la asigna Coordinación','warn');return;}
+  const esp=espacioParaVuelta(APP.user.id,sol);
+  if(!esp.ok){showToast(esp.motivo,'warn');return;}
 
   showToast('Solicitud tomada — ahora es tuya','info');
 
@@ -4069,6 +4133,8 @@ function renderMVueltas(){
   if(!APP.user)return;
   const hoy = new Date().toISOString().slice(0,10);
   renderMSedesHoy();
+  const ley=document.getElementById('mLeyCircuito');
+  if(ley){ley.innerHTML=ic('info')+'<span>'+escAttr(leyMensajeroTxt())+'</span>';ley.style.display='flex';}
   // Fase 4.7: solo las vueltas de hoy (las pendientes de días anteriores se arrastran)
   const todas = APP.solicitudes.filter(s=>s.mensajeroId===APP.user.id&&!s.cancelada&&solEsDeHoy(s));
   const mis = todas;
@@ -4094,7 +4160,7 @@ function renderMVueltas(){
         </div>
         <div style="display:flex;gap:6px;margin-top:6px;">
           <button class="edit-btn" onclick="openEditVuelta('${s.id}')"><svg class=ic><use href=#i-pencil></use></svg> Editar</button>
-          <button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>
+          <button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat${chatBadgeHTML(s)}</button>
           ${s.recoleccion?(s.recolectado?`<span class="badge-coord">${ic('package')} Recolectado · en regreso</span>`:`<button class="btn-chat" onclick="marcarRecolectado('${s.id}')">${ic('package')} Paquete recolectado</button>`):''}
           ${!s.necesitaApoyo?`<button class="btn-apoyo" onclick="pedirApoyo('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-lifebuoy></use></svg> Pedir apoyo</button>`:'<div style="font-size:10px;color:var(--red);font-family:var(--mono);padding:4px 0;"><svg class=ic><use href=#i-lifebuoy></use></svg> Apoyo solicitado...</div>'}
         </div>`;
@@ -4552,14 +4618,17 @@ function conteosCampana(){
     cuentas:(APP.usuarios||[]).filter(u=>u.estado==='pendiente').length,
     ausencias:((typeof AVA!=='undefined'&&AVA.lista)||[]).filter(a=>a.estado==='pendiente').length,
     autorizar:(APP.solicitudes||[]).filter(s=>s.status==='pendiente_autorizacion_coordinacion'&&!s.cancelada).length,
+    bolsa:solsEnBolsa().length,
+    bolsaSinTurno:solsEnBolsa().filter(s=>s.motivoBolsa==='sin_turno'||s.motivoBolsa==='sin_espacio_turno').length,
+    chat:(APP.solicitudes||[]).filter(s=>esVueltaReciente(s)).reduce((a,s)=>a+noLeidos(s,'coordinacion'),0),
     buzon:((typeof RETRO!=='undefined'&&RETRO.admin)||[]).filter(r=>r.estado==='nuevo').length
   };
 }
 function actualizarCampana(){
   if(APP.role!=='admin')return;
-  const c=conteosCampana(),n=c.cuentas+c.buzon+c.ausencias+c.autorizar;
+  const c=conteosCampana(),n=c.cuentas+c.buzon+c.ausencias+c.autorizar+c.bolsa+c.chat;
   const b=document.getElementById('tbBellN');if(b){b.textContent=n>99?'99+':String(n);b.style.display=n?'inline-flex':'none';}
-  [['personal',c.cuentas+c.ausencias],['buzon',c.buzon],['sols',c.autorizar]].forEach(([k,v])=>{
+  [['personal',c.cuentas+c.ausencias],['buzon',c.buzon],['sols',c.autorizar+c.bolsa+c.chat]].forEach(([k,v])=>{
     const e=document.getElementById('sbBadge-'+k);if(e){e.textContent=v;e.style.display=v?'inline-flex':'none';}
   });
   const pop=document.getElementById('tbPop');
@@ -4569,8 +4638,10 @@ function actualizarCampana(){
 function pintarCampana(){
   const pop=document.getElementById('tbPop');if(!pop)return;
   const c=conteosCampana();
-  pop.innerHTML=(c.cuentas||c.buzon||c.ausencias||c.autorizar)
-    ?(c.autorizar?'<button type="button" onclick="goTab(\'sols\')">'+ic('shield')+'<span>Programadas / foráneas por autorizar</span><strong>'+c.autorizar+'</strong></button>':'')
+  pop.innerHTML=(c.cuentas||c.buzon||c.ausencias||c.autorizar||c.bolsa||c.chat)
+    ?(c.chat?'<button type="button" onclick="goTab(\'sols\')">'+ic('message')+'<span>Mensajes sin leer en chats de vueltas</span><strong>'+c.chat+'</strong></button>':'')
+     +(c.bolsa?'<button type="button" onclick="goTab(\'sols\')">'+ic('inbox')+'<span>Vueltas en Bolsa por asignar'+(c.bolsaSinTurno?' ('+c.bolsaSinTurno+' sin mensajero en turno)':'')+'</span><strong>'+c.bolsa+'</strong></button>':'')
+     +(c.autorizar?'<button type="button" onclick="goTab(\'sols\')">'+ic('shield')+'<span>Programadas / foráneas por autorizar</span><strong>'+c.autorizar+'</strong></button>':'')
      +(c.cuentas?'<button type="button" onclick="irRH(\'aprobar\')">'+ic('user-plus')+'<span>Cuentas por aprobar</span><strong>'+c.cuentas+'</strong></button>':'')
      +(c.ausencias?'<button type="button" onclick="irRH(\'te\')">'+ic('calendar')+'<span>Avisos de ausencia por revisar</span><strong>'+c.ausencias+'</strong></button>':'')
      +(c.buzon?'<button type="button" onclick="goTab(\'buzon\')">'+ic('message')+'<span>Mensajes nuevos del buzón</span><strong>'+c.buzon+'</strong></button>':'')
@@ -4705,9 +4776,18 @@ function renderBolsaCoordinacion(bolsa){
   const wrap=document.getElementById('bolsaCoordWrap');
   const el=document.getElementById('adminBolsaList');
   if(!wrap||!el)return;
+  try{actualizarCampana();}catch(e){}
   if(!bolsa.length){wrap.style.display='none';el.innerHTML='';return;}
   wrap.style.display='block';
   const cnt=document.getElementById('bolsaCount'); if(cnt)cnt.textContent='('+bolsa.length+')';
+  const al=document.getElementById('bolsaAlerta');
+  if(al){
+    const sinT=bolsa.filter(s=>s.motivoBolsa==='sin_turno'||s.motivoBolsa==='sin_espacio_turno').length;
+    const urg=bolsa.filter(s=>s.prioridad==='alta').length;
+    al.innerHTML=ic('alert')+'<span>'+(sinT?'<strong>'+sinT+' vuelta'+(sinT!==1?'s':'')+'</strong> entr'+(sinT!==1?'aron':'ó')+' a la Bolsa porque no había mensajero de la unidad en turno (o ya no quedaba espacio en su turno). ':'')
+      +(urg?'<strong>'+urg+' urgente'+(urg!==1?'s':'')+' (Alta)</strong> por asignar.':'')+'</span>';
+    al.style.display=(sinT||urg)?'flex':'none';
+  }
   el.innerHTML=bolsa.map(s=>{
     const u=unidadDeSolicitud(s);
     const prio=s.prioridad||'baja';
@@ -4718,13 +4798,14 @@ function renderBolsaCoordinacion(bolsa){
       +'<div class="bolsa-det">'+ic('clipboard')+' '+escAttr(s.necesidad)
       +'<br>'+ic('user')+' '+escAttr(s.solicitante)+' · '+ic('clock')+' '+escAttr(s.hora||'—')+' hrs'
       +(s.fechaProgramada?' · '+ic('calendar')+' '+escAttr(s.fechaProgramada):'')
-      +(s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):'')+'</div>'
+      +(s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):'')
+      +(motivoBolsaTxt(s)?'<br><span class="motivo-bolsa">'+ic('alert')+' '+escAttr(motivoBolsaTxt(s))+'</span>':'')+'</div>'
       +'<div class="sol-assign-row"><select class="sol-select" id="ssel-'+s.id+'" onchange="cambioSelBolsa(\''+s.id+'\')">'+opcionesAsignacionInteligenteHTML(s)
       +'<optgroup label="Contingencia"><option value="'+AUTOSERVICIO_OPT+'">Autoservicio Vehicular (Usar vehículo utilitario)</option></optgroup></select>'
       +'<button class="sol-btn" id="sbtn-'+s.id+'" onclick="asignarSol(\''+s.id+'\')">Asignar</button></div>'
       +autoservicioBolsaHTML(s)
       +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">'
-      +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat</button>'
+      +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat'+chatBadgeHTML(s)+'</button>'
       +'<button class="btn-cancel" onclick="openCancel(\''+s.id+'\',\''+escAttr(s.area)+'\',\''+escAttr(s.hora)+'\')">'+ic('ban')+' Cancelar</button></div>'
       +'<button class="btn-paramedico" onclick="asignarApoyoOperativo(\''+s.id+'\')">'+ic('siren')+' Asignar Apoyo Operativo / Paramédicos</button>'
       +'</div>';
@@ -5016,7 +5097,7 @@ function renderAutorizaciones(lista){
         +'<button class="sol-btn" onclick="autorizarSolicitud(\''+id+'\')">'+ic('check')+' Autorizar y asignar</button>'
         +'<button class="btn-chat" onclick="autorizacionABolsa(\''+id+'\')">'+ic('inbox')+' Pasar a Bolsa</button>'
         +'<button class="btn-cancel" onclick="rechazarAutorizacion(\''+id+'\')">'+ic('x-circle')+' Rechazar con comentario</button>'
-        +'<button class="btn-chat" onclick="abrirChat(\''+id+'\')">'+ic('message')+' Chat</button>'
+        +'<button class="btn-chat" onclick="abrirChat(\''+id+'\')">'+ic('message')+' Chat'+chatBadgeHTML(s)+'</button>'
       +'</div></div>';
   }).join('');
   Object.keys(prev).forEach(k=>{const e=document.getElementById(k);if(e)e.value=prev[k];});
@@ -5075,7 +5156,7 @@ function renderAdminSols(){
   list.innerHTML=resto.map(s=>{
     const mName=escAttr(nombreAsignadoAdmin(s));
     const yaAsignado = s.mensajeroId && s.mensajeroId !== 'admin';
-    const chatBtn = `<button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat</button>`
+    const chatBtn = `<button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat${chatBadgeHTML(s)}</button>`
       + (!s.cancelada&&s.status!=='completada'&&MENSAJEROS_DATA[s.mensajeroId]&&!s.apoyoOperativo
         &&s.resolucion!=='autoservicio_area' ? `<label class="sw-row" title="Solo para viajes foráneos largos o casos especiales"><input type="checkbox" ${s.compartirMapa?'checked':''} onchange="toggleCompartirMapa('${s.id}',this.checked)"> Compartir mapa con solicitante</label>` : '');
     const coordBadge = (s.asignadaPorCoordinacion ? '<span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span>' : '')
@@ -5164,6 +5245,7 @@ function abrirChat(solId){
   if(!window.db||!window.fbFns){if(list)list.innerHTML='<div style="font-size:12px;color:var(--red);text-align:center;padding:12px;">Sin conexión</div>';return;}
   const{collection,query,orderBy,onSnapshot}=window.fbFns;
   const yo=chatAutor();
+  marcarChatLeido(solId);
   CHAT.unsub=onSnapshot(query(collection(window.db,'solicitudes',solId,'mensajes'),orderBy('creadoEn')),snap=>{
     const msgs=snap.docs.map(d=>d.data());
     if(!list)return;
@@ -5176,6 +5258,7 @@ function abrirChat(solId){
         +'<div class="chat-meta">'+escAttr(m.autorNombre||'')+' · '+(rolLbl[m.autorRol]||'')+' · '+hora+'</div></div>';
     }).join('');
     list.scrollTop=list.scrollHeight;
+    if(CHAT.solId===solId)marcarChatLeido(solId);
   },err=>{console.error('chat:',err);if(list)list.innerHTML='<div style="font-size:12px;color:var(--red);text-align:center;padding:12px;">No se pudo cargar el chat</div>';});
 }
 async function enviarChat(){
@@ -5187,8 +5270,73 @@ async function enviarChat(){
   const yo=chatAutor();
   inp.value='';
   try{
-    await addDoc(collection(window.db,'solicitudes',CHAT.solId,'mensajes'),{autorRol:yo.rol,autorNombre:yo.nombre,texto,creadoEn:new Date().toISOString()});
+    const solId=CHAT.solId;
+    await addDoc(collection(window.db,'solicitudes',solId,'mensajes'),{autorRol:yo.rol,autorNombre:yo.nombre,texto,creadoEn:new Date().toISOString()});
+    registrarMensajeChat(solId,yo.rol,texto);
   }catch(e){console.error('enviarChat:',e);inp.value=texto;showToast('No se pudo enviar el mensaje','warn');}
+}
+// ── Fase 4.9: mensajes sin leer por rol en el chat de cada vuelta (base para push iOS / Android) ──
+const CHAT_NOLEIDOS={area:'noLeidosSolicitante',mensajero:'noLeidosMensajero',coordinacion:'noLeidosCoordinacion'};
+const CHAT_ROL_TXT={area:'Área',mensajero:'Mensajero',coordinacion:'Coordinación'};
+function miRolChat(){return APP.role==='admin'?'coordinacion':APP.role==='mensajero'?'mensajero':'area';}
+function noLeidos(s,rol){if(!s)return 0;const v=Number(s[CHAT_NOLEIDOS[rol||miRolChat()]]);return v>0?Math.floor(v):0;}
+function chatBadgeHTML(s){const n=noLeidos(s);return n?'<span class="chat-badge" title="'+n+' sin leer">'+(n>99?'99+':n)+'</span>':'';}
+// Al enviar: +1 para los otros dos roles y resumen del último mensaje
+async function registrarMensajeChat(solId,autorRol,texto){
+  if(!window.db||!window.fbFns||!solId)return;
+  const{doc,updateDoc,increment}=window.fbFns;
+  const s=(APP.solicitudes||[]).find(x=>x.id===solId);
+  const upd={ultimoMensajeAt:new Date().toISOString(),ultimoMensajeAutorRol:autorRol,ultimoMensajeTexto:String(texto||'').slice(0,140)};
+  Object.keys(CHAT_NOLEIDOS).forEach(r=>{if(r!==autorRol)upd[CHAT_NOLEIDOS[r]]=increment?increment(1):noLeidos(s,r)+1;});
+  try{await updateDoc(doc(window.db,'solicitudes',solId),upd);}catch(e){console.warn('contadores chat:',e);}
+}
+// Al abrir (o con el chat abierto): el contador del rol actual vuelve a 0
+function chatEsMio(s){
+  if(!s)return false;
+  if(APP.role==='area')return s.areaId===APP.areaSesion;
+  if(APP.role==='mensajero')return !!APP.user&&s.mensajeroId===APP.user.id;
+  return APP.role==='admin';
+}
+async function marcarChatLeido(solId){
+  const s=(APP.solicitudes||[]).find(x=>x.id===solId)||(APP.consultaSol&&APP.consultaSol.id===solId?APP.consultaSol:null);
+  const rol=miRolChat(),campo=CHAT_NOLEIDOS[rol];
+  if(!s||!noLeidos(s,rol)||!chatEsMio(s))return;
+  s[campo]=0;
+  try{actualizarBadgesChat();}catch(e){}
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{await updateDoc(doc(window.db,'solicitudes',solId),{[campo]:0});}catch(e){console.warn('chat leído:',e);}
+}
+function totalNoLeidos(){
+  const rol=miRolChat();
+  let l=APP.solicitudes||[];
+  if(rol==='area')l=l.filter(s=>s.areaId===APP.areaSesion&&!s.cancelada&&solEsDeHoy(s));
+  else if(rol==='mensajero')l=l.filter(s=>!!APP.user&&s.mensajeroId===APP.user.id&&!s.cancelada&&solEsDeHoy(s));
+  else l=l.filter(s=>esVueltaReciente(s));
+  return l.reduce((a,s)=>a+noLeidos(s,rol),0);
+}
+function actualizarBadgesChat(){
+  const id=APP.role==='area'?'navChatBadge-activas':APP.role==='mensajero'?'navChatBadge-home':null;
+  if(id){const n=totalNoLeidos(),e=document.getElementById(id);if(e){e.textContent=n>99?'99+':String(n);e.style.display=n?'inline-flex':'none';}}
+  if(APP.role==='admin')actualizarCampana();
+}
+// Toast discreto arriba: folio, vista previa y "Abrir chat" (texto siempre como texto plano)
+function mostrarToastChat(s){
+  const t=document.getElementById('chatToast');if(!t||!s)return;
+  t.innerHTML='';
+  const ico=document.createElement('span');ico.innerHTML=ic('message');
+  const txt=document.createElement('div');txt.className='ct-txt';
+  const b=document.createElement('b');b.textContent='Nuevo mensaje · '+(s.folio||s.id);
+  const p=document.createElement('span');p.textContent=(CHAT_ROL_TXT[s.ultimoMensajeAutorRol]||'Mensaje')+': '+String(s.ultimoMensajeTexto||'').slice(0,90);
+  txt.appendChild(b);txt.appendChild(p);
+  const btn=document.createElement('button');btn.type='button';btn.className='ct-btn';btn.textContent='Abrir chat';
+  btn.addEventListener('click',()=>{t.classList.remove('show');abrirChat(s.id);});
+  const x=document.createElement('button');x.type='button';x.className='ct-x';x.setAttribute('aria-label','Cerrar');x.innerHTML=ic('x');
+  x.addEventListener('click',()=>t.classList.remove('show'));
+  t.appendChild(ico);t.appendChild(txt);t.appendChild(btn);t.appendChild(x);
+  t.dataset.sol=s.id;
+  t.classList.add('show');
+  clearTimeout(t._oculta);t._oculta=setTimeout(()=>t.classList.remove('show'),8000);
 }
 function cerrarChat(soloDetener){
   if(CHAT.unsub){try{CHAT.unsub();}catch(e){} CHAT.unsub=null;}
@@ -6012,7 +6160,7 @@ function renderAreaActivas(){
       +hitosHTML(s)
       +'<details class="tl-det"><summary>Trazabilidad completa</summary>'+timelineHTML(s,false)+'</details>'
       +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">'
-      +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat directo</button>'
+      +'<button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat directo'+chatBadgeHTML(s)+'</button>'
       +(puedeMapa?'<button class="btn-chat" onclick="verMapaSolicitante(\''+s.id+'\')">'+ic('map-pin')+' Ver ubicación</button>':'')
       +'</div></div>';
   }).join('');
@@ -6035,8 +6183,9 @@ function renderAreaNav(){
   if(!nav)return;
   nav.style.display='flex';
   nav.innerHTML='<div class="nav-item active" onclick="irANuevaSolicitudArea()" id="tab-area-nueva"><span class="nav-icon">'+ic('plus')+'</span><span class="nav-label">Nueva solicitud</span></div>'
-    +'<div class="nav-item" onclick="irAActivasArea()" id="tab-area-activas"><span class="nav-icon">'+ic('clipboard')+'</span><span class="nav-label">Activas hoy</span></div>'
+    +'<div class="nav-item" onclick="irAActivasArea()" id="tab-area-activas"><span class="nav-icon">'+ic('clipboard')+'</span><span class="nav-label">Activas hoy</span><span class="nav-badge" id="navChatBadge-activas" style="display:none;">0</span></div>'
     +'<div class="nav-item" onclick="irABuzonArea()" id="tab-area-buzon"><span class="nav-icon">'+ic('message')+'</span><span class="nav-label">Buzón</span></div>';
+  try{actualizarBadgesChat();}catch(e){}
 }
 function marcarAreaNav(t){
   ['nueva','activas','buzon'].forEach(x=>{const e=document.getElementById('tab-area-'+x);if(e)e.classList.toggle('active',x===t);});
@@ -6875,10 +7024,12 @@ function evaluarSaturacion(){
   if(u&&u!=='OTROS'){
     const ids=(coberturaUnidad(u,d).ids)||[];
     if(!ids.length)return {saturado:true,motivo:'Ningún mensajero de tu unidad está operativo a esa hora.'};
-    if(esHoy&&APP.prioridad!=='alta'&&ids.every(colaLlena))return {saturado:true,motivo:MSG_COLA_LLENA_NORMAL()};
-    if(!hora)return {saturado:false};
-    const libresU=ids.filter(k=>{try{return evalDisponibilidadMensajero(k,fecha,hora).libre;}catch(e){return true;}});
-    return libresU.length?{saturado:false}:{saturado:true,motivo:'Los mensajeros operativos de tu unidad ya tienen vueltas sin cerrar en ese horario.'};
+    if(!(esHoy&&ids.every(k=>mensajeroSaturadoA(k,fecha,hora))))return {saturado:false};
+    // Fase 4.9: Alta elige entre el próximo horario y la Bolsa (sin Autoservicio)
+    if(APP.prioridad==='alta')return {saturado:false};
+    const colaTodos=ids.every(colaLlena);
+    if(APP.proxHorario)return {saturado:true,motivo:colaTodos?'Los mensajeros de tu unidad ya tienen '+maxCircuito()+' vueltas en espera de salida.':'Los mensajeros operativos de tu unidad ya tienen vueltas sin cerrar en ese horario.'};
+    return {saturado:true,motivo:colaTodos?MSG_COLA_LLENA_NORMAL():'Los mensajeros operativos de tu unidad ya tienen vueltas sin cerrar en ese horario.'};
   }
   const enT=Object.keys(MENSAJEROS_DATA).filter(k=>{
     const m=MENSAJEROS_DATA[k];
@@ -6901,14 +7052,15 @@ function renderSaturacion(){
   const s=evaluarSaturacion();
   APP.saturacion=s;
   if(!s.saturado){box.style.display='none';bAuto.style.display='none';return;}
+  const prox=APP.proxHorario;
   box.innerHTML='<div class="cob-title">'+ic('siren')+' Mensajería saturada</div>'+escAttr(s.motivo)
-    +'<div class="sat-opts"><div><strong>Opción A.</strong> Enviar a la Bolsa de Vueltas: Coordinación asigna cobertura o una alternativa.</div>'
+    +'<div class="sat-opts"><div><strong>Opción A.</strong> '+(prox?'Agendar en el próximo horario disponible ('+escAttr(prox.hora)+') dentro del turno del mensajero.':'Enviar a la Bolsa de Vueltas: Coordinación asigna cobertura o una alternativa.')+'</div>'
     +'<div><strong>Opción B.</strong> Autoservicio Vehicular: el área hace la vuelta por cuenta propia con un vehículo utilitario. Se registra el folio para auditoría sin afectar las métricas de los mensajeros.</div></div>'
     +controlVehicularHTML();
   box.style.display='block';
   bAuto.style.display='block';
   const bBolsa=document.getElementById('btnFormBolsa'),bNext=document.getElementById('btnFormNext');
-  if(bBolsa)bBolsa.style.display='block';
+  if(bBolsa&&!prox)bBolsa.style.display='block';
   if(bNext)bNext.style.display='none';
 }
 function elegirAutoservicio(){
@@ -7766,7 +7918,7 @@ function esPendienteAsignar(esFutura){
 function goToPreview(){
   // BLOQUEO DURO: si la flotilla activa está 100% saturada (rojo) a esa hora,
   // no se permite avanzar al envío — se fuerza a corregir hora/mensajero o llamar a Coordinación.
-  if(!APP.enviarABolsa&&!APP.autoservicio) try{
+  if(!APP.enviarABolsa&&!APP.autoservicio&&!APP.siguienteBloque) try{
     const dispInfo = renderDisponibilidadInteligente();
     if(dispInfo && dispInfo.estado==='ocupado'){
       const nombreSel = MENSAJEROS_DATA[dispInfo.selId]?.name || dispInfo.selId;
@@ -7794,7 +7946,7 @@ function goToPreview(){
   const pendienteAsignar = !porAut && esPendienteAsignar(APP._esFutura);
   const prevEl = document.getElementById('msgPreview');
   if(prevEl) prevEl.innerHTML = resumenSolicitudHTML({nombre,necesidad,hora,destino,obs,fecha,
-    esFutura:APP._esFutura, mName:APP.autoservicio?'Autoservicio del área (sin mensajero)':porAut?'Coordinación autoriza y asigna mensajero':pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName});
+    esFutura:APP._esFutura, mName:APP.autoservicio?'Autoservicio del área (sin mensajero)':porAut?'Coordinación autoriza y asigna mensajero':pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName+(APP.siguienteBloque?' · próximo horario disponible':'')});
   APP._pendienteAsignar = pendienteAsignar || APP.autoservicio || porAut;
   const bEnv=document.getElementById('btnEnviarSol');
   if(bEnv) bEnv.innerHTML = ic(porAut?'shield':'send')+(porAut?' Enviar a autorización de Coordinación':' Enviar solicitud');
@@ -7802,7 +7954,7 @@ function goToPreview(){
   prepararPreviewAutoservicio();
   goScreen('screen-preview');
   const backBtn = document.getElementById('btnPreviewBack');
-  if(backBtn) backBtn.textContent = pendienteAsignar ? '← Volver a modificar' : '← Cambiar mensajero';
+  if(backBtn) backBtn.textContent = (pendienteAsignar||APP.siguienteBloque) ? '← Volver a modificar' : '← Cambiar mensajero';
 }
 
 // Resumen en pantalla de lo que se va a registrar (sustituye la vista previa de WhatsApp)
@@ -7825,7 +7977,7 @@ function resumenSolicitudHTML(d){
 }
 
 function volverDesdePreview(){
-  if(APP._pendienteAsignar){
+  if(APP._pendienteAsignar||APP.siguienteBloque){
     goScreen('screen-area-form');
   } else {
     goScreen('screen-mensajero-select');
@@ -7862,7 +8014,9 @@ async function sendSolicitud(){
   if(esAuto) timeline.push(tlEntrada('autoservicio',vehAuto));
   else if(porAut) timeline.push(tlEntrada('por_autorizar',esForaneo?'Traslado foráneo':''));
   else if(pendienteAsignar) timeline.push(tlEntrada('bolsa'));
-  else if(APP.mensajero) timeline.push(tlEntrada('asignada',mName+' (elegido por el área)'));
+  else if(APP.mensajero) timeline.push(tlEntrada('asignada',mName+(APP.siguienteBloque?' (próximo horario disponible)':' (elegido por el área)')));
+  const siguienteBloque = !!APP.siguienteBloque && !pendienteAsignar && !esAuto && !porAut;
+  const motivoBolsa = pendienteAsignar ? (APP.motivoBolsa||'manual') : null;
 
   // Save folio references
   const folioEl = document.getElementById('folioNum');
@@ -7878,7 +8032,7 @@ async function sendSolicitud(){
   if(esAuto) pintarControlVehicular();
   const st=document.getElementById('successTrack'); if(st) st.style.display=(esAuto||porAut)?'none':'block';
   const sa=document.getElementById('successAutorizacion'); if(sa) sa.style.display=porAut?'block':'none';
-  APP.autoservicio=false;
+  APP.autoservicio=false;APP.siguienteBloque=false;APP.agendaProxima=null;
   goScreen('screen-success');
 
   // Save to Firebase in background
@@ -7898,6 +8052,7 @@ async function sendSolicitud(){
       recoleccion:false,
       hitos:{solicitada:new Date().toISOString()},
       compartirMapa:false, creadorUid:SESION.user?.uid||null,
+      motivoBolsa, siguienteBloque,
       creadaPorRol:'area', timeline, vehiculoAutoservicio:esAuto?(vehAuto||null):null,
       status:esAuto?'completada':porAut?'pendiente_autorizacion_coordinacion':'pendiente', cancelada:false,
       ...(esAuto?{}:{codigo:null}),
@@ -8917,20 +9072,96 @@ function colaCircuitoHTML(u){
   const ids=mensajerosOperativosUnidad(u),M=maxCircuito();
   if(!ids.length)return '';
   return '<div class="cola-tit">'+ic('refresh')+' Circuito de salida de tu unidad</div>'+ids.map(k=>{
-    const n=colaSalida(k),llena=n>=M;
+    const n=colaSalida(k),llena=n>=M,extra=Math.max(0,n-M);
     return '<div class="cola-card'+(llena?' llena':n?' espera':'')+'" data-m="'+escAttr(k)+'"><div class="cola-top"><b>'+escAttr(MENSAJEROS_DATA[k].name)+'</b>'
-      +'<span class="cola-n">'+n+' de '+M+' vueltas en espera de salida</span></div>'
+      +'<span class="cola-n">'+Math.min(n,M)+' de '+M+' vueltas en espera de salida'+(extra?' <span class="cola-extra">+'+extra+' para el siguiente bloque</span>':'')+'</span></div>'
       +'<div class="cola-bar"><i style="width:'+Math.min(100,Math.round(n/M*100))+'%"></i></div>'
-      +(llena?'<div class="cola-aviso">Cola de salida llena: las solicitudes Media o Baja ya no se asignan directo a este mensajero; van a la Bolsa de Vueltas (Coordinación) o a Autoservicio Vehicular. Las urgentes (Alta) se envían directo a Coordinación.</div>'
+      +(llena?'<div class="cola-aviso">Cola de salida llena: ya no se suman vueltas a esta salida. Verás el próximo horario disponible dentro de su turno; si ya no hay espacio en el turno o te urge, pasa a Bolsa / Coordinación.</div>'
         :n>=1?'<div class="cola-aviso">'+escAttr(avisoColaTxt(n))+'</div>':'')+'</div>';
   }).join('');
 }
 function renderColaCircuito(id){
   const el=document.getElementById(id);if(!el)return;
   const enForm=id==='colaCircuitoForm';
-  if(APP.role!=='area'||(enForm&&(fechaMode==='futura'||APP.area?.id==='transporte'))){el.style.display='none';el.innerHTML='';return;}
+  const ley=document.getElementById(enForm?'leyCircuitoForm':'leyCircuitoInfo');
+  if(APP.role!=='area'||(enForm&&(fechaMode==='futura'||APP.area?.id==='transporte'))){el.style.display='none';el.innerHTML='';if(ley){ley.style.display='none';ley.innerHTML='';}return;}
+  if(ley){ley.innerHTML=ic('info')+'<span>'+escAttr(leyCircuitoTxt())+'</span>';ley.style.display='flex';}
   const html=colaCircuitoHTML(unidadSolicitante());
   el.innerHTML=html;el.style.display=html?'flex':'none';
+}
+
+// ── Fase 4.9: saturación con próximo horario dentro del turno ──
+// Saturado = bloque de la vuelta ocupado a esa hora o cola de salida llena (N = M).
+// Mientras el mensajero siga en turno, primero se ofrece su próximo horario libre;
+// la Bolsa directa queda para cuando nadie de la unidad está en turno (o Alta que lo elige).
+function ahoraMinutos(){const n=new Date();return n.getHours()*60+n.getMinutes();}
+function hhmmDeMin(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+// Fin estimado del circuito actual: el bloque de la última vuelta en espera de salida
+function finColaSalida(k){
+  const hoy=cronFechaStr(new Date());let fin=null;
+  (APP.solicitudes||[]).forEach(s=>{if(s.mensajeroId!==k||!enEsperaSalida(s))return;const o=ocupacionVuelta(s,hoy);if(o&&(fin==null||o.fin>fin))fin=o.fin;});
+  return fin;
+}
+function mensajeroSaturadoA(k,fecha,hora){
+  const esHoy=fecha===cronFechaStr(new Date());
+  if(esHoy&&colaLlena(k))return true;
+  if(!hora)return false;
+  try{return !evalDisponibilidadMensajero(k,fecha,hora).libre;}catch(e){return false;}
+}
+function proximoHorarioMensajero(k,fecha,hora){
+  const dur=durVueltaMin(),n=new Date();
+  if(fecha!==cronFechaStr(n))return null;
+  if(getAusenciaParaFecha(k,fecha))return null;
+  const ahora=ahoraMinutos();
+  const pedida=minDeHora(hora);
+  let ini=Math.max(ahora+5,pedida!=null?pedida+5:0);
+  if(colaLlena(k)){const f=finColaSalida(k);if(f==null)return null;ini=Math.max(ini,f);}
+  ini=Math.ceil(ini/5)*5;
+  for(let t=ini;t+dur<=24*60;t+=5){
+    const h=hhmmDeMin(t),d=new Date(fecha+'T'+h+':00');
+    let ok=false;try{ok=enTurno(k,d,0)&&enTurno(k,new Date(d.getTime()+(dur-1)*60000),0);}catch(e){ok=false;}
+    if(!ok)continue;
+    try{if(!evalDisponibilidadMensajero(k,fecha,h).libre)continue;}catch(e){}
+    return {k,hora:h};
+  }
+  return null;
+}
+function proximoHorarioUnidad(ids,fecha,hora){
+  let mejor=null;
+  (ids||[]).forEach(k=>{const p=proximoHorarioMensajero(k,fecha,hora);if(p&&(!mejor||p.hora<mejor.hora))mejor=p;});
+  return mejor;
+}
+const MOTIVO_BOLSA_TXT={sin_turno:'Sin mensajero de la unidad en turno',sin_espacio_turno:'Sin espacio dentro del turno',urgente_saturado:'Urgente con mensajero saturado'};
+function motivoBolsaTxt(s){return (s&&MOTIVO_BOLSA_TXT[s.motivoBolsa])||'';}
+function leyCircuitoTxt(){return 'Cada vuelta toma aprox. '+durVueltaMin()+' min. El mensajero junta hasta '+maxCircuito()+' vueltas antes de salir (circuito). Si está lleno, verás el próximo horario disponible; si ya no hay mensajero en turno o te urge, pasa a Bolsa / Coordinación.';}
+function leyMensajeroTxt(){return 'Cada vuelta activa bloquea '+durVueltaMin()+' min. Marca 58 al salir para liberar tu cola de espera y 59 al terminar para liberar tu horario.';}
+// "Agendar en el próximo horario disponible": fija la hora y asigna directo a ese mensajero
+function agendarProximoHorario(){
+  const p=APP.proxHorario;
+  if(!p||!MENSAJEROS_DATA[p.k]){showToast('Ya no hay un horario disponible dentro del turno; envía a la Bolsa de Vueltas','warn');return;}
+  const h=document.getElementById('fHora');if(h)h.value=p.hora;
+  try{actualizarHoraUI();}catch(e){}
+  APP.agendaProxima={k:p.k,hora:p.hora};
+  navegarAMensajeros('proximo');
+}
+// ── Bolsa visible para mensajeros en turno (unidad base + sedes activas de hoy) ──
+function misSedesHoy(k){return [...new Set([...unidadesBase(k),...sedesActivas(k,cronFechaStr(new Date()))])];}
+function mensajeroEnTurnoAhora(k){
+  try{return enTurno(k,new Date(),0)&&APP.mensajeroEstatus[k]!=='fuera_turno'&&!getAusenciaParaFecha(k,cronFechaStr(new Date()));}catch(e){return false;}
+}
+function bolsaDeMisSedes(k){
+  const hoy=cronFechaStr(new Date()),mis=misSedesHoy(k);
+  return (APP.solicitudes||[]).filter(s=>s.pendienteAsignar===true&&!s.cancelada&&s.status!=='completada'
+    &&(!s.fechaProgramada||s.fechaProgramada>=hoy)&&mis.includes(normUnidadId(s.unidadNegocio||s.areaGroup)));
+}
+// ¿Tiene espacio libre para tomarla? (solo cuenta para vueltas de hoy)
+function espacioParaVuelta(k,s){
+  const hoy=cronFechaStr(new Date()),f=fechaEfectivaVuelta(s)||hoy;
+  if(f!==hoy)return {ok:true};
+  if(colaLlena(k))return {ok:false,motivo:'Tu cola de salida está llena ('+colaSalida(k)+' de '+maxCircuito()+'): marca 58 al salir'};
+  const emp=s.hora?empalmesMensajero(k,hoy,s.hora,durVueltaMin(),s.id):[];
+  if(emp.length)return {ok:false,motivo:'Se encima con '+emp[0].ref+' ('+emp[0].hora+'): se libera al marcar 59'};
+  return {ok:true};
 }
 
 // ── Sedes activas por día (coberturas multi-sede) ──
@@ -9175,7 +9406,7 @@ const NOTIF={prev:null};
 function notificarCambiosSolicitudes(lista){
   const prev=NOTIF.prev;
   NOTIF.prev={};
-  lista.forEach(s=>{NOTIF.prev[s.id]={m:s.mensajeroId||null,a:s.asignadaEn||null};});
+  lista.forEach(s=>{NOTIF.prev[s.id]={m:s.mensajeroId||null,a:s.asignadaEn||null,u:s.ultimoMensajeAt||null,pa:s.pendienteAsignar===true};});
   if(!prev)return; // primer snapshot: solo memoriza
   lista.forEach(s=>{
     const p=prev[s.id]||{m:null,a:null};
@@ -9186,12 +9417,20 @@ function notificarCambiosSolicitudes(lista){
     if(APP.role==='area'&&s.areaId===APP.areaSesion&&s.asignadaPorCoordinacion&&s.asignadaEn&&p.a!==s.asignadaEn&&!s.cancelada){
       showToast('Tu folio '+(s.folio||s.id)+' fue asignado por Coordinación','ok');
     }
+    // Fase 4.9: mensaje nuevo en un chat que no está abierto
+    const rol=miRolChat();
+    if(s.ultimoMensajeAt&&p.u!==s.ultimoMensajeAt&&s.ultimoMensajeAutorRol&&s.ultimoMensajeAutorRol!==rol
+      &&CHAT.solId!==s.id&&noLeidos(s,rol)>0&&chatEsMio(s))mostrarToastChat(s);
+    // Fase 4.9: vuelta nueva en la Bolsa (Coordinación)
+    if(APP.role==='admin'&&s.pendienteAsignar===true&&!p.pa&&!s.cancelada&&s.status!=='completada'){
+      showToast('Nueva vuelta en Bolsa: '+(s.folio||s.id)+' · '+sedeTxt(s)+(motivoBolsaTxt(s)?' · '+motivoBolsaTxt(s):''),'warn');
+    }
   });
 }
 async function avisarAsignacionEnChat(solId,texto){
   if(!window.db||!window.fbFns)return;
   const{collection,addDoc}=window.fbFns;
-  try{await addDoc(collection(window.db,'solicitudes',solId,'mensajes'),{autorRol:'coordinacion',autorNombre:(APP.user?.name||'Coordinación').slice(0,120),texto:String(texto).slice(0,1000),creadoEn:new Date().toISOString()});}
+  try{await addDoc(collection(window.db,'solicitudes',solId,'mensajes'),{autorRol:'coordinacion',autorNombre:(APP.user?.name||'Coordinación').slice(0,120),texto:String(texto).slice(0,1000),creadoEn:new Date().toISOString()});registrarMensajeChat(solId,'coordinacion',texto);}
   catch(e){console.warn('chat aviso:',e);}
 }
 
@@ -9698,7 +9937,7 @@ function verFolioAdmin(id){
     +'<br>'+ic('user')+' '+escAttr(s.solicitante||'')+' · '+ic('clock')+' '+escAttr(s.hora||'—')+(s.fechaProgramada?' · '+escAttr(s.fechaProgramada):'')
     +'<br>'+ic('bike')+' '+escAttr(nombreAsignadoAdmin(s))+' · '+escAttr(tipoResolucion(s))+'</div>'
     +'<div class="tl-sub">'+ic('clock')+' Trazabilidad</div>'+timelineHTML(s,true)
-    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"><button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat del folio</button>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;"><button class="btn-chat" onclick="abrirChat(\''+s.id+'\')">'+ic('message')+' Chat del folio'+chatBadgeHTML(s)+'</button>'
     +(s.pendienteAsignar&&!s.cancelada?'<button class="sol-btn" onclick="closeModal(\'folioModal\');openAsignar(\''+s.id+'\',\''+escAttr(s.area||'')+'\')">Asignar</button>':'')+'</div>';
   openModal('folioModal');
 }
