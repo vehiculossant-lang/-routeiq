@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.21-v2-fase4-5';
+window.APP_VERSION='2026.12.22-v2-fase4-6';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1248,6 +1248,30 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .gc-blq.gc-bolsa{background:#FFFFFF;outline:1.5px dashed var(--amber);outline-offset:-1.5px;}
 .gc-blq.gc-hecha{opacity:.55;}
 .gc-blq .gc-u{display:none;}
+/* Fase 4.6: formulario del solicitante y autorización de programadas */
+.h-badge-area{max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--iq-green-pale);color:var(--iq-green);border:1px solid rgba(5,150,105,.25);}
+.prio-btn.deshab,.prio-btn:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.6);}
+.prio-leyenda{margin-top:8px;font-size:12px;line-height:1.45;color:var(--text-secondary);background:var(--iq-surface);border:1px solid var(--iq-border);border-left:4px solid var(--iq-border);border-radius:8px;padding:8px 10px;}
+.prio-leyenda.alta{border-left-color:var(--red);}
+.prio-leyenda.media{border-left-color:var(--amber);}
+.prio-leyenda.baja{border-left-color:var(--iq-green);}
+.prio-nota{margin-top:5px;color:#92400E;font-weight:700;}
+.hora-pick{position:relative;display:flex;align-items:center;gap:10px;min-height:54px;padding:12px 14px;border:2px dashed var(--iq-green);border-radius:12px;background:var(--iq-green-pale);color:var(--iq-green);font-weight:800;font-size:14px;cursor:pointer;}
+.hora-pick .ic{width:22px;height:22px;}
+.hora-pick.con-hora{border-style:solid;background:#FFFFFF;color:var(--text-primary);}
+.hora-pick-input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:none;}
+.cob-aut{background:var(--blue-pale);border-color:rgba(2,132,199,.3);color:var(--text-primary);}
+.cob-aut .cob-title{color:var(--blue);}
+.badge-foraneo{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--blue-pale);color:var(--blue);border:1px solid rgba(2,132,199,.3);}
+.badge-foraneo .ic{width:11px;height:11px;}
+.aut-card{border-left-width:4px;}
+.aut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0;}
+@media (max-width:560px){.aut-grid{grid-template-columns:1fr;}}
+.aut-com{font-size:12px;padding:7px 10px;margin-bottom:8px;}
+.aut-acciones{display:flex;gap:6px;flex-wrap:wrap;}
+.veh-asignado{display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0 8px;padding:6px 10px;border-radius:8px;background:var(--blue-pale);color:var(--text-primary);border:1px solid rgba(2,132,199,.25);}
+.veh-asignado .ic{color:var(--blue);}
+.gc-blq .gc-veh{color:var(--blue);font-weight:700;}
 /* Novedades del mensajero y Personal (RH) por sub-pestañas (Fase 4.5) */
 .nv-intro{font-size:12px;color:var(--text-muted);line-height:1.5;margin:-4px 0 12px;}
 .nv-item{border:1px solid var(--iq-border);border-radius:10px;padding:9px 11px;margin-bottom:8px;background:var(--iq-surface2);}
@@ -1468,7 +1492,6 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
       </div>
       <div>
         <div class="h-name" id="hTitle">RouteIQ's <span class="iq">Mensajería</span></div>
-        <div class="h-sub" id="hSub">Hospital Santander</div>
       </div>
     </div>
     <div class="h-right">
@@ -1618,11 +1641,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <div class="field-label">Nombre de quien solicita <span class="req">*</span></div>
             <input class="field-input" type="text" id="fNombre" placeholder="Tu nombre completo" oninput="checkAreaForm()">
           </div>
-          <div class="field-group">
-            <div class="field-label">Unidad de negocio <span class="req">*</span></div>
-            <div class="bu-picker" id="buPicker"></div>
-            <input class="field-input" type="text" id="fUnidadOtro" placeholder="Nombre de la unidad de negocio o empresa aliada" oninput="checkAreaForm()" style="display:none;margin-top:8px;">
-          </div>
+          <input type="hidden" id="fUnidadOtro">
           <div class="field-group">
             <div class="field-label">Prioridad <span class="req">*</span></div>
             <div class="prio-row">
@@ -1630,11 +1649,11 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
               <button class="prio-btn media" onclick="selPrio('media',this)"><span><i class=dot-a></i></span>Media</button>
               <button class="prio-btn baja" onclick="selPrio('baja',this)"><span><i class=dot-g></i></span>Baja</button>
             </div>
+            <div class="prio-leyenda" id="prioLeyenda" style="display:none;"></div>
           </div>
           <div class="field-group">
             <div class="field-label">¿Qué necesitas? <span class="req">*</span></div>
             <input class="field-input" type="text" id="fNecesidad" placeholder="Describe tu necesidad" oninput="checkAreaForm()">
-            <label class="chk-row" style="margin-top:8px;"><input type="checkbox" id="fRecoleccion"> Ir por paquete y traerlo (recolección y regreso a sede)</label>
           </div>
           <div class="two-col">
             <div class="field-group">
@@ -1646,35 +1665,20 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
               <div id="fechaFuturaField" style="display:none;margin-bottom:8px;">
                 <input class="field-input" type="date" id="fFecha" oninput="checkConflictos()" onchange="checkConflictos()">
               </div>
-              <div id="sinMensajeroWrap" style="display:none;margin-bottom:8px;">
-                <div class="field-label" style="margin-bottom:8px;">¿Cómo quieres asignar el mensajero?</div>
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                  <div id="asigModoBolsa" onclick="selAsigModo('bolsa')" style="cursor:pointer;border:1.5px solid rgba(217,119,6,0.35);background:var(--amber-pale);border-radius:var(--radius-sm);padding:12px 14px;transition:all 0.12s;">
-                    <div style="display:flex;align-items:center;gap:8px;">
-                      <span style="font-size:18px;"><svg class=ic><use href=#i-megaphone></use></svg></span>
-                      <span style="font-weight:800;font-size:13px;color:var(--amber);">Enviar a Bolsa de Vueltas</span>
-                    </div>
-                    <div style="font-size:10.5px;color:var(--amber);opacity:0.85;margin-top:2px;margin-left:26px;">Sin mensajero definido</div>
-                    <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.4;">Elige esta opción si NO sabes qué mensajero estará disponible. Coordinación asignará al mensajero en la plataforma.</div>
-                  </div>
-                  <div id="asigModoDirecto" onclick="selAsigModo('directo')" style="cursor:pointer;border:1.5px solid var(--iq-border2);background:var(--iq-surface2);border-radius:var(--radius-sm);padding:12px 14px;transition:all 0.12s;">
-                    <div style="display:flex;align-items:center;gap:8px;">
-                      <span style="font-size:18px;"><svg class=ic><use href=#i-user></use></svg></span>
-                      <span style="font-weight:800;font-size:13px;color:var(--text-primary);">Elegir mensajero directamente</span>
-                    </div>
-                    <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.4;">Elige esta opción solo si YA sabes exactamente qué mensajero cubrirá el servicio.</div>
-                  </div>
-                </div>
-                <div id="asigModoInfo" style="display:none;margin-top:8px;background:var(--iq-green-pale);border:1px solid rgba(5,150,105,0.25);border-radius:var(--radius-xs);padding:9px 10px;font-size:11.5px;color:var(--iq-green);line-height:1.4;">
-                  <svg class=ic><use href=#i-info></use></svg> Tu solicitud se registrará en la plataforma y Coordinación asignará al mensajero. Sigue el estatus con tu folio.
-                </div>
+              <div id="futuraAutorizacion" style="display:none;margin-bottom:8px;">
+                <label class="chk-row"><input type="checkbox" id="fForaneo"> Es traslado de mensajería foráneo (Monterrey u otra ciudad)</label>
+                <div class="cob-box cob-aut"><div class="cob-title"><svg class=ic><use href=#i-shield></use></svg> Requiere autorización de Coordinación</div>Las vueltas programadas para otro día se agendan solo después de que Coordinación las autoriza y asigna mensajero (y vehículo, si aplica). Verás el estatus con tu folio.</div>
               </div>
             </div>
             <div class="field-group">
               <div class="field-label">Hora requerida <span class="req">*</span></div>
-              <input class="field-input" type="time" id="fHora" oninput="checkAreaForm();checkConflictos();" onchange="checkAreaForm();checkConflictos();">
+              <label class="hora-pick" id="horaPick" for="fHora">
+                <svg class=ic><use href=#i-clock></use></svg>
+                <span class="hora-pick-txt" id="horaGuia">Toca para elegir hora</span>
+                <input class="hora-pick-input" type="time" id="fHora" oninput="actualizarHoraUI();checkAreaForm();checkConflictos();" onchange="actualizarHoraUI();checkAreaForm();checkConflictos();">
+              </label>
             </div>
-            <div style="background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-xs);padding:9px 12px;margin-bottom:14px;font-size:11.5px;color:var(--text-secondary);line-height:1.5;">
+            <div id="horaGarantia" style="display:none;background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-xs);padding:9px 12px;margin-bottom:14px;font-size:11.5px;color:var(--text-secondary);line-height:1.5;">
               <svg class=ic><use href=#i-info></use></svg> La hora que indiques debe estar garantizada: el paquete, documento o persona deben estar listos en ese momento. Si el mensajero llega y el servicio no puede realizarse por esta causa, la vuelta quedará registrada como incidencia del área.
             </div>
             <!-- CONFLICT ALERT -->
@@ -1686,7 +1690,6 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <div class="field-group">
               <div class="field-label">Destino exacto</div>
               <input class="field-input" type="text" id="fDestino" maxlength="200" placeholder="Escribe el lugar, banco, paquetería o dirección...">
-              <div class="dest-chips" id="destinoChips"></div>
             </div>
           </div>
           <div class="field-group">
@@ -1901,7 +1904,8 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           </div>
           <p style="font-size:11px;color:var(--text-muted);">Revisa que todo esté correcto. Al enviar, la solicitud queda registrada en la plataforma y su seguimiento se hace con el folio.</p>
         </div>
-        <button class="btn btn-primary" onclick="sendSolicitud()"><svg class=ic><use href=#i-send></use></svg> Enviar solicitud</button>
+        <div id="previewAutorizacion" class="cob-box cob-aut" style="display:none;margin-bottom:10px;"><div class="cob-title"><svg class=ic><use href=#i-shield></use></svg> Requiere autorización previa</div>Esta vuelta programada se agenda solo después de que Coordinación la autorice y asigne mensajero.</div>
+        <button class="btn btn-primary" id="btnEnviarSol" onclick="sendSolicitud()"><svg class=ic><use href=#i-send></use></svg> Enviar solicitud</button>
         <button class="btn btn-secondary" id="btnPreviewBack" onclick="volverDesdePreview()">← Cambiar mensajero</button>
       </div>
     </div>
@@ -1926,6 +1930,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
               <div class="sol-assign-row"><input class="field-input" id="successVehAuto" maxlength="80" placeholder="Ej: Aveo de Control Vehicular, taxi, vehículo propio">
               <button class="sol-btn" onclick="guardarVehiculoAutoservicioExito()">Guardar</button></div></div>
           </div>
+          <div id="successAutorizacion" class="cob-box cob-aut" style="display:none;text-align:left;margin-bottom:12px;"><div class="cob-title"><svg class=ic><use href=#i-shield></use></svg> Pendiente de autorización de Coordinación</div>Coordinación revisará tu vuelta programada, asignará mensajero y te avisará aquí. Sigue el estatus con tu folio.</div>
           <div class="track-list" id="successTrack">
             <div class="track-item done"><div class="track-dot"></div>Solicitud recibida <svg class=ic><use href=#i-check></use></svg></div>
             <div class="track-item active"><div class="track-dot"></div>Asignando mensajero...</div>
@@ -2355,6 +2360,10 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <div class="section-label"><svg class=ic><use href=#i-clipboard></use></svg> Solicitudes</div>
         </div>
         <div class="sols-vista" id="solsVista"></div>
+        <div id="autorizarWrap" style="display:none;margin-bottom:14px;">
+          <div class="section-label" style="color:var(--blue);"><svg class=ic><use href=#i-shield></use></svg> Programadas / Foráneas por autorizar <span id="autorizarCount"></span></div>
+          <div id="autorizarList"></div>
+        </div>
         <div id="bolsaCoordWrap" style="display:none;margin-bottom:14px;">
           <div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas · por asignar <span id="bolsaCount"></span></div>
           <div id="adminBolsaList"></div>
@@ -3100,11 +3109,10 @@ function getMensajerosActivos(){
   return Object.keys(MENSAJEROS_DATA).filter(k=>enTurno(k,now,0.5));
 }
 
-// ── COBERTURA POR UNIDAD + CASCADA POR TURNOS ──
-// propia: mensajeros en turno que cubren la unidad. cascada: HLF y CYMA / UNIMED
-// pasan a quien siga en turno cuando sale Humberto (17:00 -> Pedro e Iván;
-// 19:00 -> nocturno activo). bolsa: sin cobertura -> Coordinación asigna.
-const CASCADA_UNIDADES=['HLF','CYMA'];
+// ── COBERTURA POR UNIDAD (Fase 4.6: sin cascada automática entre unidades) ──
+// propia: mensajeros en turno que cubren la unidad. Si el titular no está en
+// turno, la vuelta va a la Bolsa de Vueltas y Coordinación decide la cobertura.
+const MSG_SIN_TITULAR='El mensajero titular de tu unidad no está en turno a esta hora. Tu solicitud se envía a Coordinación para asignar cobertura o alternativa.';
 function fechaHoraSolicitud(){
   const f=(typeof getFechaSeleccionada==='function')?getFechaSeleccionada():cronFechaStr(new Date());
   const h=document.getElementById('fHora')?.value||'';
@@ -3121,15 +3129,10 @@ function coberturaUnidad(unidad,d){
     return true;
   });
   if(!unidad)return {modo:'pendiente',ids:[]};
-  if(unidad==='OTROS')return {modo:'bolsa',ids:[],nota:'Las solicitudes de Otros no tienen mensajero propio: Coordinación asigna.'};
+  if(unidad==='OTROS')return {modo:'bolsa',ids:[],nota:'Las solicitudes de Otros no tienen mensajero titular. Tu solicitud se envía a Coordinación para asignar cobertura o alternativa.'};
   const propios=enT.filter(k=>(MENSAJEROS_DATA[k].unidades||[]).includes(unidad));
   if(propios.length)return {modo:'propia',ids:propios};
-  if(CASCADA_UNIDADES.includes(unidad)&&enT.length){
-    const salieron=Object.keys(MENSAJEROS_BASE).filter(k=>MENSAJEROS_BASE[k].turno==='matutino'&&(MENSAJEROS_BASE[k].unidades||[]).includes(unidad));
-    const quien=salieron.map(k=>MENSAJEROS_DATA[k].name+' (sale '+String(MENSAJEROS_DATA[k].fin).padStart(2,'0')+':00)').join(', ');
-    return {modo:'cascada',ids:enT,nota:(quien?quien+' fuera de turno. ':'')+'Tu vuelta pasa automáticamente a: '+enT.map(k=>MENSAJEROS_DATA[k].name).join(', ')+'.'};
-  }
-  return {modo:'bolsa',ids:[],nota:'Ningún mensajero de '+unidadNombre(unidad)+' está en turno a esa hora: Coordinación asignará.'};
+  return {modo:'bolsa',ids:[],nota:MSG_SIN_TITULAR};
 }
 
 function nombresEnTurno(){
@@ -3251,25 +3254,21 @@ function renderSelectsMensajeros(){
 }
 
 // ── UNIDAD DE NEGOCIO ──
+// Fase 4.6: la unidad sale del perfil del solicitante; el formulario ya no la pide.
 function renderUnidadPicker(){
-  const sel=APP.unidadNegocio;
-  document.getElementById('buPicker').innerHTML=UNIDADES_NEGOCIO.map(u=>
-    '<button type="button" class="bu-chip '+u.cls+(sel===u.id?' sel':'')+'" onclick="selUnidadNegocio(\''+u.id+'\')">'
-    +'<span class="bu-chip-name">'+u.nombre+'</span><span class="bu-chip-desc">'+u.desc+'</span></button>').join('');
-  document.getElementById('fUnidadOtro').style.display=sel==='OTROS'?'block':'none';
+  const o=document.getElementById('fUnidadOtro');
+  if(o)o.value=APP.unidadNegocio==='OTROS'?(APP.unidadOtroPerfil||o.value||''):'';
 }
-function selUnidadNegocio(id){
-  APP.unidadNegocio=id;
-  revisarAvisosLogisticos(id);
-  renderUnidadPicker();
-  checkAreaForm();
-  if(id==='OTROS')document.getElementById('fUnidadOtro').focus();
-}
-// Mensaje específico si falta la unidad; '' si está completa
 function unidadFaltante(){
-  if(!APP.unidadNegocio)return 'Selecciona la unidad de negocio';
-  if(APP.unidadNegocio==='OTROS'&&!document.getElementById('fUnidadOtro').value.trim())return 'Escribe el nombre de la unidad de negocio o empresa aliada';
+  if(!APP.unidadNegocio)return 'Tu cuenta no tiene unidad de negocio registrada. Pide a Coordinación que la actualice.';
+  if(APP.unidadNegocio==='OTROS'&&!(document.getElementById('fUnidadOtro')?.value||'').trim())return 'Tu cuenta no tiene el nombre de su unidad (Otros). Pide a Coordinación que lo actualice.';
   return '';
+}
+// "COMPRAS · HLF"; con Otros se muestra exactamente lo que escribió el usuario
+function badgeAreaUnidadTxt(area,p){
+  const u=normUnidadId(p&&p.unidadNegocio);
+  const uTxt=u==='OTROS'?String((p&&p.unidadNegocioOtro)||'').trim()||'Otros':(u?unidadNombre(u):'');
+  return String(area&&area.name||'').toUpperCase()+(uTxt?' · '+uTxt:'');
 }
 // Las solicitudes previas a v2 solo traen areaGroup ('HES' | 'MMS'); las de la
 // v2 inicial pueden traer 'MSS'. Todo se muestra y filtra como MMS.
@@ -3284,26 +3283,65 @@ function unidadTagHTML(s){
 }
 
 function goToAreaForm(){
-  document.getElementById('formAreaChip').innerHTML=APP.area.icon+' '+APP.area.name;
-  // Solo MMS se deduce del área; el resto (p. ej. Laboratorio HES vs HLF) lo elige el solicitante
-  if(!APP.unidadNegocio&&APP.area.group==='MMS')APP.unidadNegocio='MMS';
+  const perfilU={unidadNegocio:APP.unidadPerfil||APP.unidadNegocio,unidadNegocioOtro:APP.unidadOtroPerfil};
+  document.getElementById('formAreaChip').innerHTML=APP.area.icon+' '+escAttr(badgeAreaUnidadTxt(APP.area,perfilU));
+  if(!APP.unidadNegocio&&APP.unidadPerfil)APP.unidadNegocio=normUnidadId(APP.unidadPerfil);
   APP.enviarABolsa=false;
   APP.autoservicio=false;
   renderUnidadPicker();
-  renderDestinoChips();
+  actualizarHoraUI();
+  actualizarPrioridadPorFecha();
   renderCoberturaForm();
   checkTransporteFields();
   goScreen('screen-area-form');
 }
 
+// Fase 4.6: leyendas fijas por prioridad y regla de anticipación
+const PRIO_LEYENDA={
+  alta:'Urgente dentro del mismo día (menos de 2 horas). No aplica para vueltas programadas. Si el equipo está saturado, marca a Coordinación.',
+  media:'Dentro del mismo día, con 2 a 4 horas de anticipación.',
+  baja:'Puede esperar (más de 4 horas de anticipación durante el día o programada para otro día).'
+};
 function selPrio(val,el){
+  if(val==='alta'&&fechaMode==='futura'){actualizarPrioridadPorFecha();return;}
   APP.prioridad=val;
   document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('sel'));
-  el.classList.add('sel');
+  (el||document.querySelector('.prio-btn.'+val))?.classList.add('sel');
+  pintarPrioLeyenda();
   checkAreaForm();
-  // Visual feedback
-  showToast(val==='alta'?'Prioridad Alta seleccionada':val==='media'?'Prioridad Media seleccionada':'Prioridad Baja seleccionada','info');
 }
+function pintarPrioLeyenda(nota){
+  const el=document.getElementById('prioLeyenda');if(!el)return;
+  const p=APP.prioridad;
+  if(!p&&!nota){el.style.display='none';el.innerHTML='';return;}
+  el.className='prio-leyenda'+(p?' '+p:'');
+  el.innerHTML=(p?'<strong>'+({alta:'Alta',media:'Media',baja:'Baja'})[p]+':</strong> '+escAttr(PRIO_LEYENDA[p]):'')
+    +(nota?'<div class="prio-nota">'+ic('info')+' '+escAttr(nota)+'</div>':'');
+  el.style.display='block';
+}
+// Fecha futura: Alta no aplica (se desactiva y, si estaba elegida, pasa a Baja)
+function actualizarPrioridadPorFecha(){
+  const futura=fechaMode==='futura';
+  const bAlta=document.querySelector('.prio-btn.alta');
+  if(bAlta){bAlta.disabled=futura;bAlta.classList.toggle('deshab',futura);bAlta.title=futura?'Alta no aplica para vueltas programadas':'';}
+  let nota='';
+  if(futura){
+    nota='Programada para otro día: Alta no aplica. Usa Baja (o Media si debe atenderse temprano ese día).';
+    if(APP.prioridad==='alta'){
+      APP.prioridad='baja';
+      document.querySelectorAll('.prio-btn').forEach(b=>b.classList.toggle('sel',b.classList.contains('baja')));
+    }
+  }
+  pintarPrioLeyenda(nota);
+}
+function actualizarHoraUI(){
+  const h=document.getElementById('fHora')?.value||'';
+  const g=document.getElementById('horaGuia');
+  if(g)g.textContent=h?'Hora elegida: '+h+' hrs · Toca para cambiar':'Toca para elegir hora';
+  const pick=document.getElementById('horaPick');if(pick)pick.classList.toggle('con-hora',!!h);
+  const nota=document.getElementById('horaGarantia');if(nota)nota.style.display=h?'block':'none';
+}
+function esPorAutorizar(){return fechaMode==='futura'&&!APP.autoservicio;}
 
 // Validación propia de Transporte de Personal (sus campos reales)
 function transporteValida(){
@@ -3320,50 +3358,31 @@ function transporteValida(){
   };
 }
 
-// ── DESTINO EXACTO: texto libre + chips opcionales de llenado rápido ──
-const DESTINO_RAPIDO=[{t:'HES',cls:'bu-hes'},{t:'HLF',cls:'bu-hlf'},{t:'CYMA / UNIMED',cls:'bu-cyma'},{t:'MMS',cls:'bu-mms'},{t:'Bancos',icon:'building'}];
-function renderDestinoChips(){
-  const el=document.getElementById('destinoChips');
-  if(!el)return;
-  el.innerHTML=DESTINO_RAPIDO.map((d,i)=>'<button type="button" class="dest-chip '+(d.cls||'no-dot')+'" onclick="llenarDestino('+i+')">'+(d.icon?ic(d.icon):'')+escAttr(d.t)+'</button>').join('');
-}
-function llenarDestino(i){
-  const d=DESTINO_RAPIDO[i],inp=document.getElementById('fDestino');
-  if(!d||!inp)return;
-  const v=inp.value.trim();
-  inp.value=!v?d.t+' · ':(v.startsWith(d.t)?v:d.t+' · '+v);
-  inp.focus();
-}
-
 // ── COBERTURA EN EL FORMULARIO: anti-bloqueo + bloqueo visual de empalmes ──
 function renderCoberturaForm(){
   const box=document.getElementById('coberturaBox');
   const bBolsa=document.getElementById('btnFormBolsa'),bNext=document.getElementById('btnFormNext');
   if(!box||!bBolsa||!bNext)return null;
   const mostrar=bolsa=>{bBolsa.style.display=bolsa?'block':'none';bNext.style.display=bolsa?'none':'block';};
-  if(!APP.unidadNegocio){box.style.display='none';mostrar(false);APP.cobertura=null;return null;}
+  bNext.innerHTML=fechaMode==='futura'?ic('shield')+' Enviar a autorización de Coordinación':'Ver mensajeros →';
+  if(!APP.unidadNegocio||fechaMode==='futura'){box.style.display='none';mostrar(false);APP.cobertura=null;return null;}
   const d=fechaHoraSolicitud(),fecha=cronFechaStr(d);
   const hora=document.getElementById('fHora')?.value||'';
   const cob=coberturaUnidad(APP.unidadNegocio,d);
   APP.cobertura=cob;
   if(cob.modo==='bolsa'){
     box.className='cob-box cob-warn';
-    box.innerHTML='<div class="cob-title">'+ic('inbox')+' Sin mensajero propio en turno</div>'+escAttr(cob.nota)
-      +'<br>Tu solicitud no se bloquea: envíala a la Bolsa de Vueltas.';
+    box.innerHTML='<div class="cob-title">'+ic('inbox')+' Se envía a Coordinación</div>'+escAttr(cob.nota);
     box.style.display='block';mostrar(true);return cob;
   }
-  const filas=cob.ids.map(k=>({k,libre:hora?evalDisponibilidadMensajero(k,fecha,hora).libre:true}));
-  const todosOcupados=!!hora&&filas.length>0&&filas.every(f=>!f.libre);
-  box.className='cob-box'+(cob.modo==='cascada'?' cob-cascada':'')+(todosOcupados?' cob-warn':'');
-  box.innerHTML='<div class="cob-title">'+ic(cob.modo==='cascada'?'refresh':'users')
-      +(cob.modo==='cascada'?' Cascada por turno':' Mensajeros de '+escAttr(unidadNombre(APP.unidadNegocio))+' en turno')+'</div>'
-    +(cob.nota?'<div style="margin-bottom:6px;">'+escAttr(cob.nota)+'</div>':'')
-    +filas.map(f=>'<div class="cob-row"><span class="cob-name">'+escAttr(MENSAJEROS_DATA[f.k].name)+'</span>'
-      +(hora?'<span class="cob-st '+(f.libre?'libre':'ocupado')+'">'+(f.libre?'Libre':'Ocupado')+' a las '+escAttr(hora)+'</span>':'')+'</div>').join('')
-    +(todosOcupados?'<div style="margin-top:6px;font-weight:700;color:var(--amber);">'+ic('alert')
-      +' Todos tienen vuelta a esa hora (margen de traslado de 30 min). Cambia la hora o envíala a la Bolsa de Vueltas.</div>':'');
-  box.style.display='block';
-  mostrar(todosOcupados);
+  const todosOcupados=!!hora&&cob.ids.length>0&&cob.ids.every(k=>!evalDisponibilidadMensajero(k,fecha,hora).libre);
+  if(todosOcupados){
+    box.className='cob-box cob-warn';
+    box.innerHTML='<div class="cob-title">'+ic('alert')+' Sin mensajero libre de tu unidad a esa hora</div>Cambia la hora o envía la solicitud a Coordinación para que asigne cobertura.';
+    box.style.display='block';mostrar(true);return cob;
+  }
+  box.style.display='none';box.innerHTML='';
+  mostrar(false);
   return cob;
 }
 
@@ -3450,6 +3469,15 @@ function navegarAMensajeros(aBolsa){
     return;
   }
   APP.autoservicio=false;
+  // Fase 4.6: fecha futura = autorización previa de Coordinación (sin elegir mensajero)
+  if(fechaMode==='futura'){
+    const f=getFechaSeleccionada(),hoyL=cronFechaStr(new Date());
+    if(!f||f<=hoyL){showToast('Para una vuelta de hoy usa la opción Hoy; la fecha futura debe ser a partir de mañana','warn');return;}
+    if(APP.prioridad==='alta'){showToast('Alta no aplica para vueltas programadas: elige Media o Baja','warn');return;}
+    APP.mensajero=null; APP.enviarABolsa=false;
+    try{ goToPreview(); }catch(e){ console.warn(e); }
+    return;
+  }
   // Anti-bloqueo: sin mensajero propio en turno (o todos con empalme) -> Bolsa de Vueltas
   let cob=null;
   try{ cob=renderCoberturaForm(); }catch(e){ console.warn(e); }
@@ -3462,17 +3490,6 @@ function navegarAMensajeros(aBolsa){
     return;
   }
   APP.enviarABolsa = false;
-
-  // Bolsa de Vueltas: solicitud programada sin mensajero (fecha futura)
-  if(fechaMode==='futura'){
-    if(!asigModo){showToast('Elige cómo asignar el mensajero: Bolsa de Vueltas o directamente','warn');return;}
-    if(asigModo==='bolsa'){
-      APP.mensajero = null;
-      APP.enviarABolsa = true;
-      try{ goToPreview(); }catch(e){ console.warn(e); }
-      return;
-    }
-  }
 
   // Navigate to mensajero screen
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -3582,7 +3599,9 @@ function renderConsulta(){
     en_proceso:{icon:ic('bike'), label: mNombre ? (s.codigo==='58'?mNombre+' va en camino (58)':mNombre+' tomó tu vuelta') : 'Vuelta asignada', cls:'en_proceso'},
     completada:{icon:ic('check'), label: mNombre ? 'Entrega completada por '+mNombre : 'Entrega completada (59)', cls:'completada'},
   };
-  const st=s.cancelada?{icon:ic('ban'),label:'Solicitud cancelada',cls:'pendiente'}:(stMap[s.status]||stMap['pendiente']);
+  stMap.pendiente_autorizacion_coordinacion={icon:ic('shield'),label:'Pendiente de autorización de Coordinación',cls:'pendiente'};
+  const rech=s.autorizacion&&s.autorizacion.estado==='rechazada';
+  const st=s.cancelada?{icon:ic('ban'),label:rech?'No autorizada por Coordinación'+(s.autorizacion.comentario?': '+escAttr(s.autorizacion.comentario):''):'Solicitud cancelada',cls:'pendiente'}:(stMap[s.status]||stMap['pendiente']);
   const pLabel=s.prioridad==='alta'?'<i class=dot-r></i> Alta':s.prioridad==='media'?'<i class=dot-a></i> Media':'<i class=dot-g></i> Baja';
   const fila=(icon,k,v)=>`<div class="detail-row"><span class="detail-key">${ic(icon)} ${k}</span><span class="detail-val">${v}</span></div>`;
   document.getElementById('consultaResult').style.display='block';
@@ -3615,7 +3634,6 @@ function renderConsulta(){
 function resetArea(){
   APP.prioridad=null;APP.mensajero=null;APP.unidadNegocio=null;APP.enviarABolsa=false;APP.cobertura=null;APP.autoservicio=false;
   ['fNombre','fUnidadOtro','fNecesidad','fHora','fDestino','fObs'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-  const rec=document.getElementById('fRecoleccion'); if(rec)rec.checked=false;
   document.querySelectorAll('.prio-btn').forEach(b=>b.classList.remove('sel'));
   document.getElementById('btnFormNext').disabled=true;
   document.getElementById('btnMensajeroNext').disabled=true;
@@ -4055,7 +4073,8 @@ function renderMVueltas(){
         </div>`;
     return`<div class="vuelta-card ${s.prioridad||'baja'} ${isComp?'completada':''}">
       <div class="vuelta-header"><span>${getAreaIcon(s.areaId)}</span><span class="vuelta-area">${s.area}</span>${unidadTagHTML(s)}<span class="vuelta-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
-      ${s.asignadaPorCoordinacion?'<div style="margin:2px 0 6px;"><span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span></div>':''}
+      ${(s.asignadaPorCoordinacion||s.esForaneo)?'<div style="margin:2px 0 6px;">'+(s.asignadaPorCoordinacion?'<span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span>':'')+(s.esForaneo?' <span class="badge-foraneo">'+ic('map-pin')+' Foráneo</span>':'')+'</div>':''}
+      ${vehiculoAutorizadoTxt(s)?'<div class="veh-asignado">'+ic('car')+' Vehículo asignado: <strong>'+escAttr(vehiculoAutorizadoTxt(s))+'</strong></div>':''}
       <div class="vuelta-detail">${s.transporte
         ?`<strong><svg class=ic><use href=#i-clipboard></use></svg></strong> ${s.necesidad}${transporteDetalleHTML(s.transporte)}`
         :`<strong><svg class=ic><use href=#i-clipboard></use></svg></strong> ${s.necesidad}<br><strong><svg class=ic><use href=#i-pin></use></svg></strong> ${s.destino||'—'}<br><strong><svg class=ic><use href=#i-clock></use></svg></strong> Para las ${s.hora} hrs`}</div>
@@ -4455,7 +4474,7 @@ function renderAdminNav(){
   const sb=document.getElementById('sbNav');
   if(sb)sb.innerHTML=ADMIN_MENU.map(g=>'<div class="sb-grupo">'+g.grupo+'</div>'+g.items.map(it=>
     '<button type="button" class="sb-item" data-tab="'+it[0]+'" id="sb-'+it[0]+'" onclick="goTab(\''+it[0]+'\')">'+ic(it[2])+'<span>'+it[1]+'</span>'
-    +(it[0]==='personal'||it[0]==='buzon'?'<span class="sb-badge" id="sbBadge-'+it[0]+'" style="display:none;">0</span>':'')+'</button>').join('')).join('');
+    +(it[0]==='personal'||it[0]==='buzon'||it[0]==='sols'?'<span class="sb-badge" id="sbBadge-'+it[0]+'" style="display:none;">0</span>':'')+'</button>').join('')).join('');
   actualizarCampana();
 }
 
@@ -4504,14 +4523,15 @@ function conteosCampana(){
   return {
     cuentas:(APP.usuarios||[]).filter(u=>u.estado==='pendiente').length,
     ausencias:((typeof AVA!=='undefined'&&AVA.lista)||[]).filter(a=>a.estado==='pendiente').length,
+    autorizar:(APP.solicitudes||[]).filter(s=>s.status==='pendiente_autorizacion_coordinacion'&&!s.cancelada).length,
     buzon:((typeof RETRO!=='undefined'&&RETRO.admin)||[]).filter(r=>r.estado==='nuevo').length
   };
 }
 function actualizarCampana(){
   if(APP.role!=='admin')return;
-  const c=conteosCampana(),n=c.cuentas+c.buzon+c.ausencias;
+  const c=conteosCampana(),n=c.cuentas+c.buzon+c.ausencias+c.autorizar;
   const b=document.getElementById('tbBellN');if(b){b.textContent=n>99?'99+':String(n);b.style.display=n?'inline-flex':'none';}
-  [['personal',c.cuentas+c.ausencias],['buzon',c.buzon]].forEach(([k,v])=>{
+  [['personal',c.cuentas+c.ausencias],['buzon',c.buzon],['sols',c.autorizar]].forEach(([k,v])=>{
     const e=document.getElementById('sbBadge-'+k);if(e){e.textContent=v;e.style.display=v?'inline-flex':'none';}
   });
   const pop=document.getElementById('tbPop');
@@ -4521,8 +4541,9 @@ function actualizarCampana(){
 function pintarCampana(){
   const pop=document.getElementById('tbPop');if(!pop)return;
   const c=conteosCampana();
-  pop.innerHTML=(c.cuentas||c.buzon||c.ausencias)
-    ?(c.cuentas?'<button type="button" onclick="irRH(\'aprobar\')">'+ic('user-plus')+'<span>Cuentas por aprobar</span><strong>'+c.cuentas+'</strong></button>':'')
+  pop.innerHTML=(c.cuentas||c.buzon||c.ausencias||c.autorizar)
+    ?(c.autorizar?'<button type="button" onclick="goTab(\'sols\')">'+ic('shield')+'<span>Programadas / foráneas por autorizar</span><strong>'+c.autorizar+'</strong></button>':'')
+     +(c.cuentas?'<button type="button" onclick="irRH(\'aprobar\')">'+ic('user-plus')+'<span>Cuentas por aprobar</span><strong>'+c.cuentas+'</strong></button>':'')
      +(c.ausencias?'<button type="button" onclick="irRH(\'te\')">'+ic('calendar')+'<span>Avisos de ausencia por revisar</span><strong>'+c.ausencias+'</strong></button>':'')
      +(c.buzon?'<button type="button" onclick="goTab(\'buzon\')">'+ic('message')+'<span>Mensajes nuevos del buzón</span><strong>'+c.buzon+'</strong></button>':'')
     :'<div class="tb-pop-vacio">Sin notificaciones pendientes.</div>';
@@ -4587,7 +4608,7 @@ function opcionesAsignacionHTML(placeholder){
     +(enT.length?'<optgroup label="En turno ahora">'+enT.map(opt).join('')+'</optgroup>':'')
     +(resto.length?'<optgroup label="Fuera de turno">'+resto.map(opt).join('')+'</optgroup>':'');
 }
-async function asignarMensajeroASolicitud(solId,mid){
+async function asignarMensajeroASolicitud(solId,mid,extra){
   const m=MENSAJEROS_DATA[mid];
   if(!m){showToast('Selecciona mensajero','warn');return false;}
   const v=getVehiculoHoy(mid);
@@ -4598,15 +4619,17 @@ async function asignarMensajeroASolicitud(solId,mid){
     pendienteAsignar:false, asignadaPorCoordinacion:true, apoyoOperativo:false, resolucion:'mensajero',
     asignadaEn:new Date().toISOString(), asignadaPor:APP.user?.name||'Coordinación',
     vehiculoAsignado:v?{id:v.id,nombre:v.nombre,placas:v.placas||''}:null,
+    ...((extra&&extra.fields)||{}),
   };
   const tl=tlEntrada(reasig?'reasignada':'asignada',m.name);
+  const tlExtra=(extra&&extra.tl)||[];
   if(window.db&&window.fbFns){
     const{doc,updateDoc}=window.fbFns;
-    try{ await updateDoc(doc(window.db,'solicitudes',solId),{...data,timeline:tlUnion(tl)}); }
+    try{ await updateDoc(doc(window.db,'solicitudes',solId),{...data,timeline:tlUnion(...tlExtra,tl)}); }
     catch(e){ console.error('asignar:',e); showToast('No se pudo asignar. Revisa la conexión.','warn'); return false; }
-    avisarAsignacionEnChat(solId,(reasig?'Reasignada':'Asignada')+' por Coordinación a '+m.name+'. Este chat sigue activo para notas y ubicación de recolección.');
+    avisarAsignacionEnChat(solId,(extra&&extra.chat?extra.chat+' ':'')+(reasig?'Reasignada':'Asignada')+' por Coordinación a '+m.name+'. Este chat sigue activo para notas y ubicación de recolección.');
   }
-  if(loc){Object.assign(loc,data);loc.timeline=(loc.timeline||[]).concat(tl);}
+  if(loc){Object.assign(loc,data);loc.timeline=(loc.timeline||[]).concat(tlExtra,tl);}
   showToast('Asignada a '+m.name,'ok');
   try{renderAdminSols();}catch(e){}
   try{if(document.getElementById('screen-admin-dash')?.classList.contains('active'))renderAdminDash();}catch(e){}
@@ -4790,20 +4813,24 @@ function calVueltasPorDia(){
 }
 function calAsignado(s){
   if(s.resolucion==='autoservicio_area')return 'Autoservicio';
+  if(s.status==='pendiente_autorizacion_coordinacion')return 'Por autorizar';
   if(s.pendienteAsignar)return 'Bolsa';
   return nombreAsignadoAdmin(s);
 }
 function calBloqueHTML(s,estilo,compacto){
   const u=unidadDeSolicitud(s);
-  const cls='gc-blq '+(u?u.cls:'bu-otros')+(s.status==='completada'?' gc-hecha':'')+(s.pendienteAsignar?' gc-bolsa':'')+(compacto?' gc-chip':'');
+  const porAut=s.status==='pendiente_autorizacion_coordinacion';
+  const cls='gc-blq '+(u?u.cls:'bu-otros')+(s.status==='completada'?' gc-hecha':'')+(s.pendienteAsignar||porAut?' gc-bolsa':'')+(compacto?' gc-chip':'');
+  const vAut=vehiculoAutorizadoTxt(s);
   const hora=horaDeSolicitud(s),asig=calAsignado(s);
-  const tit=hora+' · '+(s.area||'')+' → '+(s.destino||'')+' · '+asig+(s.folio?' · '+s.folio:'');
+  const tit=hora+' · '+(s.area||'')+' → '+(s.destino||'')+' · '+asig+(vehiculoAutorizadoTxt(s)?' · Vehículo: '+vehiculoAutorizadoTxt(s):'')+(s.folio?' · '+s.folio:'');
   if(compacto)return '<button type="button" class="'+cls+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')"><span class="gc-h">'+escAttr(hora)+'</span> '+escAttr(s.area||'')+'</button>';
   const uTxt=u?u.nombre+(u.id==='OTROS'&&s.unidadNegocioOtro?' · '+s.unidadNegocioOtro:''):'Sin unidad';
   return '<button type="button" class="'+cls+'" style="'+estilo+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')">'
     +'<span class="gc-h">'+escAttr(hora)+'</span> <b>'+escAttr(s.area||'')+'</b>'
     +'<span class="gc-d">'+ic('map-pin')+' '+escAttr(s.destino||'—')+'</span>'
-    +'<span class="gc-m'+(s.pendienteAsignar?' gc-m-bolsa':'')+'">'+ic(s.pendienteAsignar?'inbox':'bike')+' '+escAttr(asig)+'</span>'
+    +'<span class="gc-m'+(s.pendienteAsignar||porAut?' gc-m-bolsa':'')+'">'+ic(porAut?'shield':s.pendienteAsignar?'inbox':'bike')+' '+escAttr(asig)+'</span>'
+    +(vAut?'<span class="gc-d gc-veh">'+ic('car')+' '+escAttr(vAut)+'</span>':'')
     +'<span class="gc-u">'+escAttr(uTxt)+'</span></button>';
 }
 // Coloca los bloques del día en carriles para que no se encimen
@@ -4899,12 +4926,117 @@ function calMover(dir){
 }
 function calIrDia(ds){CAL.fecha=new Date(ds+'T12:00:00');CAL.vista='dia';CAL.mismaVista=false;renderCronograma();}
 
+// ════════════════════════════════════════════════════
+// FASE 4.6 — Programadas / Foráneas: autorización de Coordinación con mensajero + vehículo
+// ════════════════════════════════════════════════════
+const ESTADO_POR_AUTORIZAR='pendiente_autorizacion_coordinacion';
+const VEH_POR_DEFINIR={id:'por_definir',nombre:'Por definir / El que traiga',placas:''};
+function solsPorAutorizar(){
+  return (APP.solicitudes||[]).filter(s=>s.status===ESTADO_POR_AUTORIZAR&&!s.cancelada)
+    .sort((a,b)=>((a.fechaProgramada||'')+(a.hora||'')).localeCompare((b.fechaProgramada||'')+(b.hora||'')));
+}
+function vehiculoAutorizadoTxt(s){
+  const v=s&&s.vehiculoAutorizado;
+  if(!v||!v.id)return '';
+  return v.id==='por_definir'?v.nombre:v.nombre+(v.placas?' '+v.placas:'');
+}
+function opcionesMensajeroAutorizacionHTML(s){
+  const u=normUnidadId(s.unidadNegocio||s.areaGroup), f=s.fechaProgramada||'';
+  const ids=Object.keys(MENSAJEROS_DATA).filter(k=>{const m=MENSAJEROS_DATA[k];return m&&!m.historico&&m.activo!==false;});
+  const opt=k=>{const m=MENSAJEROS_DATA[k];const aus=f&&getAusenciaParaFecha(k,f);
+    return '<option value="'+escAttr(k)+'">'+escAttr(m.name)+(m.tipo==='temporal'?' · apoyo temporal':'')+(aus?' · ausente ese día':'')+'</option>';};
+  const cubren=ids.filter(k=>(MENSAJEROS_DATA[k].unidades||[]).includes(u)), otros=ids.filter(k=>!cubren.includes(k));
+  return '<option value="">Mensajero...</option>'
+    +(cubren.length?'<optgroup label="Cubren '+escAttr(unidadNombre(u)||'la unidad')+'">'+cubren.map(opt).join('')+'</optgroup>':'')
+    +(otros.length?'<optgroup label="Otros mensajeros">'+otros.map(opt).join('')+'</optgroup>':'');
+}
+function opcionesVehiculoAutorizacionHTML(){
+  return '<option value="">Vehículo asignado (opcional)</option>'
+    +VEHICULOS_MENSAJERIA.map(v=>'<option value="'+v.id+'">'+escAttr(v.nombre+' '+v.placas)+'</option>').join('')
+    +'<option value="por_definir">'+VEH_POR_DEFINIR.nombre+'</option>';
+}
+function renderAutorizaciones(lista){
+  const wrap=document.getElementById('autorizarWrap'),el=document.getElementById('autorizarList');
+  if(!wrap||!el)return;
+  lista=lista||solsPorAutorizar();
+  const cnt=document.getElementById('autorizarCount');if(cnt)cnt.textContent=lista.length?'('+lista.length+')':'';
+  try{actualizarCampana();}catch(e){}
+  if(!lista.length){wrap.style.display='none';el.innerHTML='';return;}
+  wrap.style.display='block';
+  // Conserva lo que Coordinación ya eligió mientras llega otro cambio en vivo
+  const prev={};lista.forEach(s=>['autMsj-','autVeh-','autCom-'].forEach(p=>{const e=document.getElementById(p+s.id);if(e)prev[p+s.id]=e.value;}));
+  el.innerHTML=lista.map(s=>{
+    const u=unidadDeSolicitud(s), id=escAttr(s.id);
+    return '<div class="bolsa-card aut-card '+(u?u.cls:'')+'">'
+      +'<div class="bolsa-head">'+getAreaIcon(s.areaId)+'<strong style="font-size:13px;">'+escAttr(s.area||'')+'</strong>'+unidadTagHTML(s)
+        +(s.esForaneo?'<span class="badge-foraneo">'+ic('map-pin')+' Foráneo</span>':'<span class="badge-temp">Programada</span>')
+        +'<span class="sol-prio '+escAttr(s.prioridad||'baja')+'">'+escAttr((s.prioridad||'baja').toUpperCase())+'</span></div>'
+      +'<div class="sol-detail">'+folioBtn(s)+' · '+ic('calendar')+' '+escAttr(fechaCortaTxt(s.fechaProgramada))+' '+escAttr(s.hora||'')+' hrs'
+        +'<br>'+ic('clipboard')+' '+escAttr(s.necesidad||'')+(s.destino?'<br>'+ic('map-pin')+' '+escAttr(s.destino):'')
+        +'<br>'+ic('user')+' '+escAttr(s.solicitante||'')+(s.observaciones?'<br>'+ic('pencil')+' '+escAttr(s.observaciones):'')+'</div>'
+      +'<div class="aut-grid">'
+        +'<select class="sol-select" id="autMsj-'+id+'">'+opcionesMensajeroAutorizacionHTML(s)+'</select>'
+        +'<select class="sol-select" id="autVeh-'+id+'">'+opcionesVehiculoAutorizacionHTML()+'</select>'
+      +'</div>'
+      +'<input class="field-input aut-com" id="autCom-'+id+'" maxlength="300" placeholder="Comentario (obligatorio para rechazar)">'
+      +'<div class="aut-acciones">'
+        +'<button class="sol-btn" onclick="autorizarSolicitud(\''+id+'\')">'+ic('check')+' Autorizar y asignar</button>'
+        +'<button class="btn-chat" onclick="autorizacionABolsa(\''+id+'\')">'+ic('inbox')+' Pasar a Bolsa</button>'
+        +'<button class="btn-cancel" onclick="rechazarAutorizacion(\''+id+'\')">'+ic('x-circle')+' Rechazar con comentario</button>'
+        +'<button class="btn-chat" onclick="abrirChat(\''+id+'\')">'+ic('message')+' Chat</button>'
+      +'</div></div>';
+  }).join('');
+  Object.keys(prev).forEach(k=>{const e=document.getElementById(k);if(e)e.value=prev[k];});
+}
+function datosAutorizacion(estado,comentario){
+  return {estado,por:APP.user?.name||'Coordinación',en:new Date().toISOString(),comentario:comentario||''};
+}
+async function autorizarSolicitud(id){
+  const mid=document.getElementById('autMsj-'+id)?.value||'';
+  if(!MENSAJEROS_DATA[mid]){showToast('Selecciona el mensajero','warn');return;}
+  const vid=document.getElementById('autVeh-'+id)?.value||'';
+  const base=VEHICULOS_MENSAJERIA.find(v=>v.id===vid);
+  const veh=vid==='por_definir'?{...VEH_POR_DEFINIR}:base?{id:base.id,nombre:base.nombre,placas:base.placas}:null;
+  const com=(document.getElementById('autCom-'+id)?.value||'').trim().slice(0,300);
+  const vTxt=veh?(veh.id==='por_definir'?veh.nombre:veh.nombre+' '+veh.placas):'';
+  await asignarMensajeroASolicitud(id,mid,{
+    fields:{autorizada:true,autorizacion:datosAutorizacion('autorizada',com),vehiculoAutorizado:veh},
+    tl:[tlEntrada('autorizada',[vTxt?'Vehículo: '+vTxt:'',com].filter(Boolean).join(' · '))],
+    chat:'Coordinación autorizó esta vuelta programada.'+(vTxt?' Vehículo asignado: '+vTxt+'.':'')
+  });
+}
+async function autorizacionABolsa(id){
+  if(!window.db||!window.fbFns)return;
+  const com=(document.getElementById('autCom-'+id)?.value||'').trim().slice(0,300);
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'solicitudes',id),{status:'pendiente',pendienteAsignar:true,enviadaABolsa:true,autorizada:true,
+      autorizacion:datosAutorizacion('bolsa',com),timeline:tlUnion(tlEntrada('autorizada','Pasa a Bolsa de Vueltas'+(com?' · '+com:'')),tlEntrada('bolsa'))});
+  }catch(e){console.error(e);showToast('No se pudo actualizar','warn');return;}
+  showToast('Autorizada y enviada a la Bolsa de Vueltas','ok');
+}
+async function rechazarAutorizacion(id){
+  const com=(document.getElementById('autCom-'+id)?.value||'').trim().slice(0,300);
+  if(!com){showToast('Escribe el motivo del rechazo en el comentario','warn');document.getElementById('autCom-'+id)?.focus();return;}
+  if(!confirm('Rechazar esta solicitud programada? El área verá tu comentario.'))return;
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{
+    await updateDoc(doc(window.db,'solicitudes',id),{status:'cancelada',cancelada:true,motivoCancelacion:'No autorizada por Coordinación: '+com,
+      autorizada:false,autorizacion:datosAutorizacion('rechazada',com),timeline:tlUnion(tlEntrada('rechazada',com))});
+  }catch(e){console.error(e);showToast('No se pudo rechazar','warn');return;}
+  avisarAsignacionEnChat(id,'Coordinación no autorizó esta vuelta programada: '+com);
+  showToast('Solicitud rechazada','warn');
+}
+
 function renderAdminSols(){
   const list=document.getElementById('adminSolList');
   if(!list)return;
   const bolsa=solsEnBolsa();
+  const porAut=solsPorAutorizar();
+  renderAutorizaciones(porAut);
   renderBolsaCoordinacion(bolsa);
-  const resto=(APP.solicitudes||[]).filter(s=>!bolsa.includes(s)&&esVueltaReciente(s));
+  const resto=(APP.solicitudes||[]).filter(s=>!bolsa.includes(s)&&!porAut.includes(s)&&esVueltaReciente(s));
   renderSolsVista();
   if(!resto.length){list.innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-inbox></use></svg></div><p>Sin solicitudes aún</p></div>';return;}
   list.innerHTML=resto.map(s=>{
@@ -5541,7 +5673,7 @@ function entrarSegunRol(p){
   APP.unidadOtroPerfil=p.unidadNegocioOtro||'';
   const lo=document.getElementById('hLogout');if(lo)lo.style.display='block';
   const b=document.getElementById('hBadge');
-  if(b){b.className='h-badge';b.textContent=area.name.toUpperCase();b.style.display='block';}
+  if(b){const t=badgeAreaUnidadTxt(area,p);b.className='h-badge h-badge-area';b.textContent=t;b.title=t;b.style.display='block';}
   renderAreaNav();
   entrarAreaSolicitante();
 }
@@ -6710,12 +6842,12 @@ function renderSaturacion(){
   const box=document.getElementById('saturacionBox');
   const bAuto=document.getElementById('btnFormAuto');
   if(!box||!bAuto)return;
-  if(!APP.unidadNegocio||APP.area?.id==='transporte'){box.style.display='none';bAuto.style.display='none';return;}
+  if(!APP.unidadNegocio||APP.area?.id==='transporte'||fechaMode==='futura'){box.style.display='none';bAuto.style.display='none';return;}
   const s=evaluarSaturacion();
   APP.saturacion=s;
   if(!s.saturado){box.style.display='none';bAuto.style.display='none';return;}
   box.innerHTML='<div class="cob-title">'+ic('siren')+' Mensajería saturada</div>'+escAttr(s.motivo)
-    +'<div class="sat-opts"><div><strong>Opción A.</strong> Enviar a la Bolsa de Vueltas: queda en espera del siguiente turno o de la cascada.</div>'
+    +'<div class="sat-opts"><div><strong>Opción A.</strong> Enviar a la Bolsa de Vueltas: Coordinación asigna cobertura o una alternativa.</div>'
     +'<div><strong>Opción B.</strong> Autoservicio Vehicular: el área hace la vuelta por cuenta propia con un vehículo utilitario. Se registra el folio para auditoría sin afectar las métricas de los mensajeros.</div></div>'
     +controlVehicularHTML();
   box.style.display='block';
@@ -7327,7 +7459,6 @@ function checkAutoArchive(){
 // ════════════════════════════════════════════════════
 
 let fechaMode = 'hoy';
-let asigModo = null; // null | 'bolsa' | 'directo' — solo aplica con fechaMode==='futura'
 
 function selFechaMode(mode){
   fechaMode = mode;
@@ -7335,43 +7466,20 @@ function selFechaMode(mode){
   document.getElementById('btnFutura').className = 'timer-opt' + (mode==='futura'?' active':'');
   const ff = document.getElementById('fechaFuturaField');
   if(ff) ff.style.display = mode==='futura' ? 'block' : 'none';
-  const smw = document.getElementById('sinMensajeroWrap');
-  if(smw) smw.style.display = mode==='futura' ? 'block' : 'none';
+  const fa = document.getElementById('futuraAutorizacion');
+  if(fa) fa.style.display = mode==='futura' ? 'block' : 'none';
+  const fd = document.getElementById('fFecha');
   if(mode==='hoy'){
-    const fd = document.getElementById('fFecha');
     if(fd) fd.value = '';
-    asigModo = null;
-    renderAsigModoCards();
-  } else {
-    const fd = document.getElementById('fFecha');
-    if(fd && !fd.value){
-      fd.value = cronFechaStr(new Date());
-    }
+    const fo=document.getElementById('fForaneo'); if(fo) fo.checked=false;
+  } else if(fd){
+    const man=new Date(); man.setDate(man.getDate()+1);
+    fd.min = cronFechaStr(man);
+    if(!fd.value || fd.value < fd.min) fd.value = fd.min;
   }
+  actualizarPrioridadPorFecha();
+  try{ checkAreaForm(); }catch(e){}
   checkConflictos();
-}
-
-// Tarjetas "Bolsa de Vueltas" vs "Elegir mensajero directamente" (fecha futura)
-function selAsigModo(modo){
-  asigModo = modo;
-  renderAsigModoCards();
-}
-function renderAsigModoCards(){
-  const bolsa = document.getElementById('asigModoBolsa');
-  const directo = document.getElementById('asigModoDirecto');
-  const info = document.getElementById('asigModoInfo');
-  if(bolsa){
-    const sel = asigModo==='bolsa';
-    bolsa.style.border = sel ? '1.5px solid var(--amber)' : '1.5px solid rgba(217,119,6,0.35)';
-    bolsa.style.boxShadow = sel ? '0 0 0 2px rgba(217,119,6,0.25)' : 'none';
-  }
-  if(directo){
-    const sel = asigModo==='directo';
-    directo.style.border = sel ? '1.5px solid var(--iq-green)' : '1.5px solid var(--iq-border2)';
-    directo.style.background = sel ? 'var(--iq-green-pale)' : 'var(--iq-surface2)';
-    directo.style.boxShadow = sel ? '0 0 0 2px rgba(5,150,105,0.25)' : 'none';
-  }
-  if(info) info.style.display = asigModo==='bolsa' ? 'block' : 'none';
 }
 
 function getFechaSeleccionada(){
@@ -7477,7 +7585,7 @@ function renderMEventos(){
     id:'sol_'+s.id, titulo:s.necesidad+' — '+s.area,
     fecha:s.fechaProgramada, hrIn:s.hora, hrOut:'',
     mensajero:APP.user.id, tipo:'evento',
-    obs:'Solicita: '+s.solicitante+' · '+s.area,
+    obs:'Solicita: '+s.solicitante+' · '+s.area+(vehiculoAutorizadoTxt(s)?' · Vehículo asignado: '+vehiculoAutorizadoTxt(s):'')+(s.esForaneo?' · Foráneo':''),
     esSolicitud:true, folio:s.folio||s.id,
     solId:s.id
   }));
@@ -7620,11 +7728,15 @@ function goToPreview(){
   const fecha = getFechaSeleccionada ? getFechaSeleccionada() : cronFechaStr(new Date());
   const hoy = cronFechaStr(new Date());
   APP._esFutura = fecha !== hoy;
-  const pendienteAsignar = esPendienteAsignar(APP._esFutura);
+  const porAut = esPorAutorizar();
+  const pendienteAsignar = !porAut && esPendienteAsignar(APP._esFutura);
   const prevEl = document.getElementById('msgPreview');
   if(prevEl) prevEl.innerHTML = resumenSolicitudHTML({nombre,necesidad,hora,destino,obs,fecha,
-    esFutura:APP._esFutura, mName:APP.autoservicio?'Autoservicio del área (sin mensajero)':pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName});
-  APP._pendienteAsignar = pendienteAsignar || APP.autoservicio;
+    esFutura:APP._esFutura, mName:APP.autoservicio?'Autoservicio del área (sin mensajero)':porAut?'Coordinación autoriza y asigna mensajero':pendienteAsignar?'Bolsa de Vueltas — Coordinación asignará':mName});
+  APP._pendienteAsignar = pendienteAsignar || APP.autoservicio || porAut;
+  const bEnv=document.getElementById('btnEnviarSol');
+  if(bEnv) bEnv.innerHTML = ic(porAut?'shield':'send')+(porAut?' Enviar a autorización de Coordinación':' Enviar solicitud');
+  const pa=document.getElementById('previewAutorizacion'); if(pa) pa.style.display = porAut?'block':'none';
   prepararPreviewAutoservicio();
   goScreen('screen-preview');
   const backBtn = document.getElementById('btnPreviewBack');
@@ -7645,7 +7757,7 @@ function resumenSolicitudHTML(d){
   } else {
     h+=fila('calendar','Fecha',d.esFutura?d.fecha:'Hoy')+fila('clock','Hora',d.hora?d.hora+' hrs':'')
       +fila('clipboard','Necesidad',d.necesidad)+fila('map-pin','Destino',d.destino)
-      +(document.getElementById('fRecoleccion')?.checked?fila('refresh','Tipo','Recolección y regreso a sede'):'');
+      +(fechaMode==='futura'&&document.getElementById('fForaneo')?.checked?fila('map-pin','Tipo','Traslado foráneo (otra ciudad)'):'');
   }
   return h+fila('pencil','Observaciones',d.obs)+fila('bike','Mensajero',d.mName);
 }
@@ -7677,14 +7789,16 @@ async function sendSolicitud(){
   const fecha = getFechaSeleccionada ? getFechaSeleccionada() : cronFechaStr(new Date());
   const hoy = cronFechaStr(new Date());
   const esFutura = fecha !== hoy;
-  const pendienteAsignar = esPendienteAsignar(esFutura);
   const esAuto = !!APP.autoservicio;
-  const resolucion = esAuto ? 'autoservicio_area' : pendienteAsignar ? 'pendiente'
-    : (APP.cobertura?.modo==='cascada' ? 'cascada' : 'mensajero');
+  const porAut = !esAuto && esFutura && fechaMode==='futura';
+  const esForaneo = porAut && !!document.getElementById('fForaneo')?.checked;
+  const pendienteAsignar = !porAut && esPendienteAsignar(esFutura);
+  const resolucion = esAuto ? 'autoservicio_area' : (pendienteAsignar||porAut) ? 'pendiente' : 'mensajero';
   const unidadOtro = APP.unidadNegocio==='OTROS' ? (document.getElementById('fUnidadOtro')?.value.trim()||'') : null;
   const vehAuto = esAuto ? (document.getElementById('fVehAuto')?.value.trim()||'').slice(0,80) : '';
   const timeline = [tlEntrada('creada')];
   if(esAuto) timeline.push(tlEntrada('autoservicio',vehAuto));
+  else if(porAut) timeline.push(tlEntrada('por_autorizar',esForaneo?'Traslado foráneo':''));
   else if(pendienteAsignar) timeline.push(tlEntrada('bolsa'));
   else if(APP.mensajero) timeline.push(tlEntrada('asignada',mName+' (elegido por el área)'));
 
@@ -7700,7 +7814,8 @@ async function sendSolicitud(){
   const ab=document.getElementById('autoservicioBox'); if(ab) ab.style.display=esAuto?'block':'none';
   const sva=document.getElementById('successVehAuto'); if(sva) sva.value=vehAuto;
   if(esAuto) pintarControlVehicular();
-  const st=document.getElementById('successTrack'); if(st) st.style.display=esAuto?'none':'block';
+  const st=document.getElementById('successTrack'); if(st) st.style.display=(esAuto||porAut)?'none':'block';
+  const sa=document.getElementById('successAutorizacion'); if(sa) sa.style.display=porAut?'block':'none';
   APP.autoservicio=false;
   goScreen('screen-success');
 
@@ -7712,16 +7827,17 @@ async function sendSolicitud(){
       unidadNegocio:APP.unidadNegocio, unidadNegocioOtro:unidadOtro,
       solicitante:nombre, prioridad:APP.prioridad, necesidad, hora, destino,
       observaciones:obs,
-      mensajeroId:(pendienteAsignar||esAuto)?null:(APP.mensajero?.id||null),
-      mensajeroNombre:esAuto?'AUTOSERVICIO DEL ÁREA':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
+      mensajeroId:(pendienteAsignar||esAuto||porAut)?null:(APP.mensajero?.id||null),
+      mensajeroNombre:esAuto?'AUTOSERVICIO DEL ÁREA':porAut?'PENDIENTE DE AUTORIZACIÓN':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
+      requiereAutorizacion:porAut, esForaneo,
       resolucion,
       ...(esAuto?{resultado:'autoservicio_area',horaTerminada:new Date().toISOString(),codigo:'59'}:{}),
       pendienteAsignar, enviadaABolsa:pendienteAsignar,
-      recoleccion:!!document.getElementById('fRecoleccion')?.checked,
+      recoleccion:false,
       hitos:{solicitada:new Date().toISOString()},
       compartirMapa:false, creadorUid:SESION.user?.uid||null,
       creadaPorRol:'area', timeline, vehiculoAutoservicio:esAuto?(vehAuto||null):null,
-      status:esAuto?'completada':'pendiente', cancelada:false,
+      status:esAuto?'completada':porAut?'pendiente_autorizacion_coordinacion':'pendiente', cancelada:false,
       ...(esAuto?{}:{codigo:null}),
       transporte:APP.area?.id==='transporte'?collectTransporte():null,
       timestamp:serverTimestamp(), tiempoCreado:new Date().toISOString(),
@@ -7729,7 +7845,7 @@ async function sendSolicitud(){
     }).then(()=>enviarWebhookRouteIQ('vuelta_mensajeria',{
       folio, fecha:esFutura?fecha:new Date().toISOString().slice(0,10), hora,
       area:APP.area?.name||'', responsable:esAuto?'AUTOSERVICIO DEL ÁREA':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
-      motivo:necesidad, estatus:esAuto?'autoservicio_area':'pendiente',
+      motivo:necesidad, estatus:esAuto?'autoservicio_area':porAut?'pendiente_autorizacion_coordinacion':'pendiente',
       urgente:APP.prioridad==='alta'?'Sí':'No', observaciones:obs||'',
     })).catch(e=>console.error('Firebase save error:',e));
     // Future solicitudes appear in mensajero panel via solicitudes collection
@@ -8139,13 +8255,12 @@ function renderMensajeroListAreaConAusencias(){
     let activoKeys = [];
     let cob = null;
     try{ cob = coberturaUnidad(APP.unidadNegocio, fechaHoraSolicitud()); }catch(e){console.warn('coberturaUnidad:',e);}
+    // Fase 4.6: solo mensajeros titulares de la unidad del solicitante (nunca de otra unidad)
     if(cob && cob.ids && cob.ids.length) activoKeys = cob.ids.slice();
-    else { try{ activoKeys = getMensajerosActivos(); }catch(e){} }
-    if(!activoKeys||activoKeys.length===0) activoKeys = Object.keys(MENSAJEROS_DATA).filter(k=>MENSAJEROS_DATA[k].activo!==false);
     const cn = document.getElementById('cascadaNotice');
     if(cn){
-      if(cob && cob.modo==='cascada'){
-        cn.innerHTML = '<div class="cob-title">'+ic('alert')+' Cobertura por cascada de turnos</div><div style="font-size:12px;">'+escAttr(cob.nota||'')+'</div>';
+      if(!activoKeys.length){
+        cn.innerHTML = '<div class="cob-title">'+ic('inbox')+' Se envía a Coordinación</div><div style="font-size:12px;">'+escAttr(MSG_SIN_TITULAR)+'</div>';
         cn.style.display = 'block';
       } else cn.style.display = 'none';
     }
@@ -8499,7 +8614,8 @@ async function eliminarEvento(eventoId){
 // ── 1. Trazabilidad: solicitudes.timeline = [{evento, hora ISO, actor, rol, detalle}] ──
 const TL_TXT={archivada:'Archivada (más de 14 días)',creada:'Creada',asignada:'Asignada',reasignada:'Reasignada',bolsa:'Enviada a Bolsa de Vueltas',tomada:'Tomada de la Bolsa',
   apoyo:'Apoyo Operativo / Paramédicos',autoservicio:'Autoservicio del área',c52:'52 Enterado',c58:'58 En ruta',
-  recolectada:'Paquete recolectado — en regreso a sede',c59:'59 Entregada',cancelada:'Cancelada'};
+  recolectada:'Paquete recolectado — en regreso a sede',c59:'59 Entregada',cancelada:'Cancelada',
+  por_autorizar:'Enviada a autorización de Coordinación',autorizada:'Autorizada por Coordinación',rechazada:'No autorizada por Coordinación'};
 const TL_ROL={coordinacion:'Coordinación',mensajero:'Mensajero',area:'Área solicitante',sistema:'Sistema'};
 function rolSesion(){return APP.role==='admin'?'coordinacion':APP.role==='mensajero'?'mensajero':'area';}
 function tlEntrada(evento,detalle){
@@ -9668,6 +9784,11 @@ function toggleProgDetail(id){
 const CRON_COLORES = { humberto:'#0369A1', pedro:'#F59E0B', ivan:'#10B981', ebert:'#06B6D4', victor:'#94A3B8', moises:'#3B82F6' };
 const CRON_PALETA_EXTRA = ['#7C3AED','#DB2777','#65A30D','#EA580C','#0EA5E9'];
 const CRON_MENSAJEROS = [];
+// Fase 4.6: el solicitante solo ve a los mensajeros titulares de su unidad
+function mensajeroVisibleParaArea(id){
+  if(APP.role!=='area'||!APP.unidadNegocio)return true;
+  return (MENSAJEROS_DATA[id]?.unidades||[]).includes(APP.unidadNegocio);
+}
 function rebuildCronMensajeros(){
   try{
     const vivos = Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico);
@@ -9868,6 +9989,7 @@ function cronRenderGantt(theadId, bodyId, weekLabelId){
       solsEnCelda.forEach(s => {
         const mid = normId(s.mensajeroId||s.mensajeroNombre||'');
         const m = CRON_MENSAJEROS.find(x=>x.id===mid);
+        if(m && !mensajeroVisibleParaArea(m.id)) return;
         // "Servicios Programados Pendientes": solicitud programada aún sin
         // mensajero (Bolsa de Vueltas) — se pinta como bloque tramado neutro
         // en vez de ocultarse, para que Coordinación la vea reservada.
@@ -10020,7 +10142,7 @@ function cronRenderStatusList(){
   // "Estado actual" es una vista EN VIVO — los mensajeros dados de baja
   // (activo:false) no deben aparecer aquí, aunque sí sigan existiendo
   // para el Gantt histórico y los reportes.
-  const mensajerosVisibles = CRON_MENSAJEROS.filter(m => MENSAJEROS_DATA[m.id]?.activo !== false);
+  const mensajerosVisibles = CRON_MENSAJEROS.filter(m => MENSAJEROS_DATA[m.id]?.activo !== false && mensajeroVisibleParaArea(m.id));
 
   let html = '';
   mensajerosVisibles.forEach(m => {

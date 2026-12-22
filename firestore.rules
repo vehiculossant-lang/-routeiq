@@ -108,21 +108,33 @@ service cloud.firestore {
         && request.resource.data.get('creadorUid', null) == request.auth.uid
         && (isCoord() || request.resource.data.areaId == perfil().get('areaId', ''))
         && isValidSolicitud(request.resource.data)
+        // Fase 4.6: la autorización la decide solo Coordinación
+        && !request.resource.data.keys().hasAny(['autorizacion', 'autorizada', 'vehiculoAutorizado'])
         // Fase 4: solo Coordinación crea "por cuenta de un área" o nace asignada por Coordinación
         && (isCoord() || (request.resource.data.get('creadaPorRol', 'area') == 'area'
                           && request.resource.data.get('asignadaPorCoordinacion', false) == false));
       // Coordinación y mensajeros operan la vuelta (52/58/59, tomar de la Bolsa,
       // resultado). El solicitante solo cancela o ajusta solicitudes de su área,
       // sin tocar la asignación, el mapa compartido ni el apoyo operativo.
+      // Fase 4.6: una vuelta programada o foránea en 'pendiente_autorizacion_coordinacion'
+      // solo la mueve Coordinación (autorizar, Bolsa o rechazar); el mensajero no la
+      // toca y el solicitante solo puede cancelarla.
       allow update: if keepsUnidadValida()
         && (isCoord()
-            || isMensajero()
+            || (isMensajero()
+                && resource.data.get('status', '') != 'pendiente_autorizacion_coordinacion'
+                && request.resource.data.get('status', '') != 'pendiente_autorizacion_coordinacion')
             || (isSolicitante()
                 && resource.data.get('areaId', '') == perfil().get('areaId', '')
                 && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
                      'mensajeroId', 'mensajeroNombre', 'apoyoOperativo', 'compartirMapa',
                      'asignadaPorCoordinacion', 'asignadaPor', 'asignadaEn', 'vehiculoAsignado',
-                     'creadorUid', 'areaId', 'resolucion', 'pendienteAsignar', 'creadaPorRol'])));
+                     'creadorUid', 'areaId', 'resolucion', 'pendienteAsignar', 'creadaPorRol',
+                     'autorizacion', 'autorizada', 'vehiculoAutorizado', 'requiereAutorizacion'])
+                && (resource.data.get('status', '') != 'pendiente_autorizacion_coordinacion'
+                    || request.resource.data.get('status', '') in ['pendiente_autorizacion_coordinacion', 'cancelada'])
+                && (resource.data.get('status', '') == 'pendiente_autorizacion_coordinacion'
+                    || request.resource.data.get('status', '') != 'pendiente_autorizacion_coordinacion')));
       // checkAutoArchive() (Coordinación) mueve a solicitudes_archivo y borra aquí.
       allow delete: if isCoord();
 
@@ -190,7 +202,8 @@ service cloud.firestore {
     function isValidSolicitud(d) {
       return d.keys().hasAll(['areaId', 'necesidad', 'hora', 'destino', 'prioridad', 'unidadNegocio'])
         && d.prioridad in ['alta', 'media', 'baja']
-        && (!('status' in d) || d.status in ['pendiente', 'en_proceso', 'completada'])
+        && (!('status' in d) || d.status in ['pendiente', 'en_proceso', 'completada', 'pendiente_autorizacion_coordinacion'])
+        && isValidPorAutorizar(d)
         && (!('codigo' in d) || d.codigo == null || d.codigo in ['52', '58', '59', 52, 58, 59])
         && d.get('compartirMapa', false) == false
         && d.get('apoyoOperativo', false) == false
@@ -202,6 +215,17 @@ service cloud.firestore {
         && (!('timeline' in d) || (d.timeline is list && d.timeline.size() <= 80))
         && (!('vehiculoAutoservicio' in d) || d.vehiculoAutoservicio == null
             || (d.vehiculoAutoservicio is string && d.vehiculoAutoservicio.size() <= 80));
+    }
+
+    // Fase 4.6: vuelta con fecha futura (o foránea) que espera autorización de
+    // Coordinación: nace sin mensajero, fuera de la Bolsa y con fecha programada.
+    function isValidPorAutorizar(d) {
+      return (!('esForaneo' in d) || d.esForaneo is bool)
+        && (!('requiereAutorizacion' in d) || d.requiereAutorizacion is bool)
+        && (d.get('status', '') != 'pendiente_autorizacion_coordinacion'
+            || (d.get('mensajeroId', null) == null
+                && d.get('pendienteAsignar', false) == false
+                && d.get('fechaProgramada', null) is string));
     }
 
     // Tipo de resolución (auditoría). Autoservicio del área: el departamento
