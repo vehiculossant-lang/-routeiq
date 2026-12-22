@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.22-v2-fase4-7';
+window.APP_VERSION='2026.12.22-v2-fase4-8';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1315,6 +1315,18 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .rh-ucard.sel{background:var(--iq-green-pale);border-color:var(--iq-green);}
 .fecha-modo .timer-opt{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
 .hora-input{height:40px;padding:6px 10px;font-family:var(--mono);font-size:14px;font-weight:700;border-radius:var(--radius-sm);}
+.cola-wrap{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;}
+.cola-tit{font-size:12px;font-weight:800;color:var(--text-primary);display:flex;align-items:center;gap:6px;}
+.cola-card{padding:8px 10px;border-radius:9px;border:1px solid var(--iq-border);background:#fff;}
+.cola-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12.5px;}
+.cola-n{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--text-secondary);}
+.cola-bar{height:5px;border-radius:4px;background:var(--iq-surface);margin-top:6px;overflow:hidden;}
+.cola-bar i{display:block;height:100%;background:var(--iq-green);}
+.cola-card.espera{border-color:rgba(217,119,6,.35);}
+.cola-card.espera .cola-bar i{background:var(--amber);}
+.cola-card.llena{border-color:rgba(225,29,72,.35);background:var(--red-pale);}
+.cola-card.llena .cola-bar i{background:var(--red);}
+.cola-aviso{font-size:11.5px;line-height:1.45;color:var(--text-secondary);margin-top:6px;}
 .modo-leyenda{font-size:11px;color:var(--text-secondary);margin:-2px 0 8px;line-height:1.4;}
 /* Fase 4.6: formulario del solicitante y autorización de programadas */
 .h-badge-area{max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--iq-green-pale);color:var(--iq-green);border:1px solid rgba(5,150,105,.25);}
@@ -1752,6 +1764,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <!-- BLOQUEO DE AGENDA ALERT -->
             <div id="bloqueoAlert" style="display:none;background:var(--iq-green-pale);border:1px solid rgba(5,150,105,0.3);border-radius:var(--radius-xs);padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--iq-green);"></div>
             <!-- COBERTURA DE LA UNIDAD: anti-bloqueo + empalmes -->
+            <div id="colaCircuitoForm" class="cola-wrap" style="display:none;"></div>
             <div id="coberturaBox" style="display:none;"></div>
             <div class="field-group">
               <div class="field-label">Destino exacto</div>
@@ -1823,6 +1836,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 
         <div class="section-label">Agenda de tu unidad</div>
         <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">Consulta los horarios ya ocupados antes de hacer tu solicitud. Solo ves las vueltas de tu unidad de negocio; si un mensajero también cubre otra sede, ese tiempo aparece como "Horario ocupado".</p>
+        <div id="colaCircuitoInfo" class="cola-wrap" style="display:none;"></div>
         <div id="calSolWrap" class="calsol-full"></div>
 
         <!-- Estado actual -->
@@ -2651,6 +2665,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <div class="section-label">Empresa / Cliente</div>
           <div class="field-group"><div class="field-label">Nombre de la empresa</div><input class="field-input" type="text" id="cfgEmpresa" placeholder="Ej: Hospital Santander"></div>
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-hourglass></use></svg> Duración estándar por vuelta (25 a 30 minutos)</div><input class="field-input" type="number" id="cfgDuracionVuelta" value="30" min="25" max="30"><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Cada vuelta sin cerrar ocupa este bloque en la agenda del mensajero; se libera cuando marca 59 Terminada.</div></div>
+          <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-refresh></use></svg> Tope de vueltas por circuito (2 a 5)</div><input class="field-input" type="number" id="cfgMaxCircuito" value="3" min="2" max="5"><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Vueltas en espera de salida por mensajero. Al llegar al tope, las solicitudes Media o Baja ya no se asignan directo: van a la Bolsa de Vueltas o a Autoservicio Vehicular.</div></div>
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-timer></use></svg> Minutos sin asignar para alerta</div><input class="field-input" type="number" id="cfgAlerta" value="15" min="5" max="60"></div>
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-moon></use></svg> Duración descanso mensajeros (minutos)</div><input class="field-input" type="number" id="cfgDescansoMins" value="60" min="15" max="120" placeholder="60"></div>
         </div>
@@ -3365,6 +3380,8 @@ function renderCoberturaForm(){
   const bBolsa=document.getElementById('btnFormBolsa'),bNext=document.getElementById('btnFormNext');
   if(!box||!bBolsa||!bNext)return null;
   const mostrar=bolsa=>{bBolsa.style.display=bolsa?'block':'none';bNext.style.display=bolsa?'none':'block';};
+  bBolsa.innerHTML=ic('inbox')+' Enviar a Bolsa de Vueltas (Coordinación asignará)';
+  try{renderColaCircuito('colaCircuitoForm');}catch(e){console.warn('cola:',e);}
   bNext.innerHTML=fechaMode==='futura'?ic('shield')+' Enviar a autorización de Coordinación':'Ver mensajeros →';
   if(!APP.unidadNegocio||fechaMode==='futura'){box.style.display='none';mostrar(false);APP.cobertura=null;return null;}
   const d=fechaHoraSolicitud(),fecha=cronFechaStr(d);
@@ -3375,6 +3392,16 @@ function renderCoberturaForm(){
     box.className='cob-box cob-warn';
     box.innerHTML='<div class="cob-title">'+ic('inbox')+' Se envía a Coordinación</div>'+escAttr(cob.nota);
     box.style.display='block';mostrar(true);return cob;
+  }
+  // Fase 4.8: tope de circuito (cola de salida) — solo para vueltas de hoy
+  const esHoyCob=fecha===cronFechaStr(new Date());
+  if(esHoyCob&&cob.ids.length>0&&cob.ids.every(colaLlena)){
+    const alta=APP.prioridad==='alta';
+    box.className='cob-box cob-warn';
+    box.innerHTML='<div class="cob-title">'+ic('refresh')+' Cola de salida llena</div>'+escAttr(alta?MSG_COLA_LLENA_ALTA:MSG_COLA_LLENA_NORMAL());
+    box.style.display='block';mostrar(true);
+    bBolsa.innerHTML=alta?ic('siren')+' Enviar urgente a Coordinación':ic('inbox')+' Enviar a Bolsa de Vueltas (Coordinación asignará)';
+    return cob;
   }
   const todosOcupados=!!hora&&cob.ids.length>0&&cob.ids.every(k=>!evalDisponibilidadMensajero(k,fecha,hora).libre);
   if(todosOcupados){
@@ -5226,7 +5253,7 @@ async function loadConfig(){
   const{doc,getDoc}=window.fbFns;
   try{
     const snapE=await getDoc(doc(window.db,'config','empresa'));
-    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;APP.cfgFinesSemana=snapE.data().finesSemana||null;APP.cfgDuracionVuelta=snapE.data().duracionVueltaMin||30;}
+    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;APP.cfgFinesSemana=snapE.data().finesSemana||null;APP.cfgDuracionVuelta=snapE.data().duracionVueltaMin||30;APP.cfgMaxCircuito=snapE.data().maxVueltasCircuito||3;}
   }catch(e){console.log('Config not set');}
   const cfgScreen=document.getElementById('screen-admin-cfg');
   if(cfgScreen&&cfgScreen.classList.contains('active'))renderCfgFields();
@@ -5244,6 +5271,7 @@ function renderCfgFields(){
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
   set('cfgEmpresa',APP.cfgEmpresa);
   set('cfgDuracionVuelta',durVueltaMin());
+  set('cfgMaxCircuito',maxCircuito());
   set('cfgRotAncla',APP.cfgRotacion?.ancla);
   const ri=document.getElementById('cfgRotInicia'); if(ri&&APP.cfgRotacion?.inicia)ri.value=APP.cfgRotacion.inicia;
   montarCamposExpediente('eqCampos','eq');
@@ -6847,6 +6875,7 @@ function evaluarSaturacion(){
   if(u&&u!=='OTROS'){
     const ids=(coberturaUnidad(u,d).ids)||[];
     if(!ids.length)return {saturado:true,motivo:'Ningún mensajero de tu unidad está operativo a esa hora.'};
+    if(esHoy&&APP.prioridad!=='alta'&&ids.every(colaLlena))return {saturado:true,motivo:MSG_COLA_LLENA_NORMAL()};
     if(!hora)return {saturado:false};
     const libresU=ids.filter(k=>{try{return evalDisponibilidadMensajero(k,fecha,hora).libre;}catch(e){return true;}});
     return libresU.length?{saturado:false}:{saturado:true,motivo:'Los mensajeros operativos de tu unidad ya tienen vueltas sin cerrar en ese horario.'};
@@ -6901,6 +6930,8 @@ async function saveCfg(){
   APP.cfgDescansoMins = parseInt(document.getElementById('cfgDescansoMins')?.value)||60;
   empresa.duracionVueltaMin=Math.min(30,Math.max(25,parseInt(document.getElementById('cfgDuracionVuelta')?.value,10)||30));
   APP.cfgDuracionVuelta=empresa.duracionVueltaMin;
+  empresa.maxVueltasCircuito=Math.min(5,Math.max(2,parseInt(document.getElementById('cfgMaxCircuito')?.value,10)||3));
+  APP.cfgMaxCircuito=empresa.maxVueltasCircuito;
   if(window.db&&window.fbFns){
     const{doc,setDoc}=window.fbFns;
     try{await setDoc(doc(window.db,'config','empresa'),empresa,{merge:true});}
@@ -8294,7 +8325,7 @@ function renderMensajeroListAreaConAusencias(){
       const ausencia = getAusenciaParaFecha(k, fecha);
       if(ausencia) return false;
       const st = APP.mensajeroEstatus[k]||'disponible';
-      return st !== 'libre' && !ocupadoA(k);
+      return st !== 'libre' && !ocupadoA(k) && !(fecha===cronFechaStr(new Date()) && colaLlena(k));
     });
 
     const allNotice = document.getElementById('allBusyNotice');
@@ -8329,7 +8360,8 @@ function renderMensajeroListAreaConAusencias(){
       const st = APP.mensajeroEstatus[k]||'disponible';
       const isLibre = !stSeleccionable(st);
       const ocupadoHora = ocupadoA(k);
-      const canSelect = !isLibre && !ausencia && !ocupadoHora;
+      const colaFull = fecha===cronFechaStr(new Date()) && colaLlena(k);
+      const canSelect = !isLibre && !ausencia && !ocupadoHora && !colaFull;
       const stLbl = stLabel(st, true);
       const timer = APP.timers[k];
       const timerPill = timer?'<div class="m-timer-pill"><svg class=ic><use href=#i-timer></use></svg> ~'+timer+' min</div>':'';
@@ -8351,7 +8383,10 @@ function renderMensajeroListAreaConAusencias(){
 
       // Conflict warning
       let conflictHtml = '';
-      if(ocupadoHora){
+      if(colaFull){
+        conflictHtml = '<div style="background:var(--red-pale);border:1px solid rgba(225,29,72,0.25);border-radius:var(--radius-xs);padding:5px 8px;margin-top:6px;font-size:10.5px;color:var(--text-secondary);">'
+          +ic('refresh')+' Cola de salida llena ('+colaSalida(k)+' de '+maxCircuito()+') · se asigna desde Coordinación</div>';
+      } else if(ocupadoHora){
         conflictHtml = '<div style="background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-xs);padding:5px 8px;margin-top:6px;font-size:10.5px;color:var(--text-secondary);">'
           +ic('lock')+' Ocupado a las '+escAttr(hora)+' hrs · se libera cuando cierre su vuelta (59)</div>';
       } else if(hasConflict){
@@ -8363,7 +8398,7 @@ function renderMensajeroListAreaConAusencias(){
       const clickFn = canSelect ? "selMensajeroArea('"+k+"')" : '';
       const cardClass = 'm-card-enhanced' + (hasConflict?' ':'');
 
-      return '<div class="'+cardClass+'" id="mc-'+k+'" onclick="'+clickFn+'" style="'+(isLibre||ocupadoHora?'opacity:0.55;':'')+'">'
+      return '<div class="'+cardClass+'" id="mc-'+k+'" onclick="'+clickFn+'" style="'+(isLibre||ocupadoHora||colaFull?'opacity:0.55;':'')+'">'
         +'<div class="m-card-top">'
         +'<div class="m-avatar '+st+'">'+m.initials+'</div>'
         +'<div style="flex:1;">'
@@ -8854,6 +8889,48 @@ function conflictosAgenda(k,fecha,hora,excluirId,durMin){
     if(o&&t<o.fin&&o.ini<t+dur)out.push({tipo:'vuelta',ref:s.folio||s.id,hora:s.hora,fin:o.fin});
   });
   return out;
+}
+
+// ── Fase 4.8: circuito / cola de salida (tope configurable, por defecto 3) ──
+function maxCircuito(){const v=parseInt(APP.cfgMaxCircuito,10)||3;return Math.min(5,Math.max(2,v));}
+// En espera de salida: asignada a un mensajero, de hoy (con arrastre), sin cerrar y sin 58 (aún no sale)
+function enEsperaSalida(s){
+  return !!s.mensajeroId&&!cerradaVuelta(s)&&String(s.codigo||'')!=='58'&&!s.pendienteAsignar&&s.status!=='pendiente_autorizacion_coordinacion'&&solEsDeHoy(s);
+}
+function colaSalida(k){return (APP.solicitudes||[]).filter(s=>s.mensajeroId===k&&enEsperaSalida(s)).length;}
+function colaLlena(k){return colaSalida(k)>=maxCircuito();}
+const MSG_COLA_LLENA_NORMAL=()=>'Los mensajeros de tu unidad ya tienen '+maxCircuito()+' vueltas en espera de salida. Las solicitudes Media o Baja ya no se asignan directo: se envían a la Bolsa de Vueltas (Coordinación) o puedes resolverla con Autoservicio Vehicular.';
+const MSG_COLA_LLENA_ALTA='Tu solicitud es urgente (Alta): se envía directo a Coordinación para que la priorice.';
+function avisoColaTxt(n){
+  return 'Actualmente hay '+n+' '+(n===1?'vuelta':'vueltas')+' en espera de ruta con este mensajero. Si tu solicitud no es urgente (Media o Baja), puedes sumarla a esta salida o agendarla para el siguiente bloque disponible.';
+}
+// Mensajeros operativos hoy en la unidad (sedes activas), sin ausencia
+function mensajerosOperativosUnidad(u){
+  const hoy=cronFechaStr(new Date());
+  return Object.keys(MENSAJEROS_DATA).filter(k=>{const m=MENSAJEROS_DATA[k];
+    return m&&!m.historico&&m.activo!==false&&!(m.dinamico&&m.estado!=='activo')&&sedesActivas(k,hoy).includes(u)&&!getAusenciaParaFecha(k,hoy);})
+    .sort((a,b)=>MENSAJEROS_DATA[a].name.localeCompare(MENSAJEROS_DATA[b].name));
+}
+// Solo el conteo: nunca destinos ni motivos de otras áreas
+function colaCircuitoHTML(u){
+  if(!u||u==='OTROS')return '';
+  const ids=mensajerosOperativosUnidad(u),M=maxCircuito();
+  if(!ids.length)return '';
+  return '<div class="cola-tit">'+ic('refresh')+' Circuito de salida de tu unidad</div>'+ids.map(k=>{
+    const n=colaSalida(k),llena=n>=M;
+    return '<div class="cola-card'+(llena?' llena':n?' espera':'')+'" data-m="'+escAttr(k)+'"><div class="cola-top"><b>'+escAttr(MENSAJEROS_DATA[k].name)+'</b>'
+      +'<span class="cola-n">'+n+' de '+M+' vueltas en espera de salida</span></div>'
+      +'<div class="cola-bar"><i style="width:'+Math.min(100,Math.round(n/M*100))+'%"></i></div>'
+      +(llena?'<div class="cola-aviso">Cola de salida llena: las solicitudes Media o Baja ya no se asignan directo a este mensajero; van a la Bolsa de Vueltas (Coordinación) o a Autoservicio Vehicular. Las urgentes (Alta) se envían directo a Coordinación.</div>'
+        :n>=1?'<div class="cola-aviso">'+escAttr(avisoColaTxt(n))+'</div>':'')+'</div>';
+  }).join('');
+}
+function renderColaCircuito(id){
+  const el=document.getElementById(id);if(!el)return;
+  const enForm=id==='colaCircuitoForm';
+  if(APP.role!=='area'||(enForm&&(fechaMode==='futura'||APP.area?.id==='transporte'))){el.style.display='none';el.innerHTML='';return;}
+  const html=colaCircuitoHTML(unidadSolicitante());
+  el.innerHTML=html;el.style.display=html?'flex':'none';
 }
 
 // ── Sedes activas por día (coberturas multi-sede) ──
@@ -10342,6 +10419,7 @@ function cronRenderGantt(theadId, bodyId, weekLabelId){
 
 // ── Render pantalla INFO ─────────────────────────
 function cronRenderInfo(){
+  renderColaCircuito('colaCircuitoInfo');
   renderCalSolicitante();
   cronRenderStatusList();
 }
