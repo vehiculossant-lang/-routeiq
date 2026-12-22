@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.22-v2-fase4-6';
+window.APP_VERSION='2026.12.22-v2-fase4-7';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1248,6 +1248,74 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .gc-blq.gc-bolsa{background:#FFFFFF;outline:1.5px dashed var(--amber);outline-offset:-1.5px;}
 .gc-blq.gc-hecha{opacity:.55;}
 .gc-blq .gc-u{display:none;}
+/* Fase 4.7: sede de origen, sedes activas, calendario del solicitante, tarjetas RH, formulario */
+.gc-sede{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.02em;padding:0 5px;margin-right:4px;border-radius:5px;background:var(--bu);color:#fff;vertical-align:1px;}
+.gc-chip .gc-sede{font-size:8.5px;padding:0 4px;}
+.sede-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 6px;}
+.sede-badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:8px;background:var(--bu);color:#fff;letter-spacing:.02em;}
+.sede-badge .ic{width:15px;height:15px;}
+.sedes-band{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border-radius:10px;background:var(--iq-green-pale);border:1px solid rgba(5,150,105,.3);color:var(--text-primary);font-size:13px;}
+.sedes-band .ic{color:var(--iq-green);}
+.sedes-nota{flex-basis:100%;font-size:11px;color:var(--text-secondary);}
+.sedes-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--iq-border);}
+.sedes-row:last-child{border-bottom:none;}
+.sedes-nom{font-size:13px;font-weight:700;color:var(--text-primary);}
+.sedes-base{font-size:11px;color:var(--text-muted);font-weight:500;}
+.sedes-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.sede-chip{font-size:11.5px;font-weight:800;padding:6px 10px;border-radius:8px;border:1.5px solid var(--bu);background:#fff;color:var(--bu);cursor:pointer;min-width:52px;}
+.sede-chip.on{background:var(--bu);color:#fff;}
+.sede-reset{font-size:11px;background:none;border:none;color:var(--blue);cursor:pointer;text-decoration:underline;padding:4px;}
+.sedes-inline{margin-top:6px;}
+.calsol-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+.calsol-bar .cal-btn{padding:6px 10px;border-radius:8px;border:1px solid var(--iq-border);background:#fff;font-size:12px;font-weight:700;cursor:pointer;color:var(--text-primary);display:inline-flex;align-items:center;}
+.calsol-tit{font-size:14px;font-weight:800;color:var(--text-primary);text-transform:capitalize;margin-left:4px;flex:1;}
+.calsol-toggle{display:inline-flex;border:1px solid var(--iq-border);border-radius:8px;overflow:hidden;}
+.calsol-toggle button{padding:6px 12px;font-size:12px;font-weight:700;border:none;background:#fff;color:var(--text-secondary);cursor:pointer;}
+.calsol-toggle button.sel{background:var(--iq-green);color:var(--on-primary,#fff);}
+.calsol-unidad{font-size:11.5px;color:var(--text-secondary);margin-bottom:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.calsol-panel{display:none;}
+.calsol-panel.act{display:block;}
+.calsol-dia-tit{font-size:12px;font-weight:800;color:var(--text-primary);margin-bottom:6px;text-transform:capitalize;}
+.calsol-lista{display:flex;flex-direction:column;gap:6px;}
+.calsol-blq{display:grid;grid-template-columns:54px 1fr;column-gap:8px;row-gap:1px;align-items:center;padding:8px 10px;border-radius:9px;border-left:4px solid var(--bu);background:#fff;border-top:1px solid var(--iq-border);border-right:1px solid var(--iq-border);border-bottom:1px solid var(--iq-border);font-size:12px;color:var(--text-primary);}
+.calsol-h{grid-row:span 3;font-family:var(--mono);font-weight:800;font-size:13px;}
+.calsol-area{font-size:12.5px;}
+.calsol-m{color:var(--text-secondary);font-size:11.5px;}
+.calsol-lbl{font-size:10.5px;font-weight:700;color:var(--bu);}
+.calsol-blq.calsol-hecha{opacity:.6;}
+.calsol-blq.calsol-ocup{border-left-color:#94A3B8;background:#F1F5F9;color:#64748B;grid-template-columns:54px 1fr;}
+.calsol-ocup .calsol-h{grid-row:auto;}
+.calsol-vacio{font-size:12px;color:var(--text-muted);padding:12px;border:1px dashed var(--iq-border);border-radius:9px;text-align:center;}
+.calsol-mes{overflow-x:auto;}
+.calsol-mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+.calsol-mh{font-size:10px;font-weight:800;color:var(--text-muted);text-align:center;padding:2px 0;}
+.calsol-md{min-height:64px;border:1px solid var(--iq-border);border-radius:7px;background:#fff;padding:3px;cursor:pointer;text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;gap:2px;overflow:hidden;}
+.calsol-md.fuera{opacity:.45;}
+.calsol-md.hoy{box-shadow:inset 0 0 0 2px var(--iq-green);}
+.calsol-md.sel{background:var(--iq-green-pale);}
+.calsol-mn{font-size:11px;font-weight:800;}
+.calsol-mc{font-size:9.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid var(--bu);padding-left:3px;}
+.calsol-mc.ocup{border-left-color:#94A3B8;color:#64748B;}
+.calsol-mas{font-size:9px;color:var(--text-muted);}
+.calsol-ley{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--text-secondary);margin-top:10px;}
+.calsol-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px;}
+.calsol-mini{margin:4px 0 14px;padding:10px;border:1px solid var(--iq-border);border-radius:10px;background:var(--iq-surface);}
+.calsol-mini-tit{font-size:12px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:6px;color:var(--text-primary);}
+@media (min-width:900px){
+  #screen-cronograma-info.screen-calsol{max-width:1100px;}
+  .calsol-full .calsol-panels{display:grid;grid-template-columns:3fr 2fr;gap:16px;align-items:start;}
+  .calsol-full .calsol-panel{display:block;}
+  .calsol-full .calsol-toggle{display:none;}
+  .calsol-md{min-height:84px;}
+}
+.rh-ucards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0 10px;}
+.rh-ucard{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--iq-border);border-left:5px solid var(--bu,#475569);background:#fff;cursor:pointer;font:inherit;color:var(--text-primary);text-align:left;}
+.rh-ucard b{font-size:20px;line-height:1;}
+.rh-ucard span.n{font-size:11px;color:var(--text-muted);}
+.rh-ucard.sel{background:var(--iq-green-pale);border-color:var(--iq-green);}
+.fecha-modo .timer-opt{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
+.hora-input{height:40px;padding:6px 10px;font-family:var(--mono);font-size:14px;font-weight:700;border-radius:var(--radius-sm);}
+.modo-leyenda{font-size:11px;color:var(--text-secondary);margin:-2px 0 8px;line-height:1.4;}
 /* Fase 4.6: formulario del solicitante y autorización de programadas */
 .h-badge-area{max-width:58vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--iq-green-pale);color:var(--iq-green);border:1px solid rgba(5,150,105,.25);}
 .prio-btn.deshab,.prio-btn:disabled{opacity:.38;cursor:not-allowed;filter:grayscale(.6);}
@@ -1658,29 +1726,27 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <div class="two-col">
             <div class="field-group">
               <div class="field-label">¿Es para hoy o fecha futura?</div>
-              <div style="display:flex;gap:8px;margin-bottom:8px;">
+              <div class="fecha-modo" style="display:flex;gap:8px;margin-bottom:8px;">
                 <button class="timer-opt active" id="btnHoy" onclick="selFechaMode('hoy')" style="flex:1;"><svg class=ic><use href=#i-calendar></use></svg> Hoy</button>
                 <button class="timer-opt" id="btnFutura" onclick="selFechaMode('futura')" style="flex:1;"><svg class=ic><use href=#i-calendar></use></svg> Fecha futura</button>
               </div>
+              <div class="modo-leyenda" id="fechaModoLeyenda">Vuelta para el día de hoy.</div>
               <div id="fechaFuturaField" style="display:none;margin-bottom:8px;">
-                <input class="field-input" type="date" id="fFecha" oninput="checkConflictos()" onchange="checkConflictos()">
+                <input class="field-input" type="date" id="fFecha" oninput="checkConflictos();renderFormCalSol();checkAreaForm()" onchange="checkConflictos();renderFormCalSol();checkAreaForm()">
               </div>
               <div id="futuraAutorizacion" style="display:none;margin-bottom:8px;">
-                <label class="chk-row"><input type="checkbox" id="fForaneo"> Es traslado de mensajería foráneo (Monterrey u otra ciudad)</label>
+                <label class="chk-row"><input type="checkbox" id="fForaneo"> Es traslado foráneo</label>
                 <div class="cob-box cob-aut"><div class="cob-title"><svg class=ic><use href=#i-shield></use></svg> Requiere autorización de Coordinación</div>Las vueltas programadas para otro día se agendan solo después de que Coordinación las autoriza y asigna mensajero (y vehículo, si aplica). Verás el estatus con tu folio.</div>
               </div>
             </div>
             <div class="field-group">
               <div class="field-label">Hora requerida <span class="req">*</span></div>
-              <label class="hora-pick" id="horaPick" for="fHora">
-                <svg class=ic><use href=#i-clock></use></svg>
-                <span class="hora-pick-txt" id="horaGuia">Toca para elegir hora</span>
-                <input class="hora-pick-input" type="time" id="fHora" oninput="actualizarHoraUI();checkAreaForm();checkConflictos();" onchange="actualizarHoraUI();checkAreaForm();checkConflictos();">
-              </label>
+              <input class="field-input hora-input" type="time" id="fHora" aria-label="Hora requerida" oninput="actualizarHoraUI();checkAreaForm();checkConflictos();" onchange="actualizarHoraUI();checkAreaForm();checkConflictos();">
             </div>
             <div id="horaGarantia" style="display:none;background:var(--iq-surface2);border:1px solid var(--iq-border);border-radius:var(--radius-xs);padding:9px 12px;margin-bottom:14px;font-size:11.5px;color:var(--text-secondary);line-height:1.5;">
               <svg class=ic><use href=#i-info></use></svg> La hora que indiques debe estar garantizada: el paquete, documento o persona deben estar listos en ese momento. Si el mensajero llega y el servicio no puede realizarse por esta causa, la vuelta quedará registrada como incidencia del área.
             </div>
+            <div id="formCalSol" class="calsol-mini" style="display:none;"></div>
             <!-- CONFLICT ALERT -->
             <div id="conflictoAlert" style="display:none;background:var(--amber-pale);border:1px solid rgba(217,119,6,0.3);border-radius:var(--radius-xs);padding:10px 12px;margin-bottom:8px;font-size:12px;color:var(--amber);animation:dispPulseAmarillo 1.3s ease-in-out infinite;"></div>
             <!-- BLOQUEO DE AGENDA ALERT -->
@@ -1743,7 +1809,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     </div>
 
     <!-- CRONOGRAMA: INFORMATIVO (solo lectura) -->
-    <div class="screen" id="screen-cronograma-info">
+    <div class="screen screen-calsol" id="screen-cronograma-info">
       <div style="padding-top:14px;">
         <div class="steps">
           <div class="step done"><div class="step-num"><svg class=ic><use href=#i-check></use></svg></div><span class="step-label">Área</span></div>
@@ -1755,82 +1821,9 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <div class="step"><div class="step-num">4</div><span class="step-label">Envío</span></div>
         </div>
 
-        <div class="section-label">Disponibilidad de mensajeros</div>
-        <p style="font-size:12px;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">Consulta quién está libre antes de hacer tu solicitud. Los bloques muestran las vueltas activas por hora y día.</p>
-
-        <!-- Navegación semanal -->
-        <div class="cron-nav">
-          <button class="cron-nav-btn" onclick="cronNavSemana(-1)">← Ant.</button>
-          <span class="cron-week-label" id="cronInfoWeekLabel"></span>
-          <button class="cron-nav-btn" onclick="cronNavSemana(1)">Sig. →</button>
-        </div>
-
-        <!-- Gantt: días arriba, horas en vertical -->
-        <div class="cron-wrapper">
-          <table class="cron-table" id="cronInfoTable">
-            <thead class="cron-thead" id="cronInfoThead"></thead>
-            <tbody id="cronInfoBody"></tbody>
-          </table>
-        </div>
-
-        <!-- Leyenda en lista vertical -->
-        <div class="cron-leyenda">
-          <div class="cron-leyenda-title">Leyenda</div>
-          <div class="cron-leyenda-list">
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="border:1px solid var(--iq-border2);background:transparent;"></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">● Disponible</span><span class="cron-leyenda-sub">Espacio vacío = mensajero libre — ideal para pedir tu solicitud en ese horario</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#10B981;opacity:0.35;"><span style="font-size:9px;color:white;font-weight:700;text-decoration:line-through;">Área</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name"><svg class=ic><use href=#i-check></use></svg> Finalizada (atenuada)</span><span class="cron-leyenda-sub">Vuelta de hoy ya completada — el mensajero ya está libre</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#3B82F6;border:1.5px dashed rgba(255,255,255,0.55);"><span style="font-size:9px;color:white;font-weight:700;">?</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">▢ Sin estimar (borde punteado)</span><span class="cron-leyenda-sub">El mensajero aún no estima duración — se muestra la hora completa</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:rgba(5,150,105,0.07);box-shadow:inset 0 0 0 1px rgba(5,150,105,0.45);font-size:9px;color:var(--iq-green);font-weight:700;">HOY</div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">▮ Columna iluminada</span><span class="cron-leyenda-sub">Día de hoy — el tamaño y posición del bloque indican hora y duración real</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#10B981;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">Iván — en vuelta (verde)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#0369A1;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">Humberto — en vuelta (azul)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#F59E0B;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">Pedro — en vuelta (naranja)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#94A3B8;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">Víctor — en vuelta (gris)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#06B6D4;"><span style="font-size:9px;color:white;font-weight:700;">Área</span></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">Ebert — en vuelta (cian)</span><span class="cron-leyenda-sub">Área · Solicitante · Prioridad · Duración estimada</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:rgba(255,255,255,0.06);border:1.5px dashed rgba(255,255,255,0.25);"><svg class=ic><use href=#i-utensils></use></svg></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name">▨ Alimentos</span><span class="cron-leyenda-sub">Mensajero en descanso para comer — no disponible</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="background:#DBEAFE;border:1px solid #3B82F6;"><svg class=ic><use href=#i-sun></use></svg></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name"><svg class=ic><use href=#i-sun></use></svg> Ausencia</span><span class="cron-leyenda-sub">Vacaciones, día libre o incapacidad</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box cron-block-bloqueo" style="background-color:#64748B;"><svg class=ic><use href=#i-lock></use></svg></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name"><svg class=ic><use href=#i-lock></use></svg> Pendiente de asignar</span><span class="cron-leyenda-sub">Solicitud programada en la Bolsa de Vueltas — cualquier mensajero puede tomarla</span></div>
-            </div>
-            <div class="cron-leyenda-item">
-              <div class="cron-leyenda-box" style="border:2px solid var(--iq-green);background:transparent;font-size:9px;color:var(--iq-green);font-weight:700;"><svg class=ic><use href=#i-chevron-left></use></svg></div>
-              <div class="cron-leyenda-text"><span class="cron-leyenda-name"><svg class=ic><use href=#i-chevron-left></use></svg> Hora actual</span><span class="cron-leyenda-sub">Fila marcada en verde — momento actual del día</span></div>
-            </div>
-          </div>
-        </div>
+        <div class="section-label">Agenda de tu unidad</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">Consulta los horarios ya ocupados antes de hacer tu solicitud. Solo ves las vueltas de tu unidad de negocio; si un mensajero también cubre otra sede, ese tiempo aparece como "Horario ocupado".</p>
+        <div id="calSolWrap" class="calsol-full"></div>
 
         <!-- Estado actual -->
         <div class="section-label">Estado actual</div>
@@ -2048,6 +2041,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <!-- MENSAJERO: HOME -->
     <div class="screen" id="screen-mensajero-home">
       <div style="padding-top:14px;">
+        <div id="mSedesHoy" class="sedes-band" style="display:none;"></div>
         <!-- BOLSA DE VUELTAS: solicitudes programadas sin mensajero asignado -->
         <div id="mBolsaWrap" style="display:none;margin-bottom:16px;">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
@@ -2639,6 +2633,12 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           </div>
           <div class="fs-resumen" id="fsResumen"></div>
         </div>
+        <div class="cfg-section adm-full">
+          <div class="section-label"><svg class=ic><use href=#i-building></use></svg> Sedes activas por día · coberturas multi-sede</div>
+          <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">La unidad base sale de la ficha de cada mensajero. Aquí activas o desactivas en un clic las sedes donde opera ese día (guardias, vacaciones, fines de semana). Se guarda al instante; el día siguiente vuelve a su unidad base.</p>
+          <div class="field-group" style="max-width:220px;"><div class="field-label">Día</div><input class="field-input" type="date" id="sedesFecha" onchange="renderSedesCfg()"></div>
+          <div id="sedesList"></div>
+        </div>
         <div class="cfg-section">
           <div class="section-label"><svg class=ic><use href=#i-moon></use></svg> Rotación nocturna 3x3</div>
           <p style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Indica una noche de referencia y quién la cubrió. A partir de ahí se alternan bloques de 3 noches. Sin fecha, Ebert y Víctor cuentan ambos en turno.</p>
@@ -2650,6 +2650,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         <div class="cfg-section adm-full">
           <div class="section-label">Empresa / Cliente</div>
           <div class="field-group"><div class="field-label">Nombre de la empresa</div><input class="field-input" type="text" id="cfgEmpresa" placeholder="Ej: Hospital Santander"></div>
+          <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-hourglass></use></svg> Duración estándar por vuelta (25 a 30 minutos)</div><input class="field-input" type="number" id="cfgDuracionVuelta" value="30" min="25" max="30"><div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Cada vuelta sin cerrar ocupa este bloque en la agenda del mensajero; se libera cuando marca 59 Terminada.</div></div>
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-timer></use></svg> Minutos sin asignar para alerta</div><input class="field-input" type="number" id="cfgAlerta" value="15" min="5" max="60"></div>
           <div class="field-group"><div class="field-label"><svg class=ic><use href=#i-moon></use></svg> Duración descanso mensajeros (minutos)</div><input class="field-input" type="number" id="cfgDescansoMins" value="60" min="15" max="120" placeholder="60"></div>
         </div>
@@ -3112,6 +3113,7 @@ function getMensajerosActivos(){
 // ── COBERTURA POR UNIDAD (Fase 4.6: sin cascada automática entre unidades) ──
 // propia: mensajeros en turno que cubren la unidad. Si el titular no está en
 // turno, la vuelta va a la Bolsa de Vueltas y Coordinación decide la cobertura.
+const MSG_AGENDA_LLENA=()=>'Los mensajeros operativos de tu unidad ya tienen vueltas sin cerrar en ese horario (bloques de '+durVueltaMin()+' minutos). Para no encimar vueltas, tu solicitud se envía a la Bolsa de Vueltas y Coordinación asigna cobertura. El espacio se libera en cuanto el mensajero marca 59 Terminada.';
 const MSG_SIN_TITULAR='El mensajero titular de tu unidad no está en turno a esta hora. Tu solicitud se envía a Coordinación para asignar cobertura o alternativa.';
 function fechaHoraSolicitud(){
   const f=(typeof getFechaSeleccionada==='function')?getFechaSeleccionada():cronFechaStr(new Date());
@@ -3130,7 +3132,7 @@ function coberturaUnidad(unidad,d){
   });
   if(!unidad)return {modo:'pendiente',ids:[]};
   if(unidad==='OTROS')return {modo:'bolsa',ids:[],nota:'Las solicitudes de Otros no tienen mensajero titular. Tu solicitud se envía a Coordinación para asignar cobertura o alternativa.'};
-  const propios=enT.filter(k=>(MENSAJEROS_DATA[k].unidades||[]).includes(unidad));
+  const propios=enT.filter(k=>sedesActivas(k,fecha).includes(unidad));
   if(propios.length)return {modo:'propia',ids:propios};
   return {modo:'bolsa',ids:[],nota:MSG_SIN_TITULAR};
 }
@@ -3291,6 +3293,7 @@ function goToAreaForm(){
   renderUnidadPicker();
   actualizarHoraUI();
   actualizarPrioridadPorFecha();
+  renderFormCalSol();
   renderCoberturaForm();
   checkTransporteFields();
   goScreen('screen-area-form');
@@ -3336,11 +3339,9 @@ function actualizarPrioridadPorFecha(){
 }
 function actualizarHoraUI(){
   const h=document.getElementById('fHora')?.value||'';
-  const g=document.getElementById('horaGuia');
-  if(g)g.textContent=h?'Hora elegida: '+h+' hrs · Toca para cambiar':'Toca para elegir hora';
-  const pick=document.getElementById('horaPick');if(pick)pick.classList.toggle('con-hora',!!h);
   const nota=document.getElementById('horaGarantia');if(nota)nota.style.display=h?'block':'none';
 }
+const LEYENDA_MODO={hoy:'Vuelta para el día de hoy.',futura:'Vuelta programada para el día siguiente en adelante (en la semana o después).'};
 function esPorAutorizar(){return fechaMode==='futura'&&!APP.autoservicio;}
 
 // Validación propia de Transporte de Personal (sus campos reales)
@@ -3378,7 +3379,7 @@ function renderCoberturaForm(){
   const todosOcupados=!!hora&&cob.ids.length>0&&cob.ids.every(k=>!evalDisponibilidadMensajero(k,fecha,hora).libre);
   if(todosOcupados){
     box.className='cob-box cob-warn';
-    box.innerHTML='<div class="cob-title">'+ic('alert')+' Sin mensajero libre de tu unidad a esa hora</div>Cambia la hora o envía la solicitud a Coordinación para que asigne cobertura.';
+    box.innerHTML='<div class="cob-title">'+ic('alert')+' Agenda llena en ese horario</div>'+escAttr(MSG_AGENDA_LLENA());
     box.style.display='block';mostrar(true);return cob;
   }
   box.style.display='none';box.innerHTML='';
@@ -3947,6 +3948,7 @@ function listenSolicitudes(){
     try{notificarCambiosSolicitudes(APP.solicitudes);}catch(e){console.warn('avisos:',e);}
     if(APP.role==='mensajero'){renderMVueltas();renderApoyoAlerts(APP.solicitudes);renderBolsaProgramadas();gpsEvaluar();}
     if(document.getElementById('screen-area-activas')?.classList.contains('active'))renderAreaActivas();
+    if(APP.role==='area'){if(document.getElementById('screen-cronograma-info')?.classList.contains('active'))renderCalSolicitante();if(document.getElementById('screen-area-form')?.classList.contains('active'))renderFormCalSol();}
     if(APP.role==='admin')pintarMapaEquipo();
     if(APP.role==='admin'){renderAdminDash();renderAdminSols();renderProgramacionesFuturas();if(APP.adminTab==='cal')renderCronograma();}
   });
@@ -4039,12 +4041,10 @@ function tomarSolicitud(solId){
 function renderMVueltas(){
   if(!APP.user)return;
   const hoy = new Date().toISOString().slice(0,10);
-  const todas = APP.solicitudes.filter(s=>s.mensajeroId===APP.user.id);
-  // Today's vueltas only — future ones go to eventos section
-  const mis = todas.filter(s=>{
-    if(s.fechaProgramada && s.fechaProgramada > hoy) return false;
-    return true;
-  });
+  renderMSedesHoy();
+  // Fase 4.7: solo las vueltas de hoy (las pendientes de días anteriores se arrastran)
+  const todas = APP.solicitudes.filter(s=>s.mensajeroId===APP.user.id&&!s.cancelada&&solEsDeHoy(s));
+  const mis = todas;
   const total=todas.length,comp=todas.filter(s=>s.status==='completada').length;
   document.getElementById('mStatTotal').textContent=total;
   document.getElementById('mStatComp').textContent=comp;
@@ -4072,7 +4072,8 @@ function renderMVueltas(){
           ${!s.necesitaApoyo?`<button class="btn-apoyo" onclick="pedirApoyo('${s.id}','${s.area}','${s.hora}')"><svg class=ic><use href=#i-lifebuoy></use></svg> Pedir apoyo</button>`:'<div style="font-size:10px;color:var(--red);font-family:var(--mono);padding:4px 0;"><svg class=ic><use href=#i-lifebuoy></use></svg> Apoyo solicitado...</div>'}
         </div>`;
     return`<div class="vuelta-card ${s.prioridad||'baja'} ${isComp?'completada':''}">
-      <div class="vuelta-header"><span>${getAreaIcon(s.areaId)}</span><span class="vuelta-area">${s.area}</span>${unidadTagHTML(s)}<span class="vuelta-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
+      <div class="sede-row">${sedeBadgeHTML(s)}${vueltaArrastrada(s)?'<span class="badge-temp">'+ic('refresh')+' Pendiente del '+escAttr(fechaCortaTxt(fechaVueltaStr(s)))+'</span>':''}</div>
+      <div class="vuelta-header"><span>${getAreaIcon(s.areaId)}</span><span class="vuelta-area">${s.area}</span><span class="vuelta-prio ${s.prioridad||'baja'}">${(s.prioridad||'baja').toUpperCase()}</span></div>
       ${(s.asignadaPorCoordinacion||s.esForaneo)?'<div style="margin:2px 0 6px;">'+(s.asignadaPorCoordinacion?'<span class="badge-coord">'+ic('shield')+' Asignada por Coordinación</span>':'')+(s.esForaneo?' <span class="badge-foraneo">'+ic('map-pin')+' Foráneo</span>':'')+'</div>':''}
       ${vehiculoAutorizadoTxt(s)?'<div class="veh-asignado">'+ic('car')+' Vehículo asignado: <strong>'+escAttr(vehiculoAutorizadoTxt(s))+'</strong></div>':''}
       <div class="vuelta-detail">${s.transporte
@@ -4613,6 +4614,10 @@ async function asignarMensajeroASolicitud(solId,mid,extra){
   if(!m){showToast('Selecciona mensajero','warn');return false;}
   const v=getVehiculoHoy(mid);
   const loc=(APP.solicitudes||[]).find(s=>s.id===solId);
+  if(loc&&loc.hora&&loc.mensajeroId!==mid){
+    const c=conflictosAgenda(mid,fechaEfectivaVuelta(loc)||cronFechaStr(new Date()),loc.hora,solId);
+    if(c.length&&!confirm(m.name+' tiene la vuelta '+c[0].ref+' sin cerrar en ese horario ('+c[0].hora+'). El espacio se libera cuando marque 59 Terminada.\n\n¿Asignar de todos modos?'))return false;
+  }
   const reasig=!!(loc&&loc.mensajeroId&&loc.mensajeroId!==mid);
   const data={
     mensajeroId:mid, mensajeroNombre:m.name, status:'en_proceso',
@@ -4807,7 +4812,7 @@ function calVueltasPorDia(){
   const m=new Map();
   [...((typeof IND!=='undefined'&&IND.archivo)||[]),...(APP.solicitudes||[])].forEach(s=>{if(s&&s.id&&!s.cancelada&&s.status!=='cancelada')m.set(s.id,s);});
   const porDia={};
-  m.forEach(s=>{const f=fechaVueltaStr(s);if(f)(porDia[f]=porDia[f]||[]).push(s);});
+  m.forEach(s=>{const f=fechaEfectivaVuelta(s);if(f)(porDia[f]=porDia[f]||[]).push(s);});
   Object.values(porDia).forEach(a=>a.sort((x,y)=>horaDeSolicitud(x).localeCompare(horaDeSolicitud(y))));
   return porDia;
 }
@@ -4824,10 +4829,11 @@ function calBloqueHTML(s,estilo,compacto){
   const vAut=vehiculoAutorizadoTxt(s);
   const hora=horaDeSolicitud(s),asig=calAsignado(s);
   const tit=hora+' · '+(s.area||'')+' → '+(s.destino||'')+' · '+asig+(vehiculoAutorizadoTxt(s)?' · Vehículo: '+vehiculoAutorizadoTxt(s):'')+(s.folio?' · '+s.folio:'');
-  if(compacto)return '<button type="button" class="'+cls+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')"><span class="gc-h">'+escAttr(hora)+'</span> '+escAttr(s.area||'')+'</button>';
+  const sede='<span class="gc-sede">'+escAttr(u?(u.id==='OTROS'?'Otros':u.nombre):'Sin unidad')+'</span>';
+  if(compacto)return '<button type="button" class="'+cls+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')">'+sede+'<span class="gc-h">'+escAttr(hora)+'</span> '+escAttr(s.area||'')+'</button>';
   const uTxt=u?u.nombre+(u.id==='OTROS'&&s.unidadNegocioOtro?' · '+s.unidadNegocioOtro:''):'Sin unidad';
   return '<button type="button" class="'+cls+'" style="'+estilo+'" title="'+escAttr(tit)+'" onclick="verFolioAdmin(\''+escAttr(s.id)+'\')">'
-    +'<span class="gc-h">'+escAttr(hora)+'</span> <b>'+escAttr(s.area||'')+'</b>'
+    +sede+'<span class="gc-h">'+escAttr(hora)+'</span> <b>'+escAttr(s.area||'')+'</b>'
     +'<span class="gc-d">'+ic('map-pin')+' '+escAttr(s.destino||'—')+'</span>'
     +'<span class="gc-m'+(s.pendienteAsignar||porAut?' gc-m-bolsa':'')+'">'+ic(porAut?'shield':s.pendienteAsignar?'inbox':'bike')+' '+escAttr(asig)+'</span>'
     +(vAut?'<span class="gc-d gc-veh">'+ic('car')+' '+escAttr(vAut)+'</span>':'')
@@ -4836,7 +4842,7 @@ function calBloqueHTML(s,estilo,compacto){
 // Coloca los bloques del día en carriles para que no se encimen
 function calColumnaHTML(lista){
   const px=calPx(),minPx=CAL.vista==='dia'?CAL_MIN_PX.dia:CAL_MIN_PX.semana,minMin=Math.ceil((minPx+2)/px*60);
-  const items=lista.map(s=>{const ini=minutosDelDia(horaDeSolicitud(s));const i=ini==null?0:ini;return {s,ini:i,fin:i+Math.max(30,minMin,Number(s.duracionEstimada)||60)};})
+  const items=lista.map(s=>{const ini=minutosDelDia(horaDeSolicitud(s));const i=ini==null?0:ini;return {s,ini:i,fin:i+Math.max(30,minMin,Number(s.duracionEstimada)||durVueltaMin())};})
     .sort((a,b)=>a.ini-b.ini);
   let grupo=null;const grupos=[];
   items.forEach(it=>{if(!grupo||it.ini>=grupo.fin){grupo={fin:it.fin,items:[]};grupos.push(grupo);}grupo.items.push(it);grupo.fin=Math.max(grupo.fin,it.fin);});
@@ -4945,7 +4951,7 @@ function opcionesMensajeroAutorizacionHTML(s){
   const ids=Object.keys(MENSAJEROS_DATA).filter(k=>{const m=MENSAJEROS_DATA[k];return m&&!m.historico&&m.activo!==false;});
   const opt=k=>{const m=MENSAJEROS_DATA[k];const aus=f&&getAusenciaParaFecha(k,f);
     return '<option value="'+escAttr(k)+'">'+escAttr(m.name)+(m.tipo==='temporal'?' · apoyo temporal':'')+(aus?' · ausente ese día':'')+'</option>';};
-  const cubren=ids.filter(k=>(MENSAJEROS_DATA[k].unidades||[]).includes(u)), otros=ids.filter(k=>!cubren.includes(k));
+  const cubren=ids.filter(k=>sedesActivas(k,f||cronFechaStr(new Date())).includes(u)), otros=ids.filter(k=>!cubren.includes(k));
   return '<option value="">Mensajero...</option>'
     +(cubren.length?'<optgroup label="Cubren '+escAttr(unidadNombre(u)||'la unidad')+'">'+cubren.map(opt).join('')+'</optgroup>':'')
     +(otros.length?'<optgroup label="Otros mensajeros">'+otros.map(opt).join('')+'</optgroup>':'');
@@ -5220,7 +5226,7 @@ async function loadConfig(){
   const{doc,getDoc}=window.fbFns;
   try{
     const snapE=await getDoc(doc(window.db,'config','empresa'));
-    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;APP.cfgFinesSemana=snapE.data().finesSemana||null;}
+    if(snapE.exists()){APP.cfgEmpresa=snapE.data().nombre||'';APP.cfgRotacion=snapE.data().rotacionNocturna||null;APP.cfgFinesSemana=snapE.data().finesSemana||null;APP.cfgDuracionVuelta=snapE.data().duracionVueltaMin||30;}
   }catch(e){console.log('Config not set');}
   const cfgScreen=document.getElementById('screen-admin-cfg');
   if(cfgScreen&&cfgScreen.classList.contains('active'))renderCfgFields();
@@ -5237,10 +5243,12 @@ function escAttr(v){
 function renderCfgFields(){
   const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val||'';};
   set('cfgEmpresa',APP.cfgEmpresa);
+  set('cfgDuracionVuelta',durVueltaMin());
   set('cfgRotAncla',APP.cfgRotacion?.ancla);
   const ri=document.getElementById('cfgRotInicia'); if(ri&&APP.cfgRotacion?.inicia)ri.value=APP.cfgRotacion.inicia;
   montarCamposExpediente('eqCampos','eq');
   renderFinesSemanaCfg();
+  renderSedesCfg();
   renderAusencias();
   renderEquipo();
   renderUsuarios();
@@ -5386,6 +5394,7 @@ function renderEquipo(){
       +(m.turno==='nocturno'?' · nocturno'+(m.rotacion?' 3x3':''):'')
       +(m.gps?' · rastreo GPS habilitado':'')
       +(lic&&lic.cls!=='lic-ok'?'<br><span class="lic-badge '+lic.cls+'">'+escAttr(lic.txt)+'</span>':'')
+      +(estado==='activo'?'<div class="sedes-inline"><span class="sedes-base">Unidad base: '+escAttr(unidadesTxt(m.unidades))+' · Sedes activas hoy:</span><div class="sedes-chips">'+sedesChipsHTML(k,cronFechaStr(new Date()))+'</div></div>':'')
       +(d&&d.contacto?'<br>'+escAttr(d.contacto):'')
       +(estado!=='baja'?(cuenta?'<br>'+ic('user')+' Cuenta: '+escAttr(cuenta.nombre):'<br><span style="color:var(--amber);font-weight:700;">Sin cuenta vinculada</span>'):'')
       +'</div><div class="team-actions">'+acciones+'</div></div>';
@@ -5631,6 +5640,7 @@ function mostrarSinPerfil(){
 function iniciarListenersOperacion(conOperacion){
   loadConfig();
   listenMensajeros();
+  listenSedesActivas();
   if(!conOperacion)return;
   listenSolicitudes();
   listenEstatus();
@@ -5711,7 +5721,8 @@ function limpiarSesion(){
 }
 
 // ── Coordinación: Usuarios y roles (Config > Equipo y Perfiles) ──
-const USR={lista:[],unsub:null};
+const USR={lista:[],unsub:null,unidadSel:null};
+function verUnidadRH(id){USR.unidadSel=USR.unidadSel===id?null:id;renderUsuarios();}
 function listenUsuariosAdmin(){
   if(APP.role!=='admin'||USR.unsub||!window.db||!window.fbFns)return;
   const{collection,onSnapshot}=window.fbFns;
@@ -5783,14 +5794,21 @@ function renderUsuarios(){
     let html=bloque('Coordinación','shield',act.filter(u=>u.rol==='coordinacion'),'Sin cuentas de Coordinación.')
       +bloque('Mensajeros','bike',act.filter(u=>u.rol==='mensajero'),'Sin mensajeros activos.');
     html+='<div class="rh-bloque"><div class="rh-bloque-tit">'+ic('building')+' Solicitantes por unidad de negocio <span>('+sol.length+')</span></div>';
-    UNIDADES_NEGOCIO.forEach(un=>{
+    // Fase 4.7: tarjetas por unidad con contador; las cuentas se despliegan al elegir una
+    const grupos=UNIDADES_NEGOCIO.map(un=>{
       const l=sol.filter(u=>normUnidadId(u.unidadNegocio)===un.id);
       if(un.id==='OTROS')l.sort((a,b)=>String(a.unidadNegocioOtro||'').localeCompare(String(b.unidadNegocioOtro||''))||porNombre(a,b));
-      html+='<div class="rh-unidad '+un.cls+'"><div class="rh-unidad-tit"><span class="bu-tag '+un.cls+'">'+escAttr(un.nombre)+'</span> <span>'+l.length+' cuenta(s)</span></div>'
-        +(l.length?(un.id==='OTROS'?l.map(u=>usuarioFilaHTML(u,fichas)).join(''):filas(l)):vacio('Sin solicitantes.'))+'</div>';
+      return {id:un.id,nombre:un.nombre,cls:un.cls,lista:l};
     });
     const sinU=sol.filter(u=>!UNIDADES_NEGOCIO.some(un=>un.id===normUnidadId(u.unidadNegocio)));
-    if(sinU.length)html+='<div class="rh-unidad"><div class="rh-unidad-tit"><span class="badge-temp">Sin unidad</span></div>'+filas(sinU)+'</div>';
+    if(sinU.length)grupos.push({id:'SIN',nombre:'Sin unidad',cls:'',lista:sinU});
+    if(!grupos.some(g=>g.id===USR.unidadSel))USR.unidadSel=null;
+    html+='<div class="rh-ucards">'+grupos.map(g=>'<button type="button" class="rh-ucard '+g.cls+(USR.unidadSel===g.id?' sel':'')+'" id="rhU-'+g.id+'" onclick="verUnidadRH(\''+g.id+'\')">'
+      +'<span class="bu-tag '+g.cls+'">'+escAttr(g.nombre)+'</span><b>'+g.lista.length+'</b><span class="n">cuenta(s)</span></button>').join('')+'</div>';
+    const gs=grupos.find(g=>g.id===USR.unidadSel);
+    html+=gs?'<div class="rh-unidad '+gs.cls+'" id="rhUnidadDet"><div class="rh-unidad-tit"><span class="bu-tag '+gs.cls+'">'+escAttr(gs.nombre)+'</span> <span>'+gs.lista.length+' cuenta(s)</span></div>'
+      +(gs.lista.length?(gs.id==='OTROS'?gs.lista.map(u=>usuarioFilaHTML(u,fichas)).join(''):filas(gs.lista)):vacio('Sin solicitantes en esta unidad.'))+'</div>'
+      :'<div class="exec-note" id="rhUnidadDet">Selecciona una unidad para ver sus cuentas de solicitantes.</div>';
     html+='</div>';
     const bajas=USR.lista.filter(u=>u.estado==='baja');
     if(bajas.length)html+='<details class="tl-det" style="margin-top:10px;"><summary>Cuentas dadas de baja ('+bajas.length+')</summary>'+filas(bajas)+'</details>';
@@ -5872,11 +5890,9 @@ function actualizarBadgeBuzon(){
 // ════════════════════════════════════════════════════
 
 // ── Utilidades de fecha local ──
+// Fase 4.7: regla de 24 h — lo del día; lo pendiente de días anteriores se arrastra a hoy
 function solEsDeHoy(s){
-  const hoy=cronFechaStr(new Date());
-  if(s.fechaProgramada)return s.fechaProgramada===hoy;
-  if(s.tiempoCreado){const d=new Date(s.tiempoCreado);if(!isNaN(d))return cronFechaStr(d)===hoy;}
-  return false;
+  return fechaEfectivaVuelta(s)===cronFechaStr(new Date());
 }
 function horaCorta(iso){
   if(!iso)return '';
@@ -5954,6 +5970,7 @@ function renderAreaActivas(){
     const comp=s.status==='completada';
     const puedeMapa=s.compartirMapa===true&&!s.apoyoOperativo&&s.resolucion!=='autoservicio_area'&&!comp&&MENSAJEROS_DATA[s.mensajeroId];
     return '<div class="activa-card'+(comp?' completada':'')+'">'
+      +(vueltaArrastrada(s)?'<div class="sede-row"><span class="badge-temp">'+ic('refresh')+' Pendiente del '+escAttr(fechaCortaTxt(fechaVueltaStr(s)))+' · se mantiene a las '+escAttr(s.hora||'')+'</span></div>':'')
       +'<div class="activa-head">'+unidadTagHTML(s)
       +'<span class="sol-prio '+(s.prioridad||'baja')+'">'+(s.prioridad||'baja').toUpperCase()+'</span>'
       +'<span class="activa-folio">'+escAttr(s.folio||s.id)+'</span></div>'
@@ -6825,6 +6842,15 @@ function evaluarSaturacion(){
   const d=fechaHoraSolicitud(),fecha=cronFechaStr(d);
   const hora=document.getElementById('fHora')?.value||'';
   const esHoy=fecha===cronFechaStr(new Date());
+  // Fase 4.7: la saturación se mide con los mensajeros operativos de la unidad
+  const u=normUnidadId(APP.unidadNegocio);
+  if(u&&u!=='OTROS'){
+    const ids=(coberturaUnidad(u,d).ids)||[];
+    if(!ids.length)return {saturado:true,motivo:'Ningún mensajero de tu unidad está operativo a esa hora.'};
+    if(!hora)return {saturado:false};
+    const libresU=ids.filter(k=>{try{return evalDisponibilidadMensajero(k,fecha,hora).libre;}catch(e){return true;}});
+    return libresU.length?{saturado:false}:{saturado:true,motivo:'Los mensajeros operativos de tu unidad ya tienen vueltas sin cerrar en ese horario.'};
+  }
   const enT=Object.keys(MENSAJEROS_DATA).filter(k=>{
     const m=MENSAJEROS_DATA[k];
     if(m.activo===false)return false;
@@ -6873,6 +6899,8 @@ async function saveCfg(){
   if(document.getElementById('fsMananaA')?.options.length){empresa.finesSemana=leerFinesSemanaCfg();APP.cfgFinesSemana=empresa.finesSemana;}
   APP.cfgEmpresa=empresa.nombre;
   APP.cfgDescansoMins = parseInt(document.getElementById('cfgDescansoMins')?.value)||60;
+  empresa.duracionVueltaMin=Math.min(30,Math.max(25,parseInt(document.getElementById('cfgDuracionVuelta')?.value,10)||30));
+  APP.cfgDuracionVuelta=empresa.duracionVueltaMin;
   if(window.db&&window.fbFns){
     const{doc,setDoc}=window.fbFns;
     try{await setDoc(doc(window.db,'config','empresa'),empresa,{merge:true});}
@@ -6880,6 +6908,7 @@ async function saveCfg(){
   }
   showToast('Configuración guardada','ok');
   renderFinesSemanaCfg();
+  renderSedesCfg();
 }
 
 // ── UTILS ──
@@ -7477,9 +7506,11 @@ function selFechaMode(mode){
     fd.min = cronFechaStr(man);
     if(!fd.value || fd.value < fd.min) fd.value = fd.min;
   }
+  const ley=document.getElementById('fechaModoLeyenda'); if(ley) ley.textContent=LEYENDA_MODO[mode]||'';
   actualizarPrioridadPorFecha();
   try{ checkAreaForm(); }catch(e){}
   checkConflictos();
+  renderFormCalSol();
 }
 
 function getFechaSeleccionada(){
@@ -7585,7 +7616,7 @@ function renderMEventos(){
     id:'sol_'+s.id, titulo:s.necesidad+' — '+s.area,
     fecha:s.fechaProgramada, hrIn:s.hora, hrOut:'',
     mensajero:APP.user.id, tipo:'evento',
-    obs:'Solicita: '+s.solicitante+' · '+s.area+(vehiculoAutorizadoTxt(s)?' · Vehículo asignado: '+vehiculoAutorizadoTxt(s):'')+(s.esForaneo?' · Foráneo':''),
+    obs:'Sede: '+sedeTxt(s)+' · Solicita: '+s.solicitante+' · '+s.area+(vehiculoAutorizadoTxt(s)?' · Vehículo asignado: '+vehiculoAutorizadoTxt(s):'')+(s.esForaneo?' · Foráneo':''),
     esSolicitud:true, folio:s.folio||s.id,
     solId:s.id
   }));
@@ -8133,15 +8164,8 @@ function getFlotillaCandidata(fecha){
 function evalDisponibilidadMensajero(mensajeroId, fecha, horaStr){
   const horaNum = cronMinutosDeHoraStr(horaStr);
   if(horaNum===null) return {libre:true};
-  const chocaSolicitud = (APP.solicitudes||[]).some(s=>{
-    if(s.mensajeroId !== mensajeroId) return false;
-    if(s.status==='completada' || s.cancelada) return false;
-    const sFecha = s.fechaProgramada || (s.tiempoCreado||'').slice(0,10);
-    if(sFecha !== fecha) return false;
-    const sMin = cronMinutosDeHoraStr(s.hora||'');
-    if(sMin===null) return false;
-    return Math.abs(horaNum - sMin) <= 30;
-  });
+  // Fase 4.7: bloque estándar por vuelta; una vuelta sin cerrar ocupa su horario hasta el 59
+  const chocaSolicitud = conflictosAgenda(mensajeroId, fecha, horaStr).length>0;
   if(chocaSolicitud) return {libre:false, motivo:'agenda'};
   const chocaBloqueo = (APP.bloqueosAgenda||[]).some(b=>{
     if(b.idMensajero !== mensajeroId || b.estado!=='activo' || b.fecha!==fecha) return false;
@@ -8265,11 +8289,12 @@ function renderMensajeroListAreaConAusencias(){
       } else cn.style.display = 'none';
     }
 
+    const ocupadoA = k => !!hora && !evalDisponibilidadMensajero(k, fecha, hora).libre;
     const hayDisp = activoKeys.some(k => {
       const ausencia = getAusenciaParaFecha(k, fecha);
       if(ausencia) return false;
       const st = APP.mensajeroEstatus[k]||'disponible';
-      return st !== 'libre';
+      return st !== 'libre' && !ocupadoA(k);
     });
 
     const allNotice = document.getElementById('allBusyNotice');
@@ -8303,18 +8328,21 @@ function renderMensajeroListAreaConAusencias(){
 
       const st = APP.mensajeroEstatus[k]||'disponible';
       const isLibre = !stSeleccionable(st);
-      const canSelect = !isLibre && !ausencia;
+      const ocupadoHora = ocupadoA(k);
+      const canSelect = !isLibre && !ausencia && !ocupadoHora;
       const stLbl = stLabel(st, true);
       const timer = APP.timers[k];
       const timerPill = timer?'<div class="m-timer-pill"><svg class=ic><use href=#i-timer></use></svg> ~'+timer+' min</div>':'';
 
       // Pending vueltas
-      const pendingV = (APP.solicitudes||[]).filter(s=>s.mensajeroId===k&&s.status!=='completada'&&s.status!=='cancelada');
+      const pendingV = (APP.solicitudes||[]).filter(s=>s.mensajeroId===k&&!cerradaVuelta(s)&&solEsDeHoy(s));
       let agendaHtml = '';
       if(pendingV.length>0){
         const items = pendingV.map((v,i)=>{
           const pIcon = v.prioridad==='alta'?'<i class=dot-r></i>':v.prioridad==='media'?'<i class=dot-a></i>':'<i class=dot-g></i>';
-          return '<div class="m-queue-item"><div class="m-queue-num">'+(i+1)+'</div><span>'+v.area+' '+pIcon+'</span></div>';
+          // Fase 4.7: de otra unidad solo se dice que el horario está ocupado
+          const propia = normUnidadId(v.unidadNegocio||v.areaGroup)===normUnidadId(APP.unidadNegocio);
+          return '<div class="m-queue-item"><div class="m-queue-num">'+(i+1)+'</div><span>'+(propia?escAttr(v.area)+' '+pIcon:'Horario ocupado')+'</span></div>';
         }).join('');
         agendaHtml = '<div class="m-card-queue">'
           +'<div class="m-queue-label"><svg class=ic><use href=#i-clipboard></use></svg> '+pendingV.length+' vuelta'+(pendingV.length>1?'s pendientes':' pendiente')+'</div>'
@@ -8323,7 +8351,10 @@ function renderMensajeroListAreaConAusencias(){
 
       // Conflict warning
       let conflictHtml = '';
-      if(hasConflict){
+      if(ocupadoHora){
+        conflictHtml = '<div style="background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-xs);padding:5px 8px;margin-top:6px;font-size:10.5px;color:var(--text-secondary);">'
+          +ic('lock')+' Ocupado a las '+escAttr(hora)+' hrs · se libera cuando cierre su vuelta (59)</div>';
+      } else if(hasConflict){
         conflictHtml = '<div style="background:var(--amber-pale);border:1px solid rgba(217,119,6,0.2);border-radius:var(--radius-xs);padding:5px 8px;margin-top:6px;font-size:10px;color:var(--amber);">'
           +'<svg class=ic><use href=#i-alert></use></svg> Tiene '+conflictEvs[0].titulo+' a las '+conflictEvs[0].hrIn+' hrs en esta fecha'
           +'</div>';
@@ -8332,7 +8363,7 @@ function renderMensajeroListAreaConAusencias(){
       const clickFn = canSelect ? "selMensajeroArea('"+k+"')" : '';
       const cardClass = 'm-card-enhanced' + (hasConflict?' ':'');
 
-      return '<div class="'+cardClass+'" id="mc-'+k+'" onclick="'+clickFn+'" style="'+(isLibre?'opacity:0.5;':'')+'">'
+      return '<div class="'+cardClass+'" id="mc-'+k+'" onclick="'+clickFn+'" style="'+(isLibre||ocupadoHora?'opacity:0.55;':'')+'">'
         +'<div class="m-card-top">'
         +'<div class="m-avatar '+st+'">'+m.initials+'</div>'
         +'<div style="flex:1;">'
@@ -8784,7 +8815,218 @@ function renderResumenFinde(){
   const sab=sabadoDe(new Date()), dom=new Date(sab);dom.setDate(dom.getDate()+1);
   const txt=d=>(slotsFinDeSemana(d)||[]).map(x=>(MENSAJEROS_DATA[x.id]?.name||x.id)+' '+hDec2Txt(x.ini)+'–'+hDec2Txt(x.fin)+(x.tipo==='hlf'?' (HLF / CYMA)':' (HES)')).join(' · ')||'Sin cobertura de día';
   el.innerHTML='<strong>Este fin de semana</strong><br>Sábado '+cronFechaStr(sab)+': '+escAttr(txt(sab))+'<br>Domingo: '+escAttr(txt(dom))
-    +'<br>Nocturno 19:00–07:00: Ebert y Víctor (rotación 3x3). Domingo y sábados de descanso de HLF / CYMA: sus vueltas pasan al equipo activo de HES.';
+    +'<br>Nocturno 19:00–07:00: Ebert y Víctor (rotación 3x3). Domingo y sábados de descanso de HLF / CYMA: sus vueltas van a Coordinación (Bolsa) o a quien tenga la sede activa ese día.';
+}
+
+// ════════════════════════════════════════════════════
+// FASE 4.7 — Capacidad por vuelta, regla de 24 h, sedes activas y calendario con privacidad
+// ════════════════════════════════════════════════════
+// Duración estándar por vuelta (Horarios y Roles, 25 a 30 min; por defecto 30)
+function durVueltaMin(){const v=parseInt(APP.cfgDuracionVuelta,10)||30;return Math.min(30,Math.max(25,v));}
+function cerradaVuelta(s){
+  return !!(s.cancelada||s.status==='cancelada'||s.status==='completada'||String(s.codigo||'')==='59');
+}
+// Fecha en la que la vuelta cuenta: una pendiente de días anteriores (sin 59) se arrastra a hoy, misma hora
+function fechaEfectivaVuelta(s){
+  const f=fechaVueltaStr(s);
+  if(!f||s.archivadoEn)return f;
+  const hoy=cronFechaStr(new Date());
+  return (f<hoy&&!cerradaVuelta(s))?hoy:f;
+}
+function vueltaArrastrada(s){const f=fechaVueltaStr(s);return !!f&&fechaEfectivaVuelta(s)!==f;}
+// Bloque que ocupa una vuelta abierta: hora → hora + duración estándar (o la estimada si es mayor).
+// Si ya empezó y sigue sin 59, el bloque se extiende hasta ahora: se libera al cerrarla.
+function ocupacionVuelta(s,fecha){
+  if(cerradaVuelta(s)||!s.hora||!s.mensajeroId)return null;
+  if(fechaEfectivaVuelta(s)!==fecha)return null;
+  const i=minDeHora(s.hora);if(i==null)return null;
+  let fin=i+Math.max(durVueltaMin(),Number(s.duracionEstimada)||0);
+  if(fecha===cronFechaStr(new Date())){const n=new Date(),ahora=n.getHours()*60+n.getMinutes();if(ahora>=i&&ahora>=fin)fin=ahora+1;}
+  return {ini:i,fin};
+}
+// Vueltas abiertas del mensajero que se enciman con una nueva de duración estándar a esa hora
+function conflictosAgenda(k,fecha,hora,excluirId,durMin){
+  const t=minDeHora(hora);if(t==null||!k)return [];
+  const dur=durMin||durVueltaMin(),out=[];
+  (APP.solicitudes||[]).forEach(s=>{
+    if(s.id===excluirId||s.mensajeroId!==k)return;
+    const o=ocupacionVuelta(s,fecha);
+    if(o&&t<o.fin&&o.ini<t+dur)out.push({tipo:'vuelta',ref:s.folio||s.id,hora:s.hora,fin:o.fin});
+  });
+  return out;
+}
+
+// ── Sedes activas por día (coberturas multi-sede) ──
+// sedes_activas/{mensajeroId}_{YYYY-MM-DD} = {mensajeroId, fecha, unidades[], actualizadoPor, actualizadoEn}
+// Sin documento para ese día, el mensajero opera en su unidad base (MENSAJEROS_DATA[k].unidades).
+const SEDES_OPERATIVAS=['HES','HLF','CYMA','MMS'];
+function listenSedesActivas(){
+  if(!window.db||!window.fbFns)return;
+  const{collection,onSnapshot,query,where}=window.fbFns;
+  if(APP.unsubSedes)APP.unsubSedes();
+  const q=query(collection(window.db,'sedes_activas'),where('fecha','>=',cronFechaStr(new Date())));
+  APP.unsubSedes=onSnapshot(q,snap=>{
+    const m={};snap.docs.forEach(d=>{m[d.id]=d.data();});
+    APP.sedesActivas=m;
+    refrescarSedes();
+  },e=>console.warn('listenSedesActivas:',e));
+}
+function unidadesBase(k){return (MENSAJEROS_DATA[k]?.unidades||[]).map(normUnidadId);}
+function sedesActivas(k,fecha){
+  fecha=fecha||cronFechaStr(new Date());
+  const d=(APP.sedesActivas||{})[k+'_'+fecha];
+  if(d&&Array.isArray(d.unidades))return d.unidades.map(normUnidadId);
+  return unidadesBase(k);
+}
+function sedesTxt(l){return l.length?l.map(u=>unidadNombre(u)).join(', '):'Sin sede activa';}
+function sedesFechaSel(){return document.getElementById('sedesFecha')?.value||cronFechaStr(new Date());}
+function sedesChipsHTML(k,fecha){
+  const act=sedesActivas(k,fecha),base=unidadesBase(k);
+  const cambiado=!!(APP.sedesActivas||{})[k+'_'+fecha]&&act.slice().sort().join()!==base.slice().sort().join();
+  return SEDES_OPERATIVAS.map(u=>{
+    const un=UNIDADES_NEGOCIO.find(x=>x.id===u);
+    return '<button type="button" class="sede-chip '+(un?un.cls:'')+(act.includes(u)?' on':'')+'" id="sede-'+escAttr(k)+'-'+u+'" title="'+(act.includes(u)?'Desactivar ':'Activar ')+escAttr(unidadNombre(u))+'" onclick="toggleSedeActiva(\''+escAttr(k)+'\',\''+u+'\',\''+fecha+'\')">'+escAttr(unidadNombre(u))+'</button>';
+  }).join('')+(cambiado?'<button type="button" class="sede-reset" onclick="restablecerSedes(\''+escAttr(k)+'\',\''+fecha+'\')">Volver a su unidad base</button>':'');
+}
+async function guardarSedes(k,fecha,unidades){
+  if(APP.role!=='admin'){showToast('Solo Coordinación cambia las sedes activas','warn');return;}
+  const data={mensajeroId:k,fecha,unidades:SEDES_OPERATIVAS.filter(u=>unidades.includes(u)),actualizadoPor:APP.user?.name||'Coordinación',actualizadoEn:new Date().toISOString()};
+  APP.sedesActivas=APP.sedesActivas||{};
+  const prev=APP.sedesActivas[k+'_'+fecha];
+  APP.sedesActivas[k+'_'+fecha]=data;refrescarSedes();
+  if(!window.db||!window.fbFns)return;
+  const{doc,setDoc}=window.fbFns;
+  try{await setDoc(doc(window.db,'sedes_activas',k+'_'+fecha),data);}
+  catch(e){console.error(e);if(prev)APP.sedesActivas[k+'_'+fecha]=prev;else delete APP.sedesActivas[k+'_'+fecha];refrescarSedes();showToast('No se pudo guardar la sede','warn');return;}
+  showToast((MENSAJEROS_DATA[k]?.name||k)+' operativo en: '+sedesTxt(data.unidades),'ok');
+}
+function toggleSedeActiva(k,u,fecha){
+  fecha=fecha||sedesFechaSel();
+  const cur=sedesActivas(k,fecha);
+  return guardarSedes(k,fecha,cur.includes(u)?cur.filter(x=>x!==u):[...cur,u]);
+}
+function restablecerSedes(k,fecha){return guardarSedes(k,fecha,unidadesBase(k));}
+function renderSedesCfg(){
+  const el=document.getElementById('sedesList');if(!el)return;
+  const fi=document.getElementById('sedesFecha');if(fi&&!fi.value)fi.value=cronFechaStr(new Date());
+  const fecha=sedesFechaSel();
+  const ids=Object.keys(MENSAJEROS_DATA).filter(k=>{const m=MENSAJEROS_DATA[k];return m&&!m.historico&&m.activo!==false&&!(m.dinamico&&m.estado!=='activo');})
+    .sort((a,b)=>MENSAJEROS_DATA[a].name.localeCompare(MENSAJEROS_DATA[b].name));
+  el.innerHTML=ids.map(k=>'<div class="sedes-row"><div><div class="sedes-nom">'+escAttr(MENSAJEROS_DATA[k].name)+'</div><div class="sedes-base">Unidad base: '+escAttr(sedesTxt(unidadesBase(k)))+'</div></div>'
+    +'<div class="sedes-chips">'+sedesChipsHTML(k,fecha)+'</div></div>').join('')||'<div class="exec-note">Sin mensajeros activos.</div>';
+}
+function renderMSedesHoy(){
+  const el=document.getElementById('mSedesHoy');if(!el)return;
+  if(APP.role!=='mensajero'||!APP.user){el.style.display='none';return;}
+  const k=APP.user.id,hoy=cronFechaStr(new Date()),act=sedesActivas(k,hoy),base=unidadesBase(k);
+  const cambio=!!(APP.sedesActivas||{})[k+'_'+hoy]&&act.slice().sort().join()!==base.slice().sort().join();
+  el.innerHTML=ic('building')+'<span>Operativo en: <b id="mSedesTxt">'+escAttr(sedesTxt(act))+'</b></span>'
+    +(cambio?'<span class="sedes-nota">Cobertura asignada hoy por Coordinación · Unidad base: '+escAttr(sedesTxt(base))+'</span>':'');
+  el.style.display='flex';
+}
+function refrescarSedes(){
+  try{if(document.getElementById('screen-admin-cfg')?.classList.contains('active'))renderSedesCfg();}catch(e){}
+  try{if(APP.role==='admin'&&document.getElementById('screen-admin-personal')?.classList.contains('active'))renderEquipo();}catch(e){}
+  try{if(APP.role==='admin')renderAdminSols();}catch(e){}
+  try{if(APP.role==='mensajero')renderMSedesHoy();}catch(e){}
+  try{if(APP.role==='area'){
+    if(document.getElementById('screen-area-form')?.classList.contains('active')){renderCoberturaForm();renderFormCalSol();}
+    if(document.getElementById('screen-cronograma-info')?.classList.contains('active'))cronRenderInfo();
+  }}catch(e){}
+}
+// Badge de la unidad de origen de una vuelta (mensajero que cubre varias sedes)
+function sedeTxt(s){const u=unidadDeSolicitud(s);return u?(u.id==='OTROS'?(s.unidadNegocioOtro?'Otros · '+s.unidadNegocioOtro:'Otros'):u.nombre):'Sin unidad';}
+function sedeBadgeHTML(s){const u=unidadDeSolicitud(s);return '<span class="sede-badge '+(u?u.cls:'bu-otros')+'">'+ic('building')+' '+escAttr(sedeTxt(s))+'</span>';}
+
+// ── Calendario del solicitante con privacidad (solo su unidad) ──
+const CALSOL={vista:null,fecha:null};
+function unidadSolicitante(){return normUnidadId(APP.unidadNegocio||APP.unidadPerfil);}
+function esDeMiUnidad(s,u){
+  if(normUnidadId(s.unidadNegocio||s.areaGroup)!==u)return false;
+  if(u!=='OTROS')return true;
+  const a=String(s.unidadNegocioOtro||'').trim().toLowerCase(),b=String(APP.unidadOtroPerfil||'').trim().toLowerCase();
+  return !!a&&a===b;
+}
+// Entradas del día: las de su unidad (hora, área, mensajero, leyenda) y, de otras unidades,
+// solo el horario ocupado de los mensajeros que ese día también cubren su unidad.
+function calSolEntradas(fecha,u){
+  const out=[];
+  if(!u)return out;
+  (APP.solicitudes||[]).forEach(s=>{
+    if(s.cancelada||s.status==='cancelada')return;
+    if(fechaEfectivaVuelta(s)!==fecha)return;
+    const hora=horaDeSolicitud(s);
+    if(esDeMiUnidad(s,u)){out.push({tipo:'propia',hora,s});return;}
+    if(cerradaVuelta(s)||!s.mensajeroId||!MENSAJEROS_DATA[s.mensajeroId])return;
+    if(u!=='OTROS'&&sedesActivas(s.mensajeroId,fecha).includes(u))out.push({tipo:'ocupado',hora});
+  });
+  return out.sort((a,b)=>a.hora.localeCompare(b.hora));
+}
+function calSolBloqueHTML(e){
+  if(e.tipo==='ocupado')return '<div class="calsol-blq calsol-ocup"><span class="calsol-h">'+escAttr(e.hora)+'</span><span>'+ic('lock')+' Horario ocupado</span></div>';
+  const s=e.s,un=unidadDeSolicitud(s),asig=consultaAsignado(s);
+  return '<div class="calsol-blq '+(un?un.cls:'bu-otros')+(cerradaVuelta(s)?' calsol-hecha':'')+'">'
+    +'<span class="calsol-h">'+escAttr(e.hora)+'</span>'
+    +'<b class="calsol-area">'+escAttr(s.area||'')+'</b>'
+    +'<span class="calsol-m">'+ic('bike')+' '+escAttr(asig?asig.nombre:'Por asignar')+'</span>'
+    +'<span class="calsol-lbl">'+(s.fechaProgramada?'Vuelta agendada':'Vuelta registrada')+'</span></div>';
+}
+function calSolDiaHTML(fecha,u){
+  const l=calSolEntradas(fecha,u);
+  return l.length?'<div class="calsol-lista">'+l.map(calSolBloqueHTML).join('')+'</div>'
+    :'<div class="calsol-vacio">Sin vueltas registradas para tu unidad este día.</div>';
+}
+function calSolMesHTML(fecha,u){
+  const d=new Date(fecha+'T00:00:00'),ini=new Date(d.getFullYear(),d.getMonth(),1);
+  const off=(ini.getDay()+6)%7;ini.setDate(ini.getDate()-off);
+  const hoy=cronFechaStr(new Date());
+  let h=['L','M','M','J','V','S','D'].map(x=>'<div class="calsol-mh">'+x+'</div>').join('');
+  for(let i=0;i<42;i++){
+    const di=new Date(ini);di.setDate(ini.getDate()+i);
+    if(i>=35&&di.getMonth()!==d.getMonth())break;
+    const ds=cronFechaStr(di),l=calSolEntradas(ds,u);
+    h+='<button type="button" class="calsol-md'+(di.getMonth()!==d.getMonth()?' fuera':'')+(ds===hoy?' hoy':'')+(ds===fecha?' sel':'')+'" onclick="calSolIrDia(\''+ds+'\')">'
+      +'<span class="calsol-mn">'+di.getDate()+'</span>'
+      +l.slice(0,3).map(e=>e.tipo==='ocupado'?'<span class="calsol-mc ocup">'+escAttr(e.hora)+' Ocupado</span>':'<span class="calsol-mc '+((unidadDeSolicitud(e.s)||{}).cls||'bu-otros')+'">'+escAttr(e.hora)+' '+escAttr(e.s.area||'')+'</span>').join('')
+      +(l.length>3?'<span class="calsol-mas">+'+(l.length-3)+' más</span>':'')+'</button>';
+  }
+  return '<div class="calsol-mgrid">'+h+'</div>';
+}
+function calSolLeyendaHTML(){
+  return '<div class="calsol-ley"><span><i style="background:var(--iq-green);"></i>Vuelta de tu unidad (hora, área y mensajero)</span><span><i style="background:#94A3B8;"></i>Horario ocupado: el mensajero cubre otra sede a esa hora</span></div>';
+}
+function renderCalSolicitante(){
+  const el=document.getElementById('calSolWrap');if(!el)return;
+  const u=unidadSolicitante();
+  if(!CALSOL.fecha)CALSOL.fecha=cronFechaStr(new Date());
+  if(!CALSOL.vista)CALSOL.vista=(window.innerWidth||0)>=900?'mes':'dia';
+  const f=CALSOL.fecha,d=new Date(f+'T00:00:00');
+  const un=UNIDADES_NEGOCIO.find(x=>x.id===u);
+  const tit=CALSOL.vista==='mes'?d.toLocaleDateString('es-MX',{month:'long',year:'numeric'}):d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+  el.innerHTML='<div class="calsol-bar"><button class="cal-btn" onclick="calSolMover(-1)" aria-label="Anterior">'+ic('chevron-left')+'</button>'
+    +'<button class="cal-btn" onclick="calSolHoy()">Hoy</button><button class="cal-btn" onclick="calSolMover(1)" aria-label="Siguiente">'+ic('chevron-right')+'</button>'
+    +'<span class="calsol-tit" id="calSolTit">'+escAttr(tit)+'</span>'
+    +'<div class="calsol-toggle"><button class="'+(CALSOL.vista==='dia'?'sel':'')+'" onclick="calSolVista(\'dia\')">Día</button><button class="'+(CALSOL.vista==='mes'?'sel':'')+'" onclick="calSolVista(\'mes\')">Mes</button></div></div>'
+    +'<div class="calsol-unidad">'+ic('shield')+' Solo ves las vueltas de tu unidad: '+(un?'<span class="bu-tag '+un.cls+'">'+escAttr(u==='OTROS'&&APP.unidadOtroPerfil?APP.unidadOtroPerfil:un.nombre)+'</span>':'sin unidad')+'</div>'
+    +'<div class="calsol-panels"><div class="calsol-panel calsol-mes'+(CALSOL.vista==='mes'?' act':'')+'">'+calSolMesHTML(f,u)+'</div>'
+    +'<div class="calsol-panel calsol-dia'+(CALSOL.vista==='dia'?' act':'')+'"><div class="calsol-dia-tit">'+escAttr(d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'}))+'</div><div id="calSolDia">'+calSolDiaHTML(f,u)+'</div></div></div>'
+    +calSolLeyendaHTML();
+}
+function calSolMover(n){
+  const d=new Date(CALSOL.fecha+'T00:00:00');
+  if(CALSOL.vista==='mes')d.setMonth(d.getMonth()+n,1);else d.setDate(d.getDate()+n);
+  CALSOL.fecha=cronFechaStr(d);renderCalSolicitante();
+}
+function calSolHoy(){CALSOL.fecha=cronFechaStr(new Date());renderCalSolicitante();}
+function calSolVista(v){CALSOL.vista=v==='mes'?'mes':'dia';renderCalSolicitante();}
+function calSolIrDia(ds){CALSOL.fecha=ds;CALSOL.vista='dia';renderCalSolicitante();}
+// Agenda compacta del día elegido dentro del formulario
+function renderFormCalSol(){
+  const el=document.getElementById('formCalSol');if(!el)return;
+  if(APP.role!=='area'||APP.area?.id==='transporte'){el.style.display='none';return;}
+  const f=(typeof getFechaSeleccionada==='function')?getFechaSeleccionada():cronFechaStr(new Date());
+  el.innerHTML='<div class="calsol-mini-tit">'+ic('calendar')+' Agenda de tu unidad · '+escAttr(fechaCortaTxt(f))+'</div>'+calSolDiaHTML(f,unidadSolicitante());
+  el.style.display='block';
 }
 
 // ── 4. Asignación inteligente: turno (incl. fines de semana), ausencias y empalmes ──
@@ -8792,19 +9034,12 @@ const DURACION_DEF_MIN=60, MARGEN_TRASLADO_MIN=15;
 function minDeHora(h){const m=String(h||'').match(/^(\d{1,2}):(\d{2})/);return m?(+m[1])*60+(+m[2]):null;}
 function empalmesMensajero(k,fecha,hora,durMin,excluirId){
   const t=minDeHora(hora);if(t==null)return [];
-  const dur=(durMin||DURACION_DEF_MIN)+MARGEN_TRASLADO_MIN;
-  const choca=(ini,fin)=>t<fin&&ini<t+dur;
-  const out=[];
-  (APP.solicitudes||[]).forEach(s=>{
-    if(s.id===excluirId||s.mensajeroId!==k||s.cancelada||s.status==='completada'||!s.hora)return;
-    if(fechaVueltaStr(s)!==fecha)return;
-    const i=minDeHora(s.hora);if(i==null)return;
-    if(choca(i,i+(Number(s.duracionEstimada)||DURACION_DEF_MIN)+MARGEN_TRASLADO_MIN))out.push({tipo:'vuelta',ref:s.folio||s.id,hora:s.hora});
-  });
+  const dur=durMin||durVueltaMin();
+  const out=conflictosAgenda(k,fecha,hora,excluirId,dur);
   (APP.bloqueosAgenda||[]).forEach(b=>{
-    if(b.idMensajero!==k||b.fecha!==fecha)return;
+    if(b.idMensajero!==k||b.fecha!==fecha||(b.estado&&b.estado!=='activo'))return;
     const i=minDeHora(b.horaInicio),f=minDeHora(b.horaFin);
-    if(i!=null&&f!=null&&choca(i,f))out.push({tipo:'bloqueo',ref:b.concepto||'Horario apartado',hora:b.horaInicio});
+    if(i!=null&&f!=null&&t<f&&i<t+dur)out.push({tipo:'bloqueo',ref:b.concepto||'Horario apartado',hora:b.horaInicio});
   });
   return out;
 }
@@ -8827,10 +9062,10 @@ function asignacionInteligente(unidad,fecha,hora,excluirId){
     const aus=motivoAusencia(k,fecha);if(aus)motivos.push(aus);
     const st=APP.mensajeroEstatus[k];
     if(esHoy&&(st==='fuera_turno'||st==='libre'))motivos.push(stLabel(st,false));
-    const emp=empalmesMensajero(k,fecha,hora,DURACION_DEF_MIN,excluirId);
-    if(emp.length)motivos.push('Empalme con '+emp[0].ref+' ('+emp[0].hora+')');
+    const emp=empalmesMensajero(k,fecha,hora,durVueltaMin(),excluirId);
+    if(emp.length)motivos.push(emp[0].tipo==='vuelta'?'Vuelta sin cerrar '+emp[0].ref+' ('+emp[0].hora+') — se libera al marcar 59':'Horario apartado ('+emp[0].hora+')');
     if(motivos.length)excluidos.push({k,motivos});
-    else disponibles.push({k,cubre:!!unidad&&(m.unidades||[]).includes(unidad),carga:cargaMensajero(k)});
+    else disponibles.push({k,cubre:!!unidad&&sedesActivas(k,fecha).includes(unidad),carga:cargaMensajero(k)});
   });
   disponibles.sort((a,b)=>(b.cubre-a.cubre)||(a.carga-b.carga)||MENSAJEROS_DATA[a.k].name.localeCompare(MENSAJEROS_DATA[b.k].name));
   return {disponibles,excluidos};
@@ -9785,9 +10020,10 @@ const CRON_COLORES = { humberto:'#0369A1', pedro:'#F59E0B', ivan:'#10B981', eber
 const CRON_PALETA_EXTRA = ['#7C3AED','#DB2777','#65A30D','#EA580C','#0EA5E9'];
 const CRON_MENSAJEROS = [];
 // Fase 4.6: el solicitante solo ve a los mensajeros titulares de su unidad
-function mensajeroVisibleParaArea(id){
+// Fase 4.7: ... o los que ese día tengan su unidad dentro de sedesActivas
+function mensajeroVisibleParaArea(id,fecha){
   if(APP.role!=='area'||!APP.unidadNegocio)return true;
-  return (MENSAJEROS_DATA[id]?.unidades||[]).includes(APP.unidadNegocio);
+  return sedesActivas(id,fecha||cronFechaStr(new Date())).includes(normUnidadId(APP.unidadNegocio));
 }
 function rebuildCronMensajeros(){
   try{
@@ -10106,7 +10342,7 @@ function cronRenderGantt(theadId, bodyId, weekLabelId){
 
 // ── Render pantalla INFO ─────────────────────────
 function cronRenderInfo(){
-  cronRenderGantt('cronInfoThead','cronInfoBody','cronInfoWeekLabel');
+  renderCalSolicitante();
   cronRenderStatusList();
 }
 

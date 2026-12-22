@@ -545,6 +545,24 @@ service cloud.firestore {
     // ---------- config/* ----------
     // Ya no hay PINs. Los documentos antiguos quedan cerrados al cliente y se
     // pueden borrar desde la consola cuando la Fase 3 esté en producción.
+    // ---------- sedes_activas (Fase 4.7: coberturas multi-sede por día) ----------
+    // {mensajeroId}_{YYYY-MM-DD}: sedes donde opera ese día, aparte de su unidad base.
+    // Todos los usuarios activos leen (el solicitante ve quién cubre su unidad);
+    // solo Coordinación escribe. Se conserva para auditoría (sin borrado).
+    match /sedes_activas/{docId} {
+      allow read: if activo();
+      allow create, update: if isCoord()
+        && request.resource.data.keys().hasOnly(['mensajeroId', 'fecha', 'unidades', 'actualizadoPor', 'actualizadoEn'])
+        && request.resource.data.mensajeroId is string
+        && request.resource.data.fecha is string
+        && request.resource.data.fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && docId == request.resource.data.mensajeroId + '_' + request.resource.data.fecha
+        && request.resource.data.unidades is list
+        && request.resource.data.unidades.size() <= 4
+        && request.resource.data.unidades.hasOnly(['HES', 'HLF', 'CYMA', 'MMS']);
+      allow delete: if false;
+    }
+
     match /config/pins {
       allow read, write: if false;
     }
