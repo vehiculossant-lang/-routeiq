@@ -374,13 +374,18 @@ service cloud.firestore {
     // ---------- avisos_logisticos ----------
     // Solo Coordinación publica, edita, repite o elimina (eliminar = marca
     // `eliminado`; nunca se borran, para auditoría). Alcance (Fase 4.3):
-    //  - 'todos': modal obligatorio para las áreas; lleva fechaPublica == fecha.
+    //  - 'todos': modal obligatorio para las áreas; lleva fechaPublica == último
+    //    día de vigencia (fechaFin; en avisos previos a la Fase 4.12, fecha).
     //  - 'interno': solo Coordinación y mensajeros; sin fechaPublica.
-    // Las áreas consultan where('fechaPublica','==',hoy) (una sola where), así
+    // Vigencia por rango (Fase 4.12): fecha = fechaInicio, fechaFin >= fechaInicio.
+    // Las áreas consultan where('fechaPublica','>=',hoy) (una sola where), así
     // la regla puede garantizar que nunca leen un aviso interno.
     match /avisos_logisticos/{avisoId} {
       allow read: if isCoord() || isMensajero()
-        || (activo() && resource.data.get('fechaPublica', null) is string);
+        || (activo() && resource.data.get('fechaPublica', null) is string)
+        // Fase 4.12: la consulta por rango where('fechaPublica','>=',hoy) solo
+        // devuelve textos >= '0000-00-00'; un aviso interno (null) nunca entra.
+        || (activo() && resource.data.fechaPublica >= '0000-00-00');
       allow create: if isCoord()
         && isValidAviso(request.resource.data)
         && request.resource.data.activo == true
@@ -398,8 +403,13 @@ service cloud.firestore {
         && d.mensaje is string && d.mensaje.size() > 0 && d.mensaje.size() <= 600
         && d.activo is bool
         && d.get('alcance', 'todos') in ['todos', 'interno']
-        // Pantalla de todos <=> fechaPublica igual a la fecha del aviso
-        && (d.get('alcance', 'todos') == 'todos') == (d.get('fechaPublica', null) == d.fecha);
+        // Rango de vigencia (Fase 4.12): opcional en avisos anteriores
+        && (!('fechaInicio' in d) || d.fechaInicio == d.fecha)
+        && (!('fechaFin' in d) || (d.fechaFin is string
+              && d.fechaFin.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+              && (d.fechaFin > d.fecha || (d.fechaFin == d.fecha && d.horaFin > d.horaInicio))))
+        // Pantalla de todos <=> fechaPublica igual al último día de vigencia
+        && (d.get('alcance', 'todos') == 'todos') == (d.get('fechaPublica', null) == d.get('fechaFin', d.fecha));
     }
 
     // ---------- retroalimentacion (Quejas, Comentarios y Sugerencias) ----------

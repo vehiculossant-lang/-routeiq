@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.23-v2-fase4-11';
+window.APP_VERSION='2026.12.23-v2-fase4-12';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -2386,12 +2386,16 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
               <div class="field-group"><div class="field-label">Unidad de negocio</div><select class="field-input" id="avUnidad" onchange="avPrevia()">
                 <option value="TODAS">Todas</option><option value="HES">HES</option><option value="HLF">HLF</option><option value="CYMA">CYMA / UNIMED</option><option value="MMS">MMS</option><option value="OTROS">Otros</option>
               </select></div>
-              <div class="field-group"><div class="field-label">Fecha</div><input class="field-input" type="date" id="avFecha" oninput="avPrevia()"></div>
             </div>
             <div class="two-col">
+              <div class="field-group"><div class="field-label">Fecha inicio</div><input class="field-input" type="date" id="avFecha" oninput="syncFechaFinAviso();avPrevia()"></div>
               <div class="field-group"><div class="field-label">Hora inicio</div><input class="field-input" type="time" id="avInicio" oninput="avPrevia()"></div>
+            </div>
+            <div class="two-col">
+              <div class="field-group"><div class="field-label">Fecha fin</div><input class="field-input" type="date" id="avFechaFin" oninput="avPrevia()"></div>
               <div class="field-group"><div class="field-label">Hora fin</div><input class="field-input" type="time" id="avFin" oninput="avPrevia()"></div>
             </div>
+            <div class="exec-note" id="avRangoNota" style="margin:-4px 0 10px;">Para un aviso de un solo día deja la misma fecha de inicio y fin.</div>
             <div class="field-group"><div class="field-label">Mensaje</div><textarea class="field-input" id="avMensaje" rows="3" maxlength="600" oninput="avPrevia()" placeholder="Ej: Banco cerrado por inventario; las vueltas a bancos salen después de las 13:00."></textarea></div>
             <button class="btn btn-primary" id="btnAvPublicar" onclick="publicarAviso()"><svg class=ic><use href=#i-send></use></svg> Publicar aviso</button>
             <button class="btn btn-secondary" id="btnAvCancelar" style="display:none;" onclick="cancelarEdicionAviso()">Cancelar edición</button>
@@ -6657,27 +6661,57 @@ function cerrarMapaSolicitante(soloDetener){
 }
 
 // ── 3. AVISOS LOGÍSTICOS ──
-const AVISOS={unsubAdmin:null,admin:[],pendientes:[],editId:null,filtro:'activos'};
+const AVISOS={unsubAdmin:null,admin:[],pendientes:[],editId:null,filtro:'activos',iniPrev:''};
 const AVISOS_HIST_DIAS=60;
+// Fase 4.12: vigencia por rango. Avisos anteriores (solo `fecha`) = un día: fechaInicio = fechaFin = fecha.
+function avisoRango(a){
+  const fi=(a&&(a.fechaInicio||a.fecha))||'';
+  return {fi,hi:(a&&a.horaInicio)||'',ff:(a&&a.fechaFin)||fi,hf:(a&&a.horaFin)||'',legado:!(a&&a.fechaFin)};
+}
+// Clave comparable 'YYYY-MM-DD HH:MM' en hora local (nunca UTC)
+function avisoClave(f,h){return f&&h?f+' '+h:'';}
+function ahoraClaveLocal(){const d=new Date();return hoyLocalISO()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+// Texto del rango: un día = "2026-12-22 · 08:00 – 12:00"; varios = "Del 2026-12-22 12:28 al 2027-01-01 19:00"
+function avisoRangoTxt(a){
+  const r=avisoRango(a);
+  if(r.fi&&r.ff&&r.ff!==r.fi)return 'Del '+r.fi+' '+(r.hi||'--:--')+' al '+r.ff+' '+(r.hf||'--:--');
+  return (r.fi?r.fi+' · ':'')+(r.hi||'--:--')+' – '+(r.hf||'--:--');
+}
 function avisoVigenteAhora(a,unidad,sinUnidad){
   if(!a||a.activo===false||a.eliminado)return false;
-  const ahora=new Date();
-  if(a.fecha!==cronFechaStr(ahora))return false;
   if(!sinUnidad&&a.unidad!=='TODAS'&&normUnidadId(a.unidad)!==normUnidadId(unidad))return false;
-  const m=ahora.getHours()*60+ahora.getMinutes();
-  const ini=minutosDelDia(a.horaInicio),fin=minutosDelDia(a.horaFin);
-  if(ini==null||fin==null)return false;
-  return fin>=ini?(m>=ini&&m<=fin):(m>=ini||m<=fin);
+  const r=avisoRango(a);
+  if(!r.fi||minutosDelDia(r.hi)==null||minutosDelDia(r.hf)==null)return false;
+  const hoy=hoyLocalISO();
+  // Aviso previo de un solo día con hora fin menor a la de inicio: se conserva su lógica original
+  if(r.legado&&r.hf<r.hi){
+    if(r.fi!==hoy)return false;
+    const d=new Date(),m=d.getHours()*60+d.getMinutes();
+    return m>=minutosDelDia(r.hi)||m<=minutosDelDia(r.hf);
+  }
+  const ahora=ahoraClaveLocal();
+  return ahora>=avisoClave(r.fi,r.hi)&&ahora<=avisoClave(r.ff,r.hf);
+}
+// Último día de vigencia (para historial: Activo / Programado / Pasado)
+function avisoFinDia(a){return avisoRango(a).ff;}
+// Fase 4.12: al cambiar la fecha de inicio, la de fin la sigue si estaba vacía, igual o antes
+function syncFechaFinAviso(){
+  const i=document.getElementById('avFecha'),f=document.getElementById('avFechaFin');
+  if(!i||!f)return;
+  if(!f.value||f.value<i.value||f.value===AVISOS.iniPrev)f.value=i.value;
+  f.min=i.value||'';
+  AVISOS.iniPrev=i.value;
 }
 function avisosConfirmados(){
   try{return JSON.parse(sessionStorage.getItem('riq_avisos_ok')||'[]');}catch(e){return [];}
 }
-// Consulta (una sola where) los avisos de hoy y muestra el modal si hay vigentes sin confirmar
+// Consulta (una sola where) los avisos que siguen vigentes hoy o después y muestra el modal si hay vigentes sin confirmar
 async function revisarAvisosLogisticos(unidad){
   if(!window.db||!window.fbFns)return;
   const{collection,query,where,getDocs}=window.fbFns;
   try{
-    const snap=await getDocs(query(collection(window.db,'avisos_logisticos'),where('fechaPublica','==',cronFechaStr(new Date()))));
+    // Fase 4.12: fechaPublica = último día de vigencia, así un aviso de varios días sigue apareciendo (una sola where)
+    const snap=await getDocs(query(collection(window.db,'avisos_logisticos'),where('fechaPublica','>=',hoyLocalISO())));
     const ok=avisosConfirmados();
     const vig=snap.docs.map(d=>({id:d.id,...d.data()})).filter(a=>!ok.includes(a.id)&&avisoAlcance(a)==='todos'&&avisoVigenteAhora(a,unidad));
     if(!vig.length)return;
@@ -6724,42 +6758,47 @@ function detenerAvisosAdmin(){
 function renderAvisosAdmin(){
   const el=document.getElementById('avisosAdminList');
   if(!el)return;
-  const hoy=cronFechaStr(new Date());
+  const hoy=hoyLocalISO(),ahoraK=ahoraClaveLocal();
   const f=AVISOS.filtro;
-  const esActivo=a=>a.activo!==false&&a.fecha>=hoy;
+  const finK=a=>{const r=avisoRango(a);return avisoClave(r.ff,r.hf);};
+  const iniK=a=>{const r=avisoRango(a);return avisoClave(r.fi,r.hi);};
+  const esActivo=a=>a.activo!==false&&avisoFinDia(a)>=hoy;
   const lista=AVISOS.admin.filter(a=>!a.eliminado&&(f==='todos'||(f==='activos'?esActivo(a):!esActivo(a))))
-    .sort((a,b)=>f==='activos'?(a.fecha+a.horaInicio).localeCompare(b.fecha+b.horaInicio):(b.fecha+b.horaInicio).localeCompare(a.fecha+a.horaInicio));
+    .sort((a,b)=>f==='activos'?iniK(a).localeCompare(iniK(b)):iniK(b).localeCompare(iniK(a)));
   el.innerHTML=lista.length?lista.map(a=>{
     const vigente=avisoVigenteAhora(a,null,true);
-    const estado=a.activo===false?['Retirado','av-st-off']:vigente?['Vigente','av-st-on']:a.fecha>=hoy?['Programado','av-st-prog']:['Pasado','av-st-off'];
+    const estado=a.activo===false?['Retirado','av-st-off']:vigente?['Vigente','av-st-on']:iniK(a)>ahoraK?['Programado','av-st-prog']:['Pasado','av-st-off'];
     const interno=avisoAlcance(a)==='interno';
     return '<div class="aviso-item av-hist'+(AVISOS.editId===a.id?' av-editando':'')+'"><div class="aviso-meta">'
       +'<span class="av-alc '+(interno?'int':'pub')+'">'+(interno?'Interno':'Pantalla de todos')+'</span>'
       +(a.unidad==='TODAS'?'<span class="bu-tag bu-otros">Todas</span>':unidadTagHTML({unidadNegocio:a.unidad}))
-      +'<span>'+ic('calendar')+' '+escAttr(a.fecha)+' · '+escAttr(a.horaInicio)+' – '+escAttr(a.horaFin)+'</span>'
+      +'<span class="av-rango">'+ic('calendar')+' '+escAttr(avisoRangoTxt(a))+'</span>'
       +'<span class="av-st '+estado[1]+'">'+estado[0]+'</span></div>'
       +'<div class="aviso-msg">'+escAttr(a.mensaje)+'</div>'
       +'<div class="av-quien">'+escAttr(a.creadoPor||'Coordinación')+(a.editadoEn?' · editado por '+escAttr(a.editadoPor||'Coordinación'):'')+'</div>'
       +'<div class="av-btns">'
       +'<button class="sol-btn" onclick="repetirAviso(\''+a.id+'\')">'+ic('refresh')+' Repetir</button>'
-      +(a.fecha>=hoy?'<button class="sol-btn" onclick="editarAviso(\''+a.id+'\')">'+ic('pencil')+' Editar</button>':'')
-      +(a.activo!==false&&a.fecha>=hoy?'<button class="btn-cancel" onclick="retirarAviso(\''+a.id+'\')">'+ic('ban')+' Retirar</button>':'')
+      +(avisoFinDia(a)>=hoy?'<button class="sol-btn" onclick="editarAviso(\''+a.id+'\')">'+ic('pencil')+' Editar</button>':'')
+      +(a.activo!==false&&finK(a)>=ahoraK?'<button class="btn-cancel" onclick="retirarAviso(\''+a.id+'\')">'+ic('ban')+' Retirar</button>':'')
       +'<button class="btn-cancel" onclick="eliminarAviso(\''+a.id+'\')">'+ic('trash')+' Eliminar</button>'
       +'</div></div>';
   }).join(''):'<div style="font-size:12px;color:var(--text-muted);">'+(f==='activos'?'Sin avisos activos ni programados.':f==='pasados'?'Sin avisos pasados en los últimos '+AVISOS_HIST_DIAS+' días.':'Sin avisos en los últimos '+AVISOS_HIST_DIAS+' días.')+'</div>';
 }
 async function publicarAviso(){
   const a=leerFormAviso();
-  if(!a.fecha){showToast('Indica la fecha del aviso','warn');return;}
-  if(a.fecha<cronFechaStr(new Date())){showToast('La fecha del aviso ya pasó','warn');return;}
-  if(!a.horaInicio||!a.horaFin){showToast('Indica hora de inicio y hora de fin','warn');return;}
-  if(a.horaInicio===a.horaFin){showToast('La hora de fin debe ser distinta a la de inicio','warn');return;}
+  if(!a.fecha){showToast('Indica la fecha de inicio del aviso','warn');return;}
+  if(!a.horaInicio){showToast('Indica la hora de inicio','warn');return;}
+  if(!a.fechaFin){showToast('Indica la fecha de fin del aviso','warn');return;}
+  if(!a.horaFin){showToast('Indica la hora de fin','warn');return;}
+  if(a.fecha<hoyLocalISO()&&!AVISOS.editId){showToast('La fecha de inicio ya pasó','warn');return;}
+  if(avisoClave(a.fechaFin,a.horaFin)<=avisoClave(a.fecha,a.horaInicio)){showToast('La fecha y hora de fin deben ser posteriores a la fecha y hora de inicio','warn');return;}
+  if(avisoClave(a.fechaFin,a.horaFin)<=ahoraClaveLocal()){showToast('La fecha y hora de fin ya pasaron','warn');return;}
   if(a.mensaje.length<5){showToast('Escribe el mensaje del aviso','warn');return;}
   if(!window.db||!window.fbFns){showToast('Sin conexión','warn');return;}
   const{collection,addDoc,doc,updateDoc}=window.fbFns;
   const quien=APP.user?.name||'Coordinación';
-  const data={unidad:a.unidad,fecha:a.fecha,horaInicio:a.horaInicio,horaFin:a.horaFin,mensaje:a.mensaje.slice(0,600),
-    alcance:a.alcance,fechaPublica:a.alcance==='todos'?a.fecha:null};
+  const data={unidad:a.unidad,fecha:a.fecha,fechaInicio:a.fecha,fechaFin:a.fechaFin,horaInicio:a.horaInicio,horaFin:a.horaFin,mensaje:a.mensaje.slice(0,600),
+    alcance:a.alcance,fechaPublica:a.alcance==='todos'?a.fechaFin:null};
   try{
     if(AVISOS.editId){
       await updateDoc(doc(window.db,'avisos_logisticos',AVISOS.editId),{...data,editadoEn:new Date().toISOString(),editadoPor:quien});
@@ -6775,22 +6814,23 @@ async function publicarAviso(){
 // ── Fase 4.3: alcance, vista previa, repetir / editar / eliminar ──
 function avisoAlcance(a){return a&&a.alcance==='interno'?'interno':'todos';}
 // Campos que las reglas exigen coherentes en toda actualización (también en avisos previos a la Fase 4.3)
-function avisoNorm(a){const al=avisoAlcance(a);return {alcance:al,fechaPublica:al==='todos'?a.fecha:null};}
+function avisoNorm(a){const al=avisoAlcance(a);return {alcance:al,fechaPublica:al==='todos'?avisoFinDia(a):null};}
 function avisoItemHTML(a){
   return '<div class="aviso-item"><div class="aviso-meta">'
     +(a.unidad==='TODAS'?'<span class="bu-tag bu-otros">Todas las unidades</span>':unidadTagHTML({unidadNegocio:a.unidad}))
-    +'<span>'+ic('clock')+' '+escAttr(a.horaInicio||'--:--')+' – '+escAttr(a.horaFin||'--:--')+'</span></div>'
+    +'<span>'+ic('clock')+' '+escAttr(avisoRango(a).ff!==avisoRango(a).fi?avisoRangoTxt(a):(a.horaInicio||'--:--')+' – '+(a.horaFin||'--:--'))+'</span></div>'
     +'<div class="aviso-msg">'+escAttr(a.mensaje)+'</div></div>';
 }
 function leerFormAviso(){
   const v=id=>(document.getElementById(id)?.value||'');
   const r=document.querySelector('input[name="avAlcance"]:checked');
-  return {unidad:v('avUnidad')||'TODAS',fecha:v('avFecha'),horaInicio:v('avInicio'),horaFin:v('avFin'),
+  return {unidad:v('avUnidad')||'TODAS',fecha:v('avFecha'),fechaInicio:v('avFecha'),fechaFin:v('avFechaFin'),horaInicio:v('avInicio'),horaFin:v('avFin'),
     mensaje:v('avMensaje').trim(),alcance:r&&r.value==='interno'?'interno':'todos'};
 }
-function llenarFormAviso(a,fecha){
+function llenarFormAviso(a,fecha,fechaFin){
   const set=(id,val)=>{const e=document.getElementById(id);if(e)e.value=val||'';};
-  set('avUnidad',a.unidad||'TODAS');set('avFecha',fecha);set('avInicio',a.horaInicio);set('avFin',a.horaFin);set('avMensaje',a.mensaje);
+  set('avUnidad',a.unidad||'TODAS');set('avFecha',fecha);set('avFechaFin',fechaFin||fecha);AVISOS.iniPrev=fecha;
+  const ff=document.getElementById('avFechaFin');if(ff)ff.min=fecha||'';set('avInicio',a.horaInicio);set('avFin',a.horaFin);set('avMensaje',a.mensaje);
   const al=avisoAlcance(a);
   document.querySelectorAll('input[name="avAlcance"]').forEach(r=>{r.checked=r.value===al;});
 }
@@ -6814,10 +6854,13 @@ function avPrevia(){
     +'<label class="chk-row" style="margin:10px 0 12px;"><input type="checkbox" disabled> Leí y entendí las indicaciones de logística</label>'
     +'<button class="btn btn-primary" disabled>Continuar</button></div>'
     +'<div class="av-prev-nota">Se muestra a '+(a.unidad==='TODAS'?'todas las unidades':'la unidad '+escAttr(unidadNombre(a.unidad)))
-    +(a.fecha?' el '+escAttr(a.fecha):'')+(a.horaInicio&&a.horaFin?' de '+escAttr(a.horaInicio)+' a '+escAttr(a.horaFin):'')+'.</div>';
+    +(a.fecha&&a.fechaFin&&a.fechaFin!==a.fecha
+      ?' '+escAttr(avisoRangoTxt(a).replace(/^Del /,'del '))
+      :(a.fecha?' el '+escAttr(a.fecha):'')+(a.horaInicio&&a.horaFin?' de '+escAttr(a.horaInicio)+' a '+escAttr(a.horaFin):''))+'.</div>';
 }
 function prepararFormAvisos(){
-  const f=document.getElementById('avFecha');if(f&&!f.value)f.value=cronFechaStr(new Date());
+  const f=document.getElementById('avFecha');if(f&&!f.value)f.value=hoyLocalISO();
+  syncFechaFinAviso();
   avPrevia();
 }
 function filtroAvisos(f){
@@ -6828,14 +6871,19 @@ function filtroAvisos(f){
 function repetirAviso(id){
   const a=AVISOS.admin.find(x=>x.id===id);if(!a)return;
   AVISOS.editId=null;
-  llenarFormAviso(a,cronFechaStr(new Date()));
+  // Conserva la duración en días del aviso original a partir de hoy
+  const r=avisoRango(a),hoy=hoyLocalISO();
+  const dias=Math.max(0,Math.round((new Date(r.ff+'T12:00:00')-new Date(r.fi+'T12:00:00'))/86400000));
+  const fin=new Date(hoy+'T12:00:00');fin.setDate(fin.getDate()+dias);
+  llenarFormAviso(a,hoy,fechaLocalISO(fin));
   modoFormAviso();
   showToast('Aviso copiado con fecha de hoy. Revisa y publica.','info');
 }
 function editarAviso(id){
   const a=AVISOS.admin.find(x=>x.id===id);if(!a)return;
   AVISOS.editId=id;
-  llenarFormAviso(a,a.fecha);
+  const r=avisoRango(a);
+  llenarFormAviso(a,r.fi,r.ff);
   modoFormAviso();
 }
 function cancelarEdicionAviso(){
@@ -6863,14 +6911,17 @@ async function eliminarAviso(id){
     showToast('Aviso eliminado','info');
   }catch(e){console.error(e);showToast('No se pudo eliminar','warn');}
 }
-// Mensajeros (equipo interno): avisos vigentes de hoy, internos y para todos
+// Mensajeros (equipo interno): avisos vigentes ahora (de un día o de varios), internos y para todos
 async function cargarAvisosMensajero(){
   const el=document.getElementById('mAvisos');
   if(!el||APP.role!=='mensajero'||!window.db||!window.fbFns)return;
   const{collection,query,where,getDocs}=window.fbFns;
   try{
-    const snap=await getDocs(query(collection(window.db,'avisos_logisticos'),where('fecha','==',cronFechaStr(new Date()))));
-    const vig=snap.docs.map(d=>({id:d.id,...d.data()})).filter(a=>avisoVigenteAhora(a,null,true));
+    // Fase 4.12: dos consultas de una sola where: avisos de hoy (incluye los previos sin rango) y los de varios días aún vigentes
+    const hoy=hoyLocalISO(),col=collection(window.db,'avisos_logisticos');
+    const [s1,s2]=await Promise.all([getDocs(query(col,where('fecha','==',hoy))),getDocs(query(col,where('fechaFin','>=',hoy)))]);
+    const porId={};[...s1.docs,...s2.docs].forEach(d=>{porId[d.id]={id:d.id,...d.data()};});
+    const vig=Object.values(porId).filter(a=>avisoVigenteAhora(a,null,true));
     el.innerHTML=vig.length?'<div class="m-avisos"><div class="tl-sub" style="margin-top:0;">'+ic('megaphone')+' Avisos de logística</div>'
       +vig.map(a=>(avisoAlcance(a)==='interno'?'<span class="av-alc int">Interno</span>':'')+avisoItemHTML(a)).join('')+'</div>':'';
   }catch(e){console.warn('avisos mensajero:',e);}
