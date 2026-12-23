@@ -581,6 +581,48 @@ service cloud.firestore {
     // {mensajeroId}_{YYYY-MM-DD}: sedes donde opera ese día, aparte de su unidad base.
     // Todos los usuarios activos leen (el solicitante ve quién cubre su unidad);
     // solo Coordinación escribe. Se conserva para auditoría (sin borrado).
+    // ---------- notificaciones (Fase 4.10: historial de avisos, 15 días) ----------
+    // Un solo destinatario por aviso: destUid (solicitante), destMensajeroId (mensajero)
+    // o destRol 'coordinacion'. Lo lee su destinatario (Coordinación lee todas para limpiar);
+    // el destinatario solo marca leída; los avisos de chat (chat_<folio>_<dest>) se reescriben
+    // con el mismo destino; Coordinación borra solo los de más de 15 días.
+    match /notificaciones/{nid} {
+      allow read: if isCoord()
+        || (activo() && resource.data.get('destUid', '') == request.auth.uid)
+        || (isMensajero() && resource.data.get('destMensajeroId', '') == miMensajeroId());
+      allow create: if activo() && isValidNotificacion(request.resource.data);
+      allow update: if (esDestinatarioNotif()
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leida', 'leidaEn'])
+                        && request.resource.data.leida == true)
+        || (activo() && nid.matches('chat_.+')
+            && resource.data.tipo == 'chat' && request.resource.data.tipo == 'chat'
+            && isValidNotificacion(request.resource.data)
+            && request.resource.data.get('destUid', null) == resource.data.get('destUid', null)
+            && request.resource.data.get('destMensajeroId', null) == resource.data.get('destMensajeroId', null)
+            && request.resource.data.get('destRol', null) == resource.data.get('destRol', null));
+      allow delete: if isCoord() && resource.data.creadoTs is timestamp
+        && resource.data.creadoTs < request.time - duration.value(15, 'd');
+    }
+    function esDestinatarioNotif() {
+      return (isCoord() && resource.data.get('destRol', '') == 'coordinacion')
+        || (activo() && resource.data.get('destUid', '') == request.auth.uid)
+        || (isMensajero() && resource.data.get('destMensajeroId', '') == miMensajeroId());
+    }
+    function isValidNotificacion(d) {
+      return d.keys().hasOnly(['tipo', 'solId', 'folio', 'texto', 'leida', 'creadoEn', 'creadoTs', 'destUid', 'destMensajeroId', 'destRol'])
+        && d.keys().hasAll(['tipo', 'texto', 'leida', 'creadoEn', 'creadoTs'])
+        && d.tipo in ['asignada', 'tomada', 'autorizada', 'rechazada', 'bolsa', 'por_autorizar', 'chat']
+        && d.texto is string && d.texto.size() > 0 && d.texto.size() <= 200
+        && d.leida == false
+        && d.creadoEn is string
+        && d.creadoTs == request.time
+        && (!('folio' in d) || (d.folio is string && d.folio.size() <= 40))
+        && (!('solId' in d) || d.solId == null || (d.solId is string && d.solId.size() <= 60))
+        && ((('destUid' in d) && d.destUid is string && !('destMensajeroId' in d) && !('destRol' in d))
+            || (!('destUid' in d) && ('destMensajeroId' in d) && d.destMensajeroId is string && !('destRol' in d))
+            || (!('destUid' in d) && !('destMensajeroId' in d) && d.get('destRol', '') == 'coordinacion'));
+    }
+
     match /sedes_activas/{docId} {
       allow read: if activo();
       allow create, update: if isCoord()

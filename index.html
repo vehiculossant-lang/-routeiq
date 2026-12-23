@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.22-v2-fase4-9';
+window.APP_VERSION='2026.12.22-v2-fase4-10';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1316,6 +1316,36 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
 .fecha-modo .timer-opt{height:40px;display:flex;align-items:center;justify-content:center;gap:6px;}
 .hora-input{height:40px;padding:6px 10px;font-family:var(--mono);font-size:14px;font-weight:700;border-radius:var(--radius-sm);}
 .nav-item{position:relative;}
+.pw-wrap{position:relative;}
+.pw-wrap .field-input{padding-right:44px;}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;background:transparent;color:var(--text-muted);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;}
+.pw-eye:hover{color:var(--text-primary);background:var(--iq-surface);}
+.h-bell{position:relative;background:transparent;border:1px solid var(--iq-border2);border-radius:20px;padding:4px 8px;cursor:pointer;color:var(--text-secondary);display:inline-flex;align-items:center;}
+.h-bell-n{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;font-family:var(--mono);display:none;align-items:center;justify-content:center;}
+.notif-acc{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px;}
+.notif-list{display:flex;flex-direction:column;gap:6px;}
+.notif-item{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--iq-border);border-radius:10px;background:#fff;cursor:pointer;text-align:left;font-family:var(--font);width:100%;}
+.notif-item.nueva{border-color:rgba(5,150,105,.4);background:var(--iq-green-pale);}
+.notif-item .ic{flex-shrink:0;margin-top:2px;color:var(--iq-green);}
+.notif-txt{flex:1;min-width:0;font-size:12.5px;line-height:1.4;color:var(--text-primary);}
+.notif-meta{font-size:10.5px;color:var(--text-muted);font-family:var(--mono);margin-top:2px;}
+.notif-leer{border:1px solid var(--iq-border2);background:#fff;border-radius:8px;font-size:10.5px;padding:3px 7px;cursor:pointer;color:var(--text-secondary);white-space:nowrap;font-family:var(--font);}
+.notif-vacio{font-size:12.5px;color:var(--text-muted);text-align:center;padding:18px 8px;}
+.u-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px;}
+.u-chip{border:1px solid var(--iq-border2);background:#fff;border-radius:999px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--text-secondary);font-family:var(--font);display:inline-flex;gap:5px;align-items:center;}
+.u-chip b{font-family:var(--mono);font-size:10.5px;color:var(--text-muted);}
+.u-chip.sel{background:var(--iq-green);border-color:var(--iq-green);color:#fff;}
+.u-chip.sel b{color:#fff;}
+.sols-sec{border:1px solid var(--iq-border);border-radius:12px;background:var(--iq-surface2);padding:12px;margin-bottom:14px;}
+.sols-sec-tit{font-size:14px;font-weight:800;display:flex;gap:6px;align-items:center;margin-bottom:8px;}
+.sols-otras summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--text-secondary);padding:6px 0;}
+.gc-arr{border:1px solid rgba(217,119,6,.35);background:var(--amber-pale);border-radius:10px;padding:6px 10px;margin:0 0 10px;}
+.gc-arr summary{cursor:pointer;font-size:12.5px;font-weight:800;color:#92400E;display:flex;gap:6px;align-items:center;}
+.gc-arr-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:220px;overflow-y:auto;}
+.gc-arr-item{display:flex;flex-direction:column;gap:2px;}
+.gc-arr-f{font-size:10px;font-family:var(--mono);color:#92400E;}
+.gc-mas-carril{position:absolute;right:2px;z-index:3;border:1px solid var(--iq-border2);background:#0F172A;color:#fff;border-radius:999px;font-size:10.5px;font-weight:800;padding:2px 8px;cursor:pointer;font-family:var(--font);}
+.gc-tg-dia .gc-head,.gc-tg-dia .gc-body{grid-template-columns:52px minmax(440px,1fr);min-width:492px;}
 .nav-badge{position:absolute;top:0;left:calc(50% + 6px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;font-family:var(--mono);display:inline-flex;align-items:center;justify-content:center;line-height:1;}
 .chat-badge{min-width:17px;height:17px;padding:0 5px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;font-family:var(--mono);display:inline-flex;align-items:center;justify-content:center;margin-left:4px;line-height:1;}
 .chat-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:600;display:none;align-items:center;gap:10px;max-width:min(92vw,460px);background:#0F172A;color:#fff;padding:10px 12px;border-radius:12px;box-shadow:var(--shadow-lg);font-size:12.5px;}
@@ -1594,6 +1624,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <div class="h-right">
       <span class="h-clock" id="hClock">--:--</span>
       <span class="h-badge admin" id="hBadge" style="display:none;"></span>
+      <button class="h-bell" id="hBell" style="display:none;" onclick="abrirNotificaciones()" aria-label="Notificaciones" title="Notificaciones"><svg class=ic><use href=#i-bell></use></svg><span class="h-bell-n" id="hBellN"></span></button>
       <button class="h-logout" id="hLogout" style="display:none;" onclick="logout()">Salir</button>
     </div>
   </div>
@@ -1655,7 +1686,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         </div>
         <div class="login-card">
           <div class="field-group"><div class="field-label">Correo o teléfono</div><input class="field-input" type="text" id="loginId" autocomplete="username" maxlength="80" placeholder="nombre@correo.com o 10 dígitos"></div>
-          <div class="field-group"><div class="field-label">Contraseña</div><input class="field-input" type="password" id="loginPass" autocomplete="current-password" maxlength="100" placeholder="Tu contraseña" onkeydown="if(event.key==='Enter')iniciarSesion()"></div>
+          <div class="field-group"><div class="field-label">Contraseña</div><div class="pw-wrap"><input class="field-input" type="password" id="loginPass" autocomplete="current-password" maxlength="100" placeholder="Tu contraseña" onkeydown="if(event.key==='Enter')iniciarSesion()"><button type="button" class="pw-eye" aria-label="Mostrar contraseña" title="Mostrar contraseña" onclick="togglePw('loginPass',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
           <div class="login-error" id="loginError"></div>
           <button class="btn btn-primary" id="btnLogin" onclick="iniciarSesion()"><svg class=ic><use href=#i-lock></use></svg> Iniciar sesión</button>
           <button class="btn btn-secondary" onclick="abrirRegistro()"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</button>
@@ -1679,8 +1710,8 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
         <div class="field-group"><div class="field-label">Nombre completo</div><input class="field-input" type="text" id="regNombre" maxlength="60" autocomplete="name" placeholder="Nombre y apellido"></div>
         <div class="field-group"><div class="field-label">Correo o teléfono (será tu usuario)</div><input class="field-input" type="text" id="regId" maxlength="80" autocomplete="username" placeholder="nombre@correo.com o 10 dígitos"></div>
         <div class="two-col">
-          <div class="field-group"><div class="field-label">Contraseña</div><input class="field-input" type="password" id="regPass" maxlength="100" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div>
-          <div class="field-group"><div class="field-label">Repite la contraseña</div><input class="field-input" type="password" id="regPass2" maxlength="100" autocomplete="new-password"></div>
+          <div class="field-group"><div class="field-label">Contraseña</div><div class="pw-wrap"><input class="field-input" type="password" id="regPass" maxlength="100" autocomplete="new-password" placeholder="Mínimo 8 caracteres"><button type="button" class="pw-eye" aria-label="Mostrar contraseña" title="Mostrar contraseña" onclick="togglePw('regPass',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
+          <div class="field-group"><div class="field-label">Repite la contraseña</div><div class="pw-wrap"><input class="field-input" type="password" id="regPass2" maxlength="100" autocomplete="new-password"><button type="button" class="pw-eye" aria-label="Mostrar contraseña" title="Mostrar contraseña" onclick="togglePw('regPass2',this)"><svg class=ic><use href=#i-eye></use></svg></button></div></div>
         </div>
         <div id="regSolicitante">
           <div class="field-group"><div class="field-label">Departamento / área</div><select class="field-input" id="regArea"><option value="">Selecciona tu departamento / área...</option></select></div>
@@ -2393,13 +2424,18 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
           <div class="section-label" style="color:var(--blue);"><svg class=ic><use href=#i-shield></use></svg> Programadas / Foráneas por autorizar <span id="autorizarCount"></span></div>
           <div id="autorizarList"></div>
         </div>
-        <div id="bolsaCoordWrap" style="display:none;margin-bottom:14px;">
-          <div class="section-label" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de Vueltas · por asignar <span id="bolsaCount"></span></div>
+        <div id="bolsaCoordWrap" class="sols-sec">
+          <div class="sols-sec-tit" style="color:var(--amber);"><svg class=ic><use href=#i-inbox></use></svg> Bolsa de vueltas (Sin asignar) <span id="bolsaCount"></span></div>
           <div id="bolsaAlerta" class="bolsa-alerta" style="display:none;"></div>
+          <div class="u-chips" id="bolsaUnidades"></div>
           <div id="adminBolsaList"></div>
         </div>
-        <div class="section-label">Todas las solicitudes</div>
-        <div class="sol-list" id="adminSolList"></div>
+        <div id="asigWrap" class="sols-sec">
+          <div class="sols-sec-tit"><svg class=ic><use href=#i-bike></use></svg> Con mensajero asignado <span id="asigCount"></span></div>
+          <div class="u-chips" id="asigUnidades"></div>
+          <div class="sol-list" id="adminSolList"></div>
+        </div>
+        <details class="sols-otras" id="otrasSolsWrap" style="display:none;"><summary>Otras: autoservicio, canceladas y sin mensajero fuera de la Bolsa <span id="otrasCount"></span></summary><div class="sol-list" id="adminOtrasList"></div></details>
       </div>
     </div>
 
@@ -2906,6 +2942,25 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
   </div>
 </div>
 
+<div class="modal-overlay" id="notifModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><svg class=ic><use href=#i-bell></use></svg> Notificaciones</div>
+    <div class="modal-sub">Historial de avisos de los últimos 15 días. Lo anterior se limpia solo.</div>
+    <div class="notif-acc"><span id="notifResumen" style="font-size:12px;color:var(--text-secondary);"></span><button class="btn-chat" id="btnNotifTodas" onclick="marcarTodasNotifLeidas()"><svg class=ic><use href=#i-check></use></svg> Marcar todas como leídas</button></div>
+    <div class="notif-list" id="notifList"></div>
+    <button class="btn btn-secondary" style="margin-top:10px;" onclick="closeModal('notifModal')">Cerrar</button>
+  </div>
+</div>
+<div class="modal-overlay" id="calMasModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title"><svg class=ic><use href=#i-calendar></use></svg> Vueltas en el mismo bloque</div>
+    <div class="modal-sub" id="calMasSub"></div>
+    <div class="gc-arr-list" id="calMasList" style="max-height:none;"></div>
+    <button class="btn btn-secondary" style="margin-top:10px;" onclick="closeModal('calMasModal')">Cerrar</button>
+  </div>
+</div>
 <div class="modal-overlay" id="chatModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
@@ -4118,6 +4173,7 @@ function tomarSolicitud(solId){
   if(!esp.ok){showToast(esp.motivo,'warn');return;}
 
   showToast('Solicitud tomada — ahora es tuya','info');
+  crearNotificacion(destSolicitante(sol),'tomada',sol,'Tu folio '+(sol.folio||sol.id)+' fue tomado de la Bolsa por '+APP.user.name+'.');
 
   if(window.db && window.fbFns){
     const{doc,updateDoc}=window.fbFns;
@@ -4552,6 +4608,7 @@ function aLoginOk(){
   listenAvisosAusenciaAdmin();
   listenNovedadesAdmin();
   listenSolicitudes();
+  listenNotificaciones();
   listenEstatus();
   listenAgendas();
   listenEventos();
@@ -4559,6 +4616,7 @@ function aLoginOk(){
   goTab('dash');
   setTimeout(loadAdminTE,2000);
   checkAutoArchive();
+  setTimeout(limpiarNotificacionesViejas, 4000);
   setTimeout(limpiarEventosPasados, 3000);
 }
 function renderAdminNav(){
@@ -4638,14 +4696,16 @@ function actualizarCampana(){
 function pintarCampana(){
   const pop=document.getElementById('tbPop');if(!pop)return;
   const c=conteosCampana();
-  pop.innerHTML=(c.cuentas||c.buzon||c.ausencias||c.autorizar||c.bolsa||c.chat)
+  const nn=(typeof notifNoLeidas==='function')?notifNoLeidas():0;
+  pop.innerHTML='<button type="button" onclick="abrirNotificaciones()">'+ic('bell')+'<span>Notificaciones (últimos 15 días)</span><strong>'+(nn?nn+' sin leer':'Ver')+'</strong></button>'
+   +((c.cuentas||c.buzon||c.ausencias||c.autorizar||c.bolsa||c.chat)
     ?(c.chat?'<button type="button" onclick="goTab(\'sols\')">'+ic('message')+'<span>Mensajes sin leer en chats de vueltas</span><strong>'+c.chat+'</strong></button>':'')
      +(c.bolsa?'<button type="button" onclick="goTab(\'sols\')">'+ic('inbox')+'<span>Vueltas en Bolsa por asignar'+(c.bolsaSinTurno?' ('+c.bolsaSinTurno+' sin mensajero en turno)':'')+'</span><strong>'+c.bolsa+'</strong></button>':'')
      +(c.autorizar?'<button type="button" onclick="goTab(\'sols\')">'+ic('shield')+'<span>Programadas / foráneas por autorizar</span><strong>'+c.autorizar+'</strong></button>':'')
      +(c.cuentas?'<button type="button" onclick="irRH(\'aprobar\')">'+ic('user-plus')+'<span>Cuentas por aprobar</span><strong>'+c.cuentas+'</strong></button>':'')
      +(c.ausencias?'<button type="button" onclick="irRH(\'te\')">'+ic('calendar')+'<span>Avisos de ausencia por revisar</span><strong>'+c.ausencias+'</strong></button>':'')
      +(c.buzon?'<button type="button" onclick="goTab(\'buzon\')">'+ic('message')+'<span>Mensajes nuevos del buzón</span><strong>'+c.buzon+'</strong></button>':'')
-    :'<div class="tb-pop-vacio">Sin notificaciones pendientes.</div>';
+    :'<div class="tb-pop-vacio">Sin pendientes por atender.</div>');
 }
 function toggleCampana(){
   const pop=document.getElementById('tbPop');if(!pop)return;
@@ -4733,6 +4793,11 @@ async function asignarMensajeroASolicitud(solId,mid,extra){
     avisarAsignacionEnChat(solId,(extra&&extra.chat?extra.chat+' ':'')+(reasig?'Reasignada':'Asignada')+' por Coordinación a '+m.name+'. Este chat sigue activo para notas y ubicación de recolección.');
   }
   if(loc){Object.assign(loc,data);loc.timeline=(loc.timeline||[]).concat(tlExtra,tl);}
+  if(loc){
+    const fol=loc.folio||solId;
+    crearNotificacion(destSolicitante(loc),(extra&&extra.notifTipo)||'asignada',loc,(extra&&extra.notifSol)||('Tu folio '+fol+' fue '+(reasig?'reasignado':'asignado')+' por Coordinación a '+m.name+'.'));
+    crearNotificacion({destMensajeroId:mid},'asignada',loc,'Nueva vuelta '+(reasig?'reasignada':'asignada')+' por Coordinación: '+fol+' · '+(loc.area||'')+(loc.hora?' · '+loc.hora+' hrs':'')+(loc.fechaProgramada?' · '+loc.fechaProgramada:''));
+  }
   showToast('Asignada a '+m.name,'ok');
   try{renderAdminSols();}catch(e){}
   try{if(document.getElementById('screen-admin-dash')?.classList.contains('active'))renderAdminDash();}catch(e){}
@@ -4753,6 +4818,7 @@ async function asignarApoyoOperativo(solId){
     catch(e){ console.error('apoyo operativo:',e); showToast('No se pudo asignar. Revisa la conexión.','warn'); return; }
   }
   const loc=(APP.solicitudes||[]).find(s=>s.id===solId); if(loc)Object.assign(loc,data);
+  if(loc)crearNotificacion(destSolicitante(loc),'asignada',loc,'Tu folio '+(loc.folio||solId)+' fue asignado por Coordinación.');
   showToast('Asignada a Apoyo Operativo / Paramédicos','ok');
   try{renderAdminSols();}catch(e){}
 }
@@ -4777,9 +4843,10 @@ function renderBolsaCoordinacion(bolsa){
   const el=document.getElementById('adminBolsaList');
   if(!wrap||!el)return;
   try{actualizarCampana();}catch(e){}
-  if(!bolsa.length){wrap.style.display='none';el.innerHTML='';return;}
   wrap.style.display='block';
   const cnt=document.getElementById('bolsaCount'); if(cnt)cnt.textContent='('+bolsa.length+')';
+  const ch=document.getElementById('bolsaUnidades');if(ch)ch.innerHTML=chipsUnidadHTML(bolsa,'bolsa');
+  if(!bolsa.length){const al0=document.getElementById('bolsaAlerta');if(al0)al0.style.display='none';el.innerHTML='<div class="empty-state"><p>Sin vueltas en la Bolsa.</p></div>';return;}
   const al=document.getElementById('bolsaAlerta');
   if(al){
     const sinT=bolsa.filter(s=>s.motivoBolsa==='sin_turno'||s.motivoBolsa==='sin_espacio_turno').length;
@@ -4788,7 +4855,9 @@ function renderBolsaCoordinacion(bolsa){
       +(urg?'<strong>'+urg+' urgente'+(urg!==1?'s':'')+' (Alta)</strong> por asignar.':'')+'</span>';
     al.style.display=(sinT||urg)?'flex':'none';
   }
-  el.innerHTML=bolsa.map(s=>{
+  const visibles=filtrarPorUnidad(bolsa,SOLSF.bolsa);
+  if(!visibles.length){el.innerHTML='<div class="empty-state"><p>Sin vueltas en la Bolsa para '+escAttr(unidadFiltroTxt(SOLSF.bolsa))+'.</p></div>';return;}
+  el.innerHTML=visibles.map(s=>{
     const u=unidadDeSolicitud(s);
     const prio=s.prioridad||'baja';
     return '<div class="bolsa-card '+(u?u.cls:'')+'">'
@@ -4948,17 +5017,43 @@ function calBloqueHTML(s,estilo,compacto){
     +'<span class="gc-u">'+escAttr(uTxt)+'</span></button>';
 }
 // Coloca los bloques del día en carriles para que no se encimen
+const CAL_MAX_CARRILES=3;
+CAL.grupos={};
 function calColumnaHTML(lista){
   const px=calPx(),minPx=CAL.vista==='dia'?CAL_MIN_PX.dia:CAL_MIN_PX.semana,minMin=Math.ceil((minPx+2)/px*60);
   const items=lista.map(s=>{const ini=minutosDelDia(horaDeSolicitud(s));const i=ini==null?0:ini;return {s,ini:i,fin:i+Math.max(30,minMin,Number(s.duracionEstimada)||durVueltaMin())};})
     .sort((a,b)=>a.ini-b.ini);
   let grupo=null;const grupos=[];
   items.forEach(it=>{if(!grupo||it.ini>=grupo.fin){grupo={fin:it.fin,items:[]};grupos.push(grupo);}grupo.items.push(it);grupo.fin=Math.max(grupo.fin,it.fin);});
-  grupos.forEach(g=>{const carriles=[];g.items.forEach(it=>{let l=carriles.findIndex(f=>f<=it.ini);if(l<0){l=carriles.length;carriles.push(0);}carriles[l]=it.fin;it.l=l;});g.items.forEach(it=>{it.n=carriles.length;});});
-  return items.map(it=>{
+  // Más de 3 vueltas en el mismo bloque: se muestran 3 carriles y el resto en "+N más"
+  let masHTML='';
+  grupos.forEach(g=>{const carriles=[];g.items.forEach(it=>{let l=carriles.findIndex(f=>f<=it.ini);if(l<0){l=carriles.length;carriles.push(0);}carriles[l]=it.fin;it.l=l;});
+    const n=Math.min(carriles.length,CAL_MAX_CARRILES);g.items.forEach(it=>{it.n=n;it.oculta=it.l>=CAL_MAX_CARRILES;});
+    const ocultas=g.items.filter(it=>it.oculta);
+    if(ocultas.length){
+      const gid='g'+Object.keys(CAL.grupos).length;
+      CAL.grupos[gid]=g.items.map(it=>it.s.id);
+      const top=g.items[0].ini/60*px;
+      masHTML+='<button type="button" class="gc-mas-carril" style="top:'+(top+2).toFixed(1)+'px" title="Ver las '+g.items.length+' vueltas de este bloque" onclick="calVerGrupo(\''+gid+'\')">+'+ocultas.length+' más</button>';
+    }});
+  return items.filter(it=>!it.oculta).map(it=>{
     const top=it.ini/60*px,alto=Math.max(minPx,Math.min(24*60-it.ini,it.fin-it.ini)/60*px-2);
     return calBloqueHTML(it.s,'top:'+top.toFixed(1)+'px;'+(CAL.vista==='dia'?'min-height':'height')+':'+alto.toFixed(1)+'px;left:calc('+(it.l*100/it.n).toFixed(3)+'% + 2px);width:calc('+(100/it.n).toFixed(3)+'% - 4px);');
-  }).join('');
+  }).join('')+masHTML;
+}
+function calVerGrupo(gid){
+  const ids=CAL.grupos[gid]||[];
+  const todas=[...(APP.solicitudes||[]),...((typeof IND!=='undefined'&&IND.archivo)||[])];
+  const l=ids.map(id=>todas.find(x=>x.id===id)).filter(Boolean);
+  const sub=document.getElementById('calMasSub');if(sub)sub.textContent=l.length+' vueltas coinciden en este bloque horario';
+  const el=document.getElementById('calMasList');if(el)el.innerHTML=l.map(x=>calBloqueHTML(x,'',true)).join('');
+  openModal('calMasModal');
+}
+// Vueltas sin cerrar de días anteriores: franja colapsable aparte (no entran a la cuadrícula)
+function calArrastradasHTML(lista){
+  if(!lista.length)return '';
+  return '<details class="gc-arr" id="gcArr"'+(CAL.arrAbierto?' open':'')+' ontoggle="CAL.arrAbierto=this.open"><summary>'+ic('refresh')+' Pendientes arrastradas de días anteriores ('+lista.length+')</summary>'
+    +'<div class="gc-arr-list">'+lista.map(x=>'<div class="gc-arr-item"><span class="gc-arr-f">Del '+escAttr(fechaCortaTxt(fechaVueltaStr(x)))+'</span>'+calBloqueHTML(x,'',true)+'</div>').join('')+'</div></details>';
 }
 function calEventosDia(ds){
   const lbl={evento:'Evento',traslado:'Traslado VIP',descanso:'Descanso',vacaciones:'Vacaciones',comision:'Comisión',guardia:'Guardia',ausencia:'Ausencia'};
@@ -5018,7 +5113,12 @@ function renderCronograma(){
   if(CAL.vista==='mes'){wrap.innerHTML=calMesHTML(porDia);return;}
   const dias=CAL.vista==='dia'?[new Date(b)]:Array.from({length:7},(_,i)=>calSumar(calLunes(b),i));
   const scrollPrevio=document.getElementById('gcScroll')?.scrollTop;
-  wrap.innerHTML=calRejillaHTML(dias,porDia);
+  // Fase 4.10: la cuadrícula muestra solo las vueltas de esa fecha; las arrastradas van en su franja
+  CAL.grupos={};
+  const arrastradas=[];
+  dias.forEach(d=>{const ds=cronFechaStr(d);const l=porDia[ds]||[];const arr=l.filter(vueltaArrastrada);if(arr.length){arrastradas.push(...arr);porDia[ds]=l.filter(x=>!vueltaArrastrada(x));}});
+  arrastradas.sort((x,y)=>(fechaVueltaStr(x)+horaDeSolicitud(x)).localeCompare(fechaVueltaStr(y)+horaDeSolicitud(y)));
+  wrap.innerHTML=calArrastradasHTML(arrastradas)+calRejillaHTML(dias,porDia);
   const sc=document.getElementById('gcScroll');
   if(sc){
     if(scrollPrevio!=null&&CAL.mismaVista)sc.scrollTop=scrollPrevio;
@@ -5116,7 +5216,9 @@ async function autorizarSolicitud(id){
   await asignarMensajeroASolicitud(id,mid,{
     fields:{autorizada:true,autorizacion:datosAutorizacion('autorizada',com),vehiculoAutorizado:veh},
     tl:[tlEntrada('autorizada',[vTxt?'Vehículo: '+vTxt:'',com].filter(Boolean).join(' · '))],
-    chat:'Coordinación autorizó esta vuelta programada.'+(vTxt?' Vehículo asignado: '+vTxt+'.':'')
+    chat:'Coordinación autorizó esta vuelta programada.'+(vTxt?' Vehículo asignado: '+vTxt+'.':''),
+    notifTipo:'autorizada',
+    notifSol:'Coordinación autorizó tu vuelta programada '+(((APP.solicitudes||[]).find(x=>x.id===id)||{}).folio||id)+'. Mensajero: '+MENSAJEROS_DATA[mid].name+(vTxt?' · Vehículo: '+vTxt:'')+(com?' · '+com:'')
   });
 }
 async function autorizacionABolsa(id){
@@ -5127,6 +5229,8 @@ async function autorizacionABolsa(id){
     await updateDoc(doc(window.db,'solicitudes',id),{status:'pendiente',pendienteAsignar:true,enviadaABolsa:true,autorizada:true,
       autorizacion:datosAutorizacion('bolsa',com),timeline:tlUnion(tlEntrada('autorizada','Pasa a Bolsa de Vueltas'+(com?' · '+com:'')),tlEntrada('bolsa'))});
   }catch(e){console.error(e);showToast('No se pudo actualizar','warn');return;}
+  {const s0=(APP.solicitudes||[]).find(x=>x.id===id)||{id};crearNotificacion(destSolicitante(s0),'autorizada',s0,'Coordinación autorizó tu vuelta programada '+(s0.folio||id)+'; el mensajero se asigna desde la Bolsa de Vueltas.'+(com?' '+com:''));
+   crearNotificacion(DEST_COORD,'bolsa',s0,'Vuelta programada '+(s0.folio||id)+' pasó a la Bolsa de Vueltas.');}
   showToast('Autorizada y enviada a la Bolsa de Vueltas','ok');
 }
 async function rechazarAutorizacion(id){
@@ -5140,20 +5244,26 @@ async function rechazarAutorizacion(id){
       autorizada:false,autorizacion:datosAutorizacion('rechazada',com),timeline:tlUnion(tlEntrada('rechazada',com))});
   }catch(e){console.error(e);showToast('No se pudo rechazar','warn');return;}
   avisarAsignacionEnChat(id,'Coordinación no autorizó esta vuelta programada: '+com);
+  {const s0=(APP.solicitudes||[]).find(x=>x.id===id)||{id};crearNotificacion(destSolicitante(s0),'rechazada',s0,'Coordinación no autorizó tu vuelta programada '+(s0.folio||id)+': '+com);}
   showToast('Solicitud rechazada','warn');
 }
 
-function renderAdminSols(){
-  const list=document.getElementById('adminSolList');
-  if(!list)return;
-  const bolsa=solsEnBolsa();
-  const porAut=solsPorAutorizar();
-  renderAutorizaciones(porAut);
-  renderBolsaCoordinacion(bolsa);
-  const resto=(APP.solicitudes||[]).filter(s=>!bolsa.includes(s)&&!porAut.includes(s)&&esVueltaReciente(s));
-  renderSolsVista();
-  if(!resto.length){list.innerHTML='<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-inbox></use></svg></div><p>Sin solicitudes aún</p></div>';return;}
-  list.innerHTML=resto.map(s=>{
+// Fase 4.10: Solicitudes en dos secciones (Bolsa / Con mensajero asignado), ambas por unidad
+const SOLSF={bolsa:'TODAS',asig:'TODAS'};
+const UNIDADES_FILTRO=['HES','HLF','CYMA','MMS','OTROS'];
+function unidadFiltroId(s){return normUnidadId(s.unidadNegocio||s.areaGroup)||'';}
+function unidadFiltroTxt(u){return u==='TODAS'?'Todas':(unidadNombre(u)||u);}
+function filtrarPorUnidad(lista,u){return u==='TODAS'?lista:lista.filter(s=>unidadFiltroId(s)===u);}
+function chipsUnidadHTML(lista,clave){
+  const sel=SOLSF[clave]||'TODAS';
+  return ['TODAS',...UNIDADES_FILTRO].map(u=>{
+    const n=u==='TODAS'?lista.length:lista.filter(s=>unidadFiltroId(s)===u).length;
+    return '<button type="button" class="u-chip'+(sel===u?' sel':'')+'" data-u="'+u+'" onclick="filtroSolsUnidad(\''+clave+'\',\''+u+'\')">'+escAttr(unidadFiltroTxt(u))+' <b>'+n+'</b></button>';
+  }).join('');
+}
+function filtroSolsUnidad(clave,u){SOLSF[clave]=['TODAS',...UNIDADES_FILTRO].includes(u)?u:'TODAS';renderAdminSols();}
+function tieneMensajeroAsignado(s){return !!(s.apoyoOperativo||(s.mensajeroId&&s.mensajeroId!=='admin'));}
+function solCardAdminHTML(s){
     const mName=escAttr(nombreAsignadoAdmin(s));
     const yaAsignado = s.mensajeroId && s.mensajeroId !== 'admin';
     const chatBtn = `<button class="btn-chat" onclick="abrirChat('${s.id}')">${ic('message')} Chat${chatBadgeHTML(s)}</button>`
@@ -5185,9 +5295,25 @@ function renderAdminSols(){
       ${!s.cancelada&&s.status!=='completada'?`<button class="btn-cancel" onclick="openCancel('${s.id}','${escAttr(s.area)}','${escAttr(s.hora)}')"><svg class=ic><use href=#i-ban></use></svg> Cancelar vuelta</button>`:''}</div>
       ${statusHtml}
     </div>`;
-  }).join('');
 }
-
+function renderAdminSols(){
+  const list=document.getElementById('adminSolList');
+  if(!list)return;
+  const bolsa=solsEnBolsa();
+  const porAut=solsPorAutorizar();
+  renderAutorizaciones(porAut);
+  renderBolsaCoordinacion(bolsa);
+  const resto=(APP.solicitudes||[]).filter(s=>!bolsa.includes(s)&&!porAut.includes(s)&&esVueltaReciente(s));
+  renderSolsVista();
+  const asig=resto.filter(tieneMensajeroAsignado), otras=resto.filter(s=>!tieneMensajeroAsignado(s));
+  const cnt=document.getElementById('asigCount');if(cnt)cnt.textContent='('+asig.length+')';
+  const ch=document.getElementById('asigUnidades');if(ch)ch.innerHTML=chipsUnidadHTML(asig,'asig');
+  const vis=filtrarPorUnidad(asig,SOLSF.asig);
+  list.innerHTML=vis.length?vis.map(solCardAdminHTML).join('')
+    :'<div class="empty-state"><div class="ei"><svg class=ic><use href=#i-inbox></use></svg></div><p>'+(asig.length?'Sin vueltas asignadas para '+escAttr(unidadFiltroTxt(SOLSF.asig))+'.':'Sin vueltas con mensajero asignado.')+'</p></div>';
+  const ow=document.getElementById('otrasSolsWrap'),ol=document.getElementById('adminOtrasList'),oc=document.getElementById('otrasCount');
+  if(ow&&ol){ow.style.display=otras.length?'block':'none';if(oc)oc.textContent='('+otras.length+')';ol.innerHTML=otras.map(solCardAdminHTML).join('');}
+}
 async function asignarSol(id){
   const sel=document.getElementById('ssel-'+id);
   if(!sel?.value){showToast('Selecciona mensajero','warn');return;}
@@ -5273,7 +5399,125 @@ async function enviarChat(){
     const solId=CHAT.solId;
     await addDoc(collection(window.db,'solicitudes',solId,'mensajes'),{autorRol:yo.rol,autorNombre:yo.nombre,texto,creadoEn:new Date().toISOString()});
     registrarMensajeChat(solId,yo.rol,texto);
+    notificarChat(solId,yo.rol,texto);
   }catch(e){console.error('enviarChat:',e);inp.value=texto;showToast('No se pudo enviar el mensaje','warn');}
+}
+// ════════════════════════════════════════════════════
+// FASE 4.10 — Notificaciones (historial de avisos, 15 días)
+// notificaciones/{id} = {tipo, solId, folio, texto, destUid | destMensajeroId | destRol:'coordinacion',
+//   leida, creadoEn ISO, creadoTs (hora del servidor)}. Una sola where por destinatario.
+// ════════════════════════════════════════════════════
+const NOTIF_DIAS=15;
+const NOTIFS={lista:[],unsub:null};
+const NOTIF_ICONO={asignada:'bike',tomada:'hand',autorizada:'shield',rechazada:'x-circle',bolsa:'inbox',por_autorizar:'calendar',chat:'message'};
+function corteNotif(){return new Date(Date.now()-NOTIF_DIAS*86400000).toISOString();}
+function destSolicitante(s){return s&&s.creadorUid&&s.creadaPorRol!=='coordinacion'?{destUid:s.creadorUid}:null;}
+function destMensajero(s){return s&&s.mensajeroId&&MENSAJEROS_DATA[s.mensajeroId]&&!s.apoyoOperativo?{destMensajeroId:s.mensajeroId}:null;}
+const DEST_COORD={destRol:'coordinacion'};
+function destClave(d){return d.destUid?'u_'+d.destUid:d.destMensajeroId?'m_'+d.destMensajeroId:'coord';}
+async function crearNotificacion(dest,tipo,s,texto,fija){
+  if(!dest||!window.db||!window.fbFns)return;
+  const{collection,addDoc,doc,setDoc,serverTimestamp}=window.fbFns;
+  const data={tipo,solId:s&&s.id?String(s.id):null,folio:String((s&&(s.folio||s.id))||'').slice(0,40),texto:String(texto||'').slice(0,200),
+    leida:false,creadoEn:new Date().toISOString(),creadoTs:serverTimestamp(),...dest};
+  try{
+    if(fija)await setDoc(doc(window.db,'notificaciones',fija),data);
+    else await addDoc(collection(window.db,'notificaciones'),data);
+  }catch(e){console.warn('notificación:',e);}
+}
+// Mensaje nuevo: una notificación por folio y destinatario (se reescribe, no se acumula)
+function notificarChat(solId,autorRol,texto){
+  const s=(APP.solicitudes||[]).find(x=>x.id===solId)||(CHAT.sol&&CHAT.sol.id===solId?CHAT.sol:null)||{id:solId};
+  const prev=String(texto||'').slice(0,120);
+  const dests=[];
+  if(autorRol!=='area')dests.push(destSolicitante(s));
+  if(autorRol!=='mensajero')dests.push(destMensajero(s));
+  if(autorRol!=='coordinacion')dests.push(DEST_COORD);
+  dests.filter(Boolean).forEach(d=>crearNotificacion(d,'chat',s,'Nuevo mensaje en el folio '+(s.folio||solId)+' ('+(CHAT_ROL_TXT[autorRol]||'')+'): '+prev,'chat_'+solId+'_'+destClave(d)));
+}
+function listenNotificaciones(){
+  if(!window.db||!window.fbFns)return;
+  const{collection,onSnapshot,query,where}=window.fbFns;
+  let w=null;
+  if(APP.role==='admin')w=where('destRol','==','coordinacion');
+  else if(APP.role==='mensajero'&&APP.user)w=where('destMensajeroId','==',APP.user.id);
+  else if(APP.role==='area'&&SESION.user)w=where('destUid','==',SESION.user.uid);
+  if(NOTIFS.unsub){NOTIFS.unsub();NOTIFS.unsub=null;}
+  NOTIFS.lista=[];
+  pintarCampanaNotif();
+  if(!w)return;
+  NOTIFS.unsub=onSnapshot(query(collection(window.db,'notificaciones'),w),snap=>{
+    NOTIFS.lista=snap.docs.map(d=>({id:d.id,...d.data()}));
+    pintarCampanaNotif();
+    if(document.getElementById('notifModal')?.classList.contains('open'))renderNotificaciones();
+  },e=>console.warn('listenNotificaciones:',e));
+}
+// Solo los últimos 15 días, la más reciente primero
+function notifVisibles(){const c=corteNotif();return (NOTIFS.lista||[]).filter(n=>String(n.creadoEn||'')>=c).sort((a,b)=>String(b.creadoEn).localeCompare(String(a.creadoEn)));}
+function notifNoLeidas(){return notifVisibles().filter(n=>!n.leida).length;}
+function pintarCampanaNotif(){
+  const n=notifNoLeidas();
+  const b=document.getElementById('hBell'),bn=document.getElementById('hBellN');
+  if(b)b.style.display=(APP.role==='area'||APP.role==='mensajero')?'inline-flex':'none';
+  if(bn){bn.textContent=n>99?'99+':String(n);bn.style.display=n?'inline-flex':'none';}
+  if(APP.role==='admin'){try{actualizarCampana();}catch(e){}}
+}
+function renderNotificaciones(){
+  const el=document.getElementById('notifList');if(!el)return;
+  const l=notifVisibles(),nl=l.filter(n=>!n.leida).length;
+  const r=document.getElementById('notifResumen');if(r)r.textContent=nl?nl+' sin leer':'Todo leído';
+  const bt=document.getElementById('btnNotifTodas');if(bt)bt.disabled=!nl;
+  el.innerHTML=l.length?l.map(n=>{
+    const t=n.creadoEn?new Date(n.creadoEn):null;
+    const cuando=t?t.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})+' '+t.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}):'';
+    return '<div class="notif-item'+(n.leida?'':' nueva')+'" data-id="'+escAttr(n.id)+'" role="button" tabindex="0" onclick="abrirNotificacion(\''+escAttr(n.id)+'\')">'+ic(NOTIF_ICONO[n.tipo]||'bell')
+      +'<div class="notif-txt">'+escAttr(n.texto||'')+'<div class="notif-meta">'+escAttr(cuando)+(n.folio?' · '+escAttr(n.folio):'')+'</div></div>'
+      +(n.leida?'':'<button type="button" class="notif-leer" onclick="event.stopPropagation();marcarNotifLeida(\''+escAttr(n.id)+'\')">Marcar leída</button>')+'</div>';
+  }).join(''):'<div class="notif-vacio">Sin notificaciones en los últimos '+NOTIF_DIAS+' días.</div>';
+}
+function abrirNotificaciones(){try{cerrarCampana();}catch(e){}renderNotificaciones();openModal('notifModal');}
+async function marcarNotifLeida(id){
+  const n=(NOTIFS.lista||[]).find(x=>x.id===id);if(!n||n.leida)return;
+  n.leida=true;pintarCampanaNotif();renderNotificaciones();
+  if(!window.db||!window.fbFns)return;
+  const{doc,updateDoc}=window.fbFns;
+  try{await updateDoc(doc(window.db,'notificaciones',id),{leida:true,leidaEn:new Date().toISOString()});}catch(e){console.warn('notif leída:',e);}
+}
+async function marcarTodasNotifLeidas(){
+  const pend=notifVisibles().filter(n=>!n.leida);if(!pend.length)return;
+  pend.forEach(n=>{n.leida=true;});pintarCampanaNotif();renderNotificaciones();
+  if(!window.db||!window.fbFns)return;
+  const{doc,writeBatch}=window.fbFns;
+  for(let i=0;i<pend.length;i+=400){
+    const b=writeBatch(window.db);
+    pend.slice(i,i+400).forEach(n=>b.update(doc(window.db,'notificaciones',n.id),{leida:true,leidaEn:new Date().toISOString()}));
+    try{await b.commit();}catch(e){console.warn('notif todas:',e);}
+  }
+}
+function abrirNotificacion(id){
+  const n=(NOTIFS.lista||[]).find(x=>x.id===id);if(!n)return;
+  marcarNotifLeida(id);
+  closeModal('notifModal');
+  if(n.tipo==='chat'&&n.solId){abrirChat(n.solId);return;}
+  if(APP.role==='admin'&&n.solId){
+    if(n.tipo==='bolsa'||n.tipo==='por_autorizar')goTab('sols');
+    else verFolioAdmin(n.solId);
+    return;
+  }
+  if(APP.role==='area'){irAActivasArea();return;}
+  if(APP.role==='mensajero'){goTab('home');}
+}
+// Rutina de limpieza: Coordinación borra al iniciar sesión las notificaciones de más de 15 días
+// (una sola where; las reglas solo permiten borrar las que ya pasaron de 15 días).
+async function limpiarNotificacionesViejas(){
+  if(APP.role!=='admin'||!window.db||!window.fbFns)return 0;
+  const{collection,query,where,getDocs,doc,writeBatch}=window.fbFns;
+  try{
+    const snap=await getDocs(query(collection(window.db,'notificaciones'),where('creadoEn','<',corteNotif())));
+    const ids=snap.docs.map(d=>d.id);
+    for(let i=0;i<ids.length;i+=400){const b=writeBatch(window.db);ids.slice(i,i+400).forEach(id=>b.delete(doc(window.db,'notificaciones',id)));await b.commit();}
+    return ids.length;
+  }catch(e){console.warn('limpieza notificaciones:',e);return 0;}
 }
 // ── Fase 4.9: mensajes sin leer por rol en el chat de cada vuelta (base para push iOS / Android) ──
 const CHAT_NOLEIDOS={area:'noLeidosSolicitante',mensajero:'noLeidosMensajero',coordinacion:'noLeidosCoordinacion'};
@@ -5861,6 +6105,7 @@ function entrarSegunRol(p){
   const b=document.getElementById('hBadge');
   if(b){const t=badgeAreaUnidadTxt(area,p);b.className='h-badge h-badge-area';b.textContent=t;b.title=t;b.style.display='block';}
   renderAreaNav();
+  listenNotificaciones();
   entrarAreaSolicitante();
 }
 // Reintento cuando llega la ficha del mensajero desde Firestore (fichas autoregistradas)
@@ -7094,6 +7339,13 @@ async function saveCfg(){
   renderSedesCfg();
 }
 
+// Ver / ocultar contraseña (login y registro)
+function togglePw(id,btn){
+  const i=document.getElementById(id);if(!i)return;
+  const ver=i.type==='password';
+  i.type=ver?'text':'password';
+  if(btn){btn.innerHTML=ic(ver?'eye-off':'eye');const t=ver?'Ocultar contraseña':'Mostrar contraseña';btn.setAttribute('aria-label',t);btn.title=t;}
+}
 // ── UTILS ──
 function openModal(id){document.getElementById(id).classList.add('open');if(id==='asignarModal')updateAsignarOptions();pintarControlVehicular();}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
@@ -8059,12 +8311,16 @@ async function sendSolicitud(){
       transporte:APP.area?.id==='transporte'?collectTransporte():null,
       timestamp:serverTimestamp(), tiempoCreado:new Date().toISOString(),
       turno:getCurrentShift(), fechaProgramada:esFutura?fecha:null,
-    }).then(()=>enviarWebhookRouteIQ('vuelta_mensajeria',{
+    }).then(()=>{
+      const sN={id:folio,folio};
+      if(porAut)crearNotificacion(DEST_COORD,'por_autorizar',sN,'Vuelta '+(esForaneo?'foránea':'programada')+' por autorizar: '+folio+' · '+(APP.area?.name||'')+' · '+fecha+' '+hora);
+      else if(pendienteAsignar)crearNotificacion(DEST_COORD,'bolsa',sN,'Nueva vuelta en Bolsa: '+folio+' · '+(APP.area?.name||'')+' · '+hora+' hrs'+(motivoBolsa&&MOTIVO_BOLSA_TXT[motivoBolsa]?' · '+MOTIVO_BOLSA_TXT[motivoBolsa]:''));
+      return enviarWebhookRouteIQ('vuelta_mensajeria',{
       folio, fecha:esFutura?fecha:new Date().toISOString().slice(0,10), hora,
       area:APP.area?.name||'', responsable:esAuto?'AUTOSERVICIO DEL ÁREA':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
       motivo:necesidad, estatus:esAuto?'autoservicio_area':porAut?'pendiente_autorizacion_coordinacion':'pendiente',
       urgente:APP.prioridad==='alta'?'Sí':'No', observaciones:obs||'',
-    })).catch(e=>console.error('Firebase save error:',e));
+    });}).catch(e=>console.error('Firebase save error:',e));
     // Future solicitudes appear in mensajero panel via solicitudes collection
     // No need to duplicate as evento
   }
@@ -8102,6 +8358,7 @@ async function mLoginOk(){
   // Setup nav and listeners
   renderMensajeroNav();
   listenSolicitudes();
+  listenNotificaciones();
   listenEstatus();
   listenAgendas();
   listenEventos();
@@ -9430,7 +9687,7 @@ function notificarCambiosSolicitudes(lista){
 async function avisarAsignacionEnChat(solId,texto){
   if(!window.db||!window.fbFns)return;
   const{collection,addDoc}=window.fbFns;
-  try{await addDoc(collection(window.db,'solicitudes',solId,'mensajes'),{autorRol:'coordinacion',autorNombre:(APP.user?.name||'Coordinación').slice(0,120),texto:String(texto).slice(0,1000),creadoEn:new Date().toISOString()});registrarMensajeChat(solId,'coordinacion',texto);}
+  try{await addDoc(collection(window.db,'solicitudes',solId,'mensajes'),{autorRol:'coordinacion',autorNombre:(APP.user?.name||'Coordinación').slice(0,120),texto:String(texto).slice(0,1000),creadoEn:new Date().toISOString()});registrarMensajeChat(solId,'coordinacion',texto);notificarChat(solId,'coordinacion',texto);}
   catch(e){console.warn('chat aviso:',e);}
 }
 
