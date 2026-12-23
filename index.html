@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.22-v2-fase4-10';
+window.APP_VERSION='2026.12.23-v2-fase4-11';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -3563,7 +3563,7 @@ function navegarAMensajeros(aBolsa){
   const fechaSolEl=document.getElementById('fFecha');
   const horaSolEl=document.getElementById('fHora');
   if(horaSolEl){
-    const hoyStr=new Date().toISOString().slice(0,10);
+    const hoyStr=hoyLocalISO();
     // Si fFecha está vacío es porque eligió "Hoy" — usar hoyStr directamente
     const fechaSol=(fechaSolEl?.value||'').trim()||hoyStr;
     const horaSol=(horaSolEl.value||'').trim();
@@ -3795,9 +3795,9 @@ function getTurnoKey(mensajeroId){
   if(turno === 'nocturno' && now.getHours() < 12){
     // Antes del mediodía sigue contando como el turno nocturno que empezó la noche anterior
     const ayer = new Date(now); ayer.setDate(ayer.getDate()-1);
-    fecha = ayer.toISOString().slice(0,10);
+    fecha = fechaLocalISO(ayer);
   } else {
-    fecha = now.toISOString().slice(0,10);
+    fecha = fechaLocalISO(now);
   }
   return fecha + '_' + turno;
 }
@@ -4187,7 +4187,7 @@ function tomarSolicitud(solId){
 
 function renderMVueltas(){
   if(!APP.user)return;
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = hoyLocalISO();
   renderMSedesHoy();
   const ley=document.getElementById('mLeyCircuito');
   if(ley){ley.innerHTML=ic('info')+'<span>'+escAttr(leyMensajeroTxt())+'</span>';ley.style.display='flex';}
@@ -4269,7 +4269,7 @@ async function markCode(solId,code){
   showToast(code==='58'?'Marcado en ruta':'52 Enterado registrado','info');
   const sol=APP.solicitudes.find(s=>s.id===solId);
   enviarWebhookRouteIQ('vuelta_mensajeria',{
-    folio:sol?.folio||solId, fecha:new Date().toISOString().slice(0,10),
+    folio:sol?.folio||solId, fecha:hoyLocalISO(),
     hora:sol?.hora||'', area:sol?.area||'', responsable:sol?.mensajeroNombre||APP.user?.name||'',
     motivo:sol?.necesidad||'', estatus:upd.status||('codigo_'+code),
     urgente:sol?.prioridad==='alta'?'Sí':'No', observaciones:sol?.observaciones||'',
@@ -4336,7 +4336,7 @@ async function confirmResultadoVuelta(){
   await updateDoc(doc(window.db,'solicitudes',solId),upd);
   const sol=APP.solicitudes.find(s=>s.id===solId);
   enviarWebhookRouteIQ('vuelta_mensajeria',{
-    folio:sol?.folio||solId, fecha:new Date().toISOString().slice(0,10),
+    folio:sol?.folio||solId, fecha:hoyLocalISO(),
     hora:sol?.hora||'', area:sol?.area||'', responsable:sol?.mensajeroNombre||APP.user?.name||'',
     motivo:sol?.necesidad||'', estatus:resultado,
     urgente:sol?.prioridad==='alta'?'Sí':'No', observaciones:nota||sol?.observaciones||'',
@@ -5629,12 +5629,12 @@ function renderIndicadores(){
 async function downloadCSV(){
   let rows=[['Folio','Fecha','Hora','Área','Prioridad','Mensajero','Necesidad','Destino','Estatus','Solicitante','Turno']];
   if(APP.solicitudes.length){
-    APP.solicitudes.forEach(s=>{rows.push([s.folio||s.id,s.tiempoCreado?.slice(0,10)||'',s.hora||'',s.area||'',s.prioridad||'',s.mensajeroNombre||'',s.necesidad||'',s.destino||'',s.status||'',s.solicitante||'',s.turno||'']);});
+    APP.solicitudes.forEach(s=>{rows.push([s.folio||s.id,fechaLocalDeISO(s.tiempoCreado),s.hora||'',s.area||'',s.prioridad||'',s.mensajeroNombre||'',s.necesidad||'',s.destino||'',s.status||'',s.solicitante||'',s.turno||'']);});
   }
   const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download=`RouteIQ_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  const a=document.createElement('a');a.href=url;a.download=`RouteIQ_${hoyLocalISO()}.csv`;a.click();
   URL.revokeObjectURL(url);showToast('Excel descargado','info');
 }
 
@@ -7077,7 +7077,7 @@ function renderIndicadoresDirectivos(){
   const incArea=inc.filter(s=>IMPUTABLE_RESULTADO[s.resultado]==='area');
   const incRuta=inc.filter(s=>IMPUTABLE_RESULTADO[s.resultado]==='ruta');
   const f=filtroIndicadores();
-  const quejas=(RETRO.admin||[]).filter(r=>r.tipo==='queja'&&(!f.desde||(r.creadoEn||'').slice(0,10)>=f.desde)&&(!f.hasta||(r.creadoEn||'').slice(0,10)<=f.hasta));
+  const quejas=(RETRO.admin||[]).filter(r=>r.tipo==='queja'&&(!f.desde||fechaLocalDeISO(r.creadoEn)>=f.desde)&&(!f.hasta||fechaLocalDeISO(r.creadoEn)<=f.hasta));
   const cuenta=(arr,res)=>arr.filter(s=>s.resultado===res).length;
   const ESTADO_RETRO={nuevo:'Nuevo',en_revision:'En revisión',resuelto:'Resuelto'};
   const filaInc=s=>{
@@ -7195,12 +7195,12 @@ async function cargarMiRetro(){
 }
 function retroCardHTML(r,admin,pfx){
   const rid=(pfx?pfx+'-':'')+r.id;
-  const resp=(r.respuestas||[]).map(x=>'<div class="retro-resp"><strong>'+escAttr(x.autor||'Coordinación')+'</strong> · '+escAttr(horaCorta(x.creadoEn))+' '+escAttr((x.creadoEn||'').slice(0,10))+'<br>'+escAttr(x.texto)+'</div>').join('');
+  const resp=(r.respuestas||[]).map(x=>'<div class="retro-resp"><strong>'+escAttr(x.autor||'Coordinación')+'</strong> · '+escAttr(horaCorta(x.creadoEn))+' '+escAttr(fechaLocalDeISO(x.creadoEn))+'<br>'+escAttr(x.texto)+'</div>').join('');
   let h='<div class="retro-card '+(r.estado||'nuevo')+'"><div class="retro-head">'
     +'<span class="retro-tipo '+escAttr(r.tipo)+'">'+escAttr(TIPOS_RETRO[r.tipo]||r.tipo)+'</span>'
     +'<span class="retro-estado">'+escAttr(ESTADOS_RETRO[r.estado]||r.estado||'')+'</span>'
     +(r.confidencial?'<span class="badge-temp">'+ic('lock')+' Confidencial</span>':'')
-    +'<span class="retro-fecha">'+escAttr((r.creadoEn||'').slice(0,10))+'</span></div>'
+    +'<span class="retro-fecha">'+escAttr(fechaLocalDeISO(r.creadoEn))+'</span></div>'
     +(admin?'<div class="retro-meta">'+escAttr(r.area||'')+(r.autorNombre?' · '+escAttr(r.autorNombre):'')+'</div>':'')
     +(r.folio?'<div class="retro-meta">Folio '+escAttr(r.folio)+'</div>':'')
     +'<div class="retro-msg">'+escAttr(r.mensaje)+'</div>'+resp;
@@ -7371,7 +7371,7 @@ function enviarWebhookRouteIQ(tipoRegistro, campos){
   const payload = {
     folio: campos.folio||'',
     tipo_registro: tipoRegistro,
-    fecha: campos.fecha||new Date().toISOString().slice(0,10),
+    fecha: campos.fecha||hoyLocalISO(),
     hora: campos.hora||'',
     area: campos.area||'',
     responsable: campos.responsable||'',
@@ -7723,14 +7723,14 @@ async function downloadTEExcel(){
       (t.minutos/60).toFixed(2),
       t.tipo==='programado'?'Programado':'No programado',
       t.motivo,t.folioRef||'',t.aprobadoPor||'',
-      t.aprobadoEn?.slice(0,10)||''
+      fechaLocalDeISO(t.aprobadoEn)
     ]);
   });
   const csv=rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
   const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');
-  a.href=url;a.download=`RouteIQ_TiempoExtra_${new Date().toISOString().slice(0,7)}.csv`;a.click();
+  a.href=url;a.download=`RouteIQ_TiempoExtra_${hoyLocalISO().slice(0,7)}.csv`;a.click();
   URL.revokeObjectURL(url);
   showToast('Excel de tiempo extra descargado','info');
 }
@@ -7851,7 +7851,7 @@ async function buscarHistorial(){
     // Render results
     const header = '<div style="font-size:11px;color:var(--iq-green);font-weight:700;margin-bottom:8px;">'+all.length+' resultado'+(all.length>1?'s':'')+'</div>';
     const rows = all.slice(0,50).map(s => {
-      const fecha = s.tiempoCreado ? s.tiempoCreado.slice(0,10) : '—';
+      const fecha = s.tiempoCreado ? fechaLocalDeISO(s.tiempoCreado) : '—';
       const stIcon = s.cancelada?'<svg class=ic><use href=#i-ban></use></svg>':s.status==='completada'?'<svg class=ic><use href=#i-check></use></svg>':s.status==='en_proceso'?'<svg class=ic><use href=#i-bike></use></svg>':'<svg class=ic><use href=#i-hourglass></use></svg>';
       return '<div style="background:var(--iq-surface);border:1px solid var(--iq-border);border-radius:var(--radius-xs);padding:9px 12px;margin-bottom:6px;">'
         +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">'
@@ -7875,7 +7875,7 @@ async function buscarHistorial(){
 async function archivarVueltas(){
   if(!window.db||!window.fbFns){showToast('Sin conexion');return;}
   const{collection,getDocs,doc,setDoc,deleteDoc}=window.fbFns;
-  const cutoff = new Date(Date.now() - 15*24*60*60*1000).toISOString().slice(0,10);
+  const cutoff = fechaLocalISO(new Date(Date.now() - 15*24*60*60*1000));
   const info = document.getElementById('archiveInfo');
   if(info){info.style.display='block';info.textContent='Procesando...';}
   try{
@@ -7884,7 +7884,7 @@ async function archivarVueltas(){
     const promises = [];
     snap.docs.forEach(d => {
       const data = d.data();
-      const fecha = data.tiempoCreado ? data.tiempoCreado.slice(0,10) : '';
+      const fecha = data.tiempoCreado ? fechaLocalDeISO(data.tiempoCreado) : '';
       const isOld = fecha && fecha < cutoff;
       const isDone = data.status === 'completada' || data.cancelada || data.status === 'cancelada';
       if(isOld && isDone){
@@ -7911,7 +7911,7 @@ async function archivarVueltas(){
 // Auto-archive on admin login
 function checkAutoArchive(){
   const lastArchive = localStorage.getItem('lastArchive');
-  const today = new Date().toISOString().slice(0,10);
+  const today = hoyLocalISO();
   if(!lastArchive || lastArchive < today){
     localStorage.setItem('lastArchive', today);
     setTimeout(archivarVueltas, 5000); // Run quietly after 5 sec
@@ -7958,7 +7958,7 @@ function getFechaSeleccionada(){
 function checkConflictos(){
   try{
   const hora = document.getElementById('fHora')?.value||'';
-  const fecha = getFechaSeleccionada ? getFechaSeleccionada() : new Date().toISOString().slice(0,10);
+  const fecha = getFechaSeleccionada ? getFechaSeleccionada() : hoyLocalISO();
   const alertDiv = document.getElementById('conflictoAlert');
   if(!alertDiv){return;}
   if(!hora || !fecha){alertDiv.style.display='none';return;}
@@ -7983,7 +7983,7 @@ function checkConflictos(){
 
   // Check active solicitudes for that date
   (APP.solicitudes||[]).forEach(s => {
-    if(!s.tiempoCreado || s.tiempoCreado.slice(0,10) !== fecha) return;
+    if(!s.tiempoCreado || fechaLocalDeISO(s.tiempoCreado) !== fecha) return;
     if(s.status === 'completada' || s.cancelada) return;
     if(!s.hora) return;
     const [sh, sm] = s.hora.split(':').map(Number);
@@ -8041,7 +8041,7 @@ function renderMEventos(){
   const badge = document.getElementById('eventosBadge');
   if(!container) return;
 
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = hoyLocalISO();
   // Future solicitudes programadas
   const futuraSols = (APP.solicitudes||[]).filter(s=>
     s.mensajeroId === APP.user.id &&
@@ -8316,7 +8316,7 @@ async function sendSolicitud(){
       if(porAut)crearNotificacion(DEST_COORD,'por_autorizar',sN,'Vuelta '+(esForaneo?'foránea':'programada')+' por autorizar: '+folio+' · '+(APP.area?.name||'')+' · '+fecha+' '+hora);
       else if(pendienteAsignar)crearNotificacion(DEST_COORD,'bolsa',sN,'Nueva vuelta en Bolsa: '+folio+' · '+(APP.area?.name||'')+' · '+hora+' hrs'+(motivoBolsa&&MOTIVO_BOLSA_TXT[motivoBolsa]?' · '+MOTIVO_BOLSA_TXT[motivoBolsa]:''));
       return enviarWebhookRouteIQ('vuelta_mensajeria',{
-      folio, fecha:esFutura?fecha:new Date().toISOString().slice(0,10), hora,
+      folio, fecha:esFutura?fecha:hoyLocalISO(), hora,
       area:APP.area?.name||'', responsable:esAuto?'AUTOSERVICIO DEL ÁREA':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
       motivo:necesidad, estatus:esAuto?'autoservicio_area':porAut?'pendiente_autorizacion_coordinacion':'pendiente',
       urgente:APP.prioridad==='alta'?'Sí':'No', observaciones:obs||'',
@@ -8388,7 +8388,7 @@ async function mLoginOk(){
     goScreen('screen-mensajero-checkin');
   }
   // Set today date for TE form
-  const today = new Date().toISOString().slice(0,10);
+  const today = hoyLocalISO();
   const teDate = document.getElementById('teDate');
   if(teDate) teDate.value = today;
   // Load data
@@ -8546,7 +8546,7 @@ function checkEvTipo(){
 
 // Get ausencias for a mensajero on a specific date
 function getAusenciaParaFecha(mensajeroId, fecha){
-  const hoy = fecha || new Date().toISOString().slice(0,10);
+  const hoy = fecha || hoyLocalISO();
   return (APP.eventos||[]).find(ev => {
     if(ev.mensajero !== mensajeroId) return false;
     // Only block if explicitly marked as "no operando"
@@ -8712,7 +8712,7 @@ function renderMensajeroListAreaConAusencias(){
     if(!container) return;
 
     const shift = getCurrentShift();
-    const fecha = getFechaSeleccionada ? getFechaSeleccionada() : new Date().toISOString().slice(0,10);
+    const fecha = getFechaSeleccionada ? getFechaSeleccionada() : hoyLocalISO();
     const hora = document.getElementById('fHora')?.value || '';
 
     const tb = document.getElementById('turnoBadgeArea');
@@ -8975,7 +8975,7 @@ function selTipoViaje(tipo, el){
 function renderEstadoEnVivo(){
   const container = document.getElementById('adminEstadoVivo');
   if(!container) return;
-  const fecha = new Date().toISOString().slice(0,10);
+  const fecha = hoyLocalISO();
   const activoKeys = getMensajerosActivos ? getMensajerosActivos() : Object.keys(MENSAJEROS_DATA);
   // Dados de baja (activo:false): fuera de esta vista en vivo por completo,
   // no solo atenuados — solo se conservan para reportes/histórico.
@@ -9028,7 +9028,7 @@ function checkConflictosOpcionB(mensajeroId, horaStr, fecha){
   const MARGEN = 45;
   const sol = (APP.solicitudes||[]).filter(s=>{
     if(s.mensajeroId!==mensajeroId||s.status==='completada'||s.cancelada||!s.hora) return false;
-    const sf = s.tiempoCreado?s.tiempoCreado.slice(0,10):new Date().toISOString().slice(0,10);
+    const sf = s.tiempoCreado?fechaLocalDeISO(s.tiempoCreado):hoyLocalISO();
     if(sf!==fecha) return false;
     const [sh,sm]=s.hora.split(':').map(Number);
     return Math.abs(horaNum-(sh*60+sm))<=MARGEN;
@@ -10241,7 +10241,7 @@ function checkVersion(){
 function renderSemaforoConAusencias(sols){
   const shift = getCurrentShift();
   const activoKeys = getMensajerosActivos ? getMensajerosActivos() : Object.keys(MENSAJEROS_DATA);
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = hoyLocalISO();
 
   // Semáforo es vista EN VIVO — dados de baja (activo:false) quedan fuera.
   return Object.keys(MENSAJEROS_DATA).filter(k=>MENSAJEROS_DATA[k].activo!==false).map(k => {
@@ -10297,7 +10297,7 @@ function eliminarEventoBtn(btn){
 async function limpiarEventosPasados(){
   if(!window.db||!window.fbFns) return;
   const{collection,getDocs,doc,deleteDoc}=window.fbFns;
-  const hoy = new Date().toISOString().slice(0,10);
+  const hoy = hoyLocalISO();
   try{
     const snap = await getDocs(collection(window.db,'eventos'));
     let deleted = 0;
@@ -10479,8 +10479,8 @@ function renderProgramacionesFuturas(){
   const container = document.getElementById('proximasProgramaciones');
   if(!container) return;
 
-  const hoy = new Date().toISOString().slice(0,10);
-  const manana = new Date(Date.now()+86400000).toISOString().slice(0,10);
+  const hoy = hoyLocalISO();
+  const manana = (()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+1);return fechaLocalISO(d);})();
 
   // Get all future solicitudes with fechaProgramada
   const futuras = (APP.solicitudes||[]).filter(s=>
@@ -10644,6 +10644,16 @@ function cronFechaStr(date){
   const m = String(date.getMonth()+1).padStart(2,'0');
   const d = String(date.getDate()).padStart(2,'0');
   return y+'-'+m+'-'+d;
+}
+// Fase 4.11: única fuente de "hoy" y de fechas YYYY-MM-DD en hora LOCAL
+// (México). Nunca usar toISOString().slice(0,10): en UTC el día cambia a las 18:00.
+function fechaLocalISO(date){return cronFechaStr(date instanceof Date?date:new Date(date==null?Date.now():date));}
+function hoyLocalISO(){return cronFechaStr(new Date());}
+// Fecha local (YYYY-MM-DD) de un instante guardado como ISO UTC (creadoEn, tiempoCreado...).
+function fechaLocalDeISO(iso){
+  if(!iso)return '';
+  const t=Date.parse(iso);
+  return isNaN(t)?String(iso).slice(0,10):cronFechaStr(new Date(t));
 }
 
 function cronHoraLabel(slotIdx){
@@ -11209,7 +11219,7 @@ function cronOpenDetalle(bid){
     +row('Solicita', s.solicitante)
     +row('Necesidad', s.necesidad)
     +row('Destino', s.destino)
-    +row('Fecha', s.fechaProgramada||(s.tiempoCreado?s.tiempoCreado.slice(0,10):''))
+    +row('Fecha', s.fechaProgramada||(s.tiempoCreado?fechaLocalDeISO(s.tiempoCreado):''))
     +row('Hora', s.hora?'<svg class=ic><use href=#i-clock></use></svg> '+s.hora:'')
     +row('Duración estimada', s.duracionEstimada?'<svg class=ic><use href=#i-timer></use></svg> ~'+s.duracionEstimada+' min':'Sin estimar')
     +row('Prioridad', prioLabels[s.prioridad])
