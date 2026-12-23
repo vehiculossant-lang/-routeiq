@@ -1,0 +1,10 @@
+Coloca aquí los audios generados en ElevenLabs con estos nombres exactos:
+
+  paso-1.mp3
+  paso-2.mp3
+  paso-3.mp3
+  paso-4.mp3
+  paso-5.mp3
+
+El texto de cada uno está en ../GUION_VOZ_ELEVENLABS.txt.
+Si falta algún archivo, la guía narra ese paso con la voz del navegador (es-MX).

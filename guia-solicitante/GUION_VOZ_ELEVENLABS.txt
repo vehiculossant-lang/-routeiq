@@ -1,0 +1,70 @@
+RouteIQ's Mensajería — Portal del Solicitante
+GUION DE VOZ PARA ELEVENLABS (español mexicano)
+================================================
+
+Uso
+---
+- Genera un archivo por bloque, con el nombre exacto indicado, y guárdalo en
+  guia-solicitante/audio/ (por ejemplo: guia-solicitante/audio/paso-1.mp3).
+- En cuanto existan los archivos, la guía los usa automáticamente. Mientras no
+  existan, narra con la voz del navegador (es-MX) con este mismo texto.
+- Duración objetivo: de 18 a 25 segundos por archivo (total cerca de 90 a 110 s).
+- Tono: claro, cálido y profesional; ritmo ágil, sin prisa. Voz en español
+  mexicano neutro. Pausa breve en cada punto y en cada punto y coma.
+- Pronunciación: "RouteIQ's" se dice "Ráut ai kiús". "HLF" se deletrea
+  "hache, ele, efe". Los códigos se dicen en palabras: cincuenta y dos,
+  cincuenta y ocho, cincuenta y nueve.
+- Sugerencia de ajustes en ElevenLabs: modelo multilingüe, Stability 45-55 %,
+  Similarity 75 %, Style 0-15 %, velocidad 1.0.
+- Importante: la animación sigue el orden de las frases. Si cambias el texto,
+  conserva el número y el orden de las frases de cada bloque (y actualiza el
+  arreglo "voz" del paso correspondiente en guia-solicitante/app.js).
+
+
+------------------------------------------------
+paso-1.mp3 — Acceso rápido y tu unidad automática  (aprox. 20 s)
+------------------------------------------------
+Bienvenido a RouteIQ's Mensajería.
+Entra con tu correo o tu número de teléfono y tu contraseña; toca el ojo para verla y confirmar que está bien escrita.
+Tu área y tu unidad se toman directo de tu cuenta y aparecen fijas arriba, por ejemplo: Compras, HLF.
+Para entrar más rápido, agrega la app a la pantalla de inicio de tu celular desde Safari o Chrome.
+
+
+------------------------------------------------
+paso-2.mp3 — Revisa Disponibilidad y el circuito de salida  (aprox. 24 s)
+------------------------------------------------
+Antes de pedir, revisa Disponibilidad.
+Es un calendario privado de tu unidad: solo ves la hora, el área, el mensajero y si la vuelta está registrada o agendada.
+Si tu mensajero también cubre otra sede, verás un bloque gris que dice: horario ocupado.
+La tarjeta del circuito te dice cuántas vueltas esperan salida; por ejemplo, una de tres.
+Cada vuelta toma aproximadamente treinta minutos, y el mensajero junta hasta tres antes de salir.
+
+
+------------------------------------------------
+paso-3.mp3 — Llena tu solicitud: Hoy o Fecha futura  (aprox. 21 s)
+------------------------------------------------
+Ahora llena tu solicitud.
+Elige la prioridad: alta, media o baja; debajo verás qué significa cada una.
+Escribe qué necesitas y el destino exacto.
+Si es para hoy, toca Hoy y elige la hora.
+Si es para otro día o es un traslado foráneo, elige Fecha futura: pasa por autorización de Coordinación y la prioridad alta se desactiva.
+
+
+------------------------------------------------
+paso-4.mp3 — Si la agenda está llena  (aprox. 22 s)
+------------------------------------------------
+¿Y si la agenda está llena?
+Cuando el mensajero ya está ocupado a esa hora, el sistema te muestra el próximo horario disponible dentro de su turno, y puedes agendar ahí con un solo toque.
+Si tu vuelta es media o baja, también puedes usar Autoservicio Vehicular.
+Si es alta y urgente, o no hay mensajero en turno, envíala a la Bolsa de Vueltas y Coordinación la asigna.
+
+
+------------------------------------------------
+paso-5.mp3 — Seguimiento en vivo, chat y etapa de prueba  (aprox. 25 s)
+------------------------------------------------
+Sigue tu vuelta en Activas hoy.
+Verás: cincuenta y dos, enterado; cincuenta y ocho, en ruta; y cincuenta y nueve, terminada.
+Usa el chat directo; el punto rojo indica un mensaje nuevo.
+La campana guarda tus notificaciones, que se limpian cada quince días.
+Por el momento el sistema estará en etapa de prueba, de dos a tres semanas.
+Mantente al pendiente de tus vueltas y del chat dentro de la plataforma.

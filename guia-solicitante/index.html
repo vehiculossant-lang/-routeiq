@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guía rápida · RouteIQ's Mensajería — Portal del Solicitante</title>
+<meta name="description" content="Guía interactiva con voz: cómo solicitar una vuelta de mensajería, revisar disponibilidad, seguir el estatus y usar el chat en 5 pasos.">
+<meta name="theme-color" content="#060d1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Sprite de iconos de línea (sin emojis) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2"/><path d="M6.6 6.6C3.6 8.6 2 12 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M1 3h15v13H1z"/><path d="M16 8h4l3 3v5h-7z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg class="ic"><use href="#i-pin"></use></svg></span>
+      <span class="brand-name">RouteIQ's Mensajería</span>
+    </div>
+    <span class="top-tag">Portal del Solicitante · Guía rápida</span>
+  </div>
+</header>
+
+<main id="app">
+
+  <!-- ===================== BIENVENIDA ===================== -->
+  <section id="welcome" class="welcome" aria-labelledby="wTitle">
+    <div class="w-card">
+      <span class="w-chip"><svg class="ic"><use href="#i-clock"></use></svg> Guía rápida · 90 segundos</span>
+      <h1 id="wTitle">Cómo pedir una vuelta de mensajería en 5 pasos</h1>
+      <p class="w-lead">Para todas las áreas solicitantes de HES, HLF, CYMA / UNIMED, MMS y Otros.</p>
+      <ul class="w-list">
+        <li><svg class="ic"><use href="#i-check"></use></svg><span>Solicitar una vuelta para hoy o para una fecha futura.</span></li>
+        <li><svg class="ic"><use href="#i-check"></use></svg><span>Revisar la disponibilidad y el circuito de tu unidad.</span></li>
+        <li><svg class="ic"><use href="#i-check"></use></svg><span>Seguir el estatus en vivo y usar el chat directo.</span></li>
+      </ul>
+      <div class="w-actions">
+        <button type="button" class="btn btn-primary btn-xl" id="btnStartVoice"><svg class="ic"><use href="#i-vol"></use></svg> Iniciar Guía con Voz</button>
+        <button type="button" class="btn btn-ghost btn-xl" id="btnStartSilent"><svg class="ic"><use href="#i-mute"></use></svg> Ver sin audio</button>
+      </div>
+      <p class="w-note">El audio solo empieza cuando tocas "Iniciar Guía con Voz". Puedes pausar, repetir o silenciar en cualquier momento.</p>
+    </div>
+  </section>
+
+  <!-- ===================== REPRODUCTOR ===================== -->
+  <section id="player" class="player" hidden aria-label="Guía paso a paso">
+
+    <div class="pbar" role="group" aria-label="Controles de la guía">
+      <div class="pbar-top">
+        <span class="pstep" id="stepLabel" aria-live="polite">Paso 1 de 5</span>
+        <div class="psegs" id="segs" role="tablist" aria-label="Pasos"></div>
+      </div>
+      <div class="pctrl">
+        <button type="button" class="cbtn" id="btnPrev" aria-label="Anterior"><svg class="ic"><use href="#i-prev"></use></svg><span>Anterior</span></button>
+        <button type="button" class="cbtn cbtn-main" id="btnPlay" aria-label="Pausar"><svg class="ic"><use href="#i-pause"></use></svg><span>Pausar</span></button>
+        <button type="button" class="cbtn" id="btnNext" aria-label="Siguiente"><span>Siguiente</span><svg class="ic"><use href="#i-next"></use></svg></button>
+        <button type="button" class="cbtn" id="btnReplay" aria-label="Repetir paso"><svg class="ic"><use href="#i-replay"></use></svg><span>Repetir paso</span></button>
+        <button type="button" class="cbtn" id="btnMute" aria-label="Silenciar" aria-pressed="false"><svg class="ic"><use href="#i-vol"></use></svg><span>Silenciar</span></button>
+      </div>
+    </div>
+
+    <div class="stage">
+      <!-- Explicación -->
+      <article class="explain" id="explain">
+        <span class="ex-num" id="exNum">Paso 1</span>
+        <h2 id="exTitle"></h2>
+        <p class="ex-text" id="exText"></p>
+        <div class="tip">
+          <span class="tip-h"><svg class="ic"><use href="#i-info"></use></svg> <span id="tipHead">Tip</span></span>
+          <p id="exTip"></p>
+        </div>
+        <div class="ex-final" id="exFinal" hidden>
+          <p class="ex-prueba">Por el momento el sistema estará en etapa de prueba (2 a 3 semanas). Mantente al pendiente de tus vueltas y del chat dentro de la plataforma.</p>
+          <a class="btn btn-primary btn-xl" href="https://routeiqs.com" rel="noopener">Ir a RouteIQ's Mensajería <svg class="ic"><use href="#i-arrow"></use></svg></a>
+        </div>
+        <div class="voice-state" id="voiceState" aria-live="polite"></div>
+      </article>
+
+      <!-- Simulador -->
+      <div class="sim-wrap">
+        <div class="phone" id="phone" aria-hidden="true">
+          <div class="ph-notch"></div>
+          <div class="ph-screen" id="screen"></div>
+          <div class="cursor" id="cursor"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L10 19z"/></svg><span class="ripple"></span></div>
+          <div class="hl" id="hl"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
