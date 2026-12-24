@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.23-v2-fase4-13';
+window.APP_VERSION='2026.12.23-v2-fase4-14';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -3709,7 +3709,8 @@ function consultarEstatus(){
   document.getElementById('consultaResult').style.display='none';
   const{doc,onSnapshot}=window.fbFns;
   APP.unsubConsulta=onSnapshot(doc(window.db,'solicitudes',folio),snap=>{
-    if(!snap.exists()){
+    // Fase 4.14: un solicitante no ve folios de otra unidad o área (se responde como no encontrado)
+    if(!snap.exists()||(APP.role==='area'&&!solVisibleSolicitante({id:snap.id,...snap.data()}))){
       APP.consultaSol=null;
       document.getElementById('consultaResult').style.display='block';
       document.getElementById('consultaCard').innerHTML=`<div style="text-align:center;padding:16px;"><div style="font-size:32px;margin-bottom:8px;"><svg class=ic><use href=#i-help></use></svg></div><div style="font-size:15px;font-weight:700;color:var(--red);">Folio no encontrado</div><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Verifica el número e intenta de nuevo</div></div>`;
@@ -5367,6 +5368,7 @@ function abrirChat(solId){
   cerrarChat(true);
   CHAT.solId=solId;
   CHAT.sol=(APP.solicitudes||[]).find(s=>s.id===solId)||(APP.consultaSol&&APP.consultaSol.id===solId?APP.consultaSol:null);
+  if(APP.role==='area'&&!solVisibleSolicitante(CHAT.sol)){CHAT.solId=null;CHAT.sol=null;showToast('Este chat no pertenece a tu unidad o área','warn');return;}
   const sub=document.getElementById('chatSub');
   if(sub)sub.textContent='Folio '+solId+(CHAT.sol?' · '+(CHAT.sol.area||''):'');
   const list=document.getElementById('chatList');
@@ -5541,7 +5543,7 @@ async function registrarMensajeChat(solId,autorRol,texto){
 // Al abrir (o con el chat abierto): el contador del rol actual vuelve a 0
 function chatEsMio(s){
   if(!s)return false;
-  if(APP.role==='area')return s.areaId===APP.areaSesion;
+  if(APP.role==='area')return solVisibleSolicitante(s);
   if(APP.role==='mensajero')return !!APP.user&&s.mensajeroId===APP.user.id;
   return APP.role==='admin';
 }
@@ -5558,7 +5560,7 @@ async function marcarChatLeido(solId){
 function totalNoLeidos(){
   const rol=miRolChat();
   let l=APP.solicitudes||[];
-  if(rol==='area')l=l.filter(s=>s.areaId===APP.areaSesion&&!s.cancelada&&solEsDeHoy(s));
+  if(rol==='area')l=l.filter(s=>solVisibleSolicitante(s)&&!s.cancelada&&solEsDeHoy(s));
   else if(rol==='mensajero')l=l.filter(s=>!!APP.user&&s.mensajeroId===APP.user.id&&!s.cancelada&&solEsDeHoy(s));
   else l=l.filter(s=>esVueltaReciente(s));
   return l.reduce((a,s)=>a+noLeidos(s,rol),0);
@@ -6381,6 +6383,19 @@ function circuitoTexto(s){
 function areaSesion(){
   return APP.areaSesion?AREAS.find(a=>a.id===APP.areaSesion):null;
 }
+// Fase 4.14: filtro estricto del solicitante. Una solicitud es visible solo si es de la
+// unidad de negocio de su cuenta (Otros: mismo nombre) Y es de su área o la creó él.
+// Lo usan Activas hoy, el contador de chats no leídos, el chat, los toasts y la consulta por folio.
+function uidSesion(){return (typeof SESION!=='undefined'&&SESION.user&&SESION.user.uid)||(APP.user&&APP.user.uid)||null;}
+function solVisibleSolicitante(s){
+  if(!s)return false;
+  const uid=uidSesion();
+  const propia=!!uid&&s.creadorUid===uid;
+  const u=normUnidadId(APP.unidadPerfil||APP.unidadNegocio);
+  if(!s.unidadNegocio&&!s.areaGroup){if(!propia)return false;}
+  else if(!u||!esDeMiUnidad(s,u))return false;
+  return propia||(!!APP.areaSesion&&s.areaId===APP.areaSesion);
+}
 function renderAreaActivas(){
   const el=document.getElementById('areaActivasList');
   if(!el)return;
@@ -6388,7 +6403,7 @@ function renderAreaActivas(){
   const sub=document.getElementById('areaActivasSub');
   if(sub)sub.textContent=area?area.name:'';
   if(!area){el.innerHTML='<div class="empty-state"><p>Inicia sesión como solicitante para ver tus solicitudes.</p></div>';return;}
-  const lista=(APP.solicitudes||[]).filter(s=>s.areaId===area.id&&solEsDeHoy(s)&&!s.cancelada)
+  const lista=(APP.solicitudes||[]).filter(s=>solVisibleSolicitante(s)&&solEsDeHoy(s)&&!s.cancelada)
     .sort((a,b)=>String(a.hora||'').localeCompare(String(b.hora||'')));
   if(!lista.length){el.innerHTML='<div class="empty-state"><div class="ei">'+ic('inbox')+'</div><p>Sin solicitudes activas hoy</p></div>';return;}
   el.innerHTML=lista.map(s=>{
@@ -9726,7 +9741,7 @@ function notificarCambiosSolicitudes(lista){
       showToast('Nueva vuelta asignada'+(s.asignadaPorCoordinacion?' por Coordinación':'')+': '+(s.folio||s.id)+' · '+(s.area||''),'info');
       try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
     }
-    if(APP.role==='area'&&s.areaId===APP.areaSesion&&s.asignadaPorCoordinacion&&s.asignadaEn&&p.a!==s.asignadaEn&&!s.cancelada){
+    if(APP.role==='area'&&solVisibleSolicitante(s)&&s.asignadaPorCoordinacion&&s.asignadaEn&&p.a!==s.asignadaEn&&!s.cancelada){
       showToast('Tu folio '+(s.folio||s.id)+' fue asignado por Coordinación','ok');
     }
     // Fase 4.9: mensaje nuevo en un chat que no está abierto
