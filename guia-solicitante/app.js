@@ -78,13 +78,14 @@
       title: 'Revisa Disponibilidad y el circuito de salida',
       text: 'Consulta el calendario privado de tu unidad y cuántas vueltas esperan salida con tu mensajero.',
       tipHead: 'Regla clave',
-      tip: 'Cada vuelta toma aprox. 30 min. El mensajero junta hasta 3 antes de salir (circuito).',
+      tip: 'Espera máxima de 15 min: el mensajero puede juntar hasta 3 vueltas (30 min c/u), pero si solo hay 1 espera máximo 15 min y sale.',
       voz: [
         'Antes de pedir, revisa Disponibilidad.',
         'Es un calendario privado de tu unidad: solo ves la hora, el área, el mensajero y si la vuelta está registrada o agendada.',
         'Si tu mensajero también cubre otra sede, verás un bloque gris que dice: horario ocupado.',
         'La tarjeta del circuito te dice cuántas vueltas esperan salida; por ejemplo, una de tres.',
-        'Cada vuelta toma aproximadamente treinta minutos, y el mensajero junta hasta tres antes de salir.'
+        'Cada vuelta toma aproximadamente treinta minutos, y el mensajero junta hasta tres antes de salir.',
+        'Ojo con esta regla: aunque el mensajero puede juntar hasta tres vueltas antes de salir, si solo hay una vuelta en espera no se queda parado. Aguarda máximo quince minutos y sale a hacerla.'
       ],
       scene: function () {
         return '<div class="s-wrap">' + cabecera(false) + '<div class="s-body">' +
@@ -98,6 +99,7 @@
           '<div class="bar"><i class="on"></i><i></i><i></i></div>' +
           '<span class="n"><b style="color:#0f172a">1 de 3</b> vueltas en espera de salida</span></div>' +
           '<p class="s-note" data-k="ley">Cada vuelta toma aprox. 30 min. El mensajero junta hasta 3 vueltas antes de salir (circuito).</p>' +
+          '<p class="s-note amber" data-k="ley15">' + IC('clock') + ' Espera máxima de 15 min: con 1 sola vuelta en espera, el mensajero sale.</p>' +
           '</div>' + navInferior('nueva') + '</div>';
       },
       cues: [
@@ -107,7 +109,10 @@
         [2, 0.10, function (a) { a.move('r2'); a.hl('r2'); }],
         [3, 0.05, function (a) { a.move('cola'); a.hl('cola'); }],
         [3, 0.55, function (a) { a.pulse('cola'); }],
-        [4, 0.05, function (a) { a.cursorOff(); a.hl('ley'); }]
+        [4, 0.05, function (a) { a.cursorOff(); a.hl('ley'); }],
+        [5, 0.05, function (a) { a.hl('ley15'); }],
+        [5, 0.55, function (a) { a.pulse('cola'); a.hl('cola'); }],
+        [5, 0.85, function (a) { a.hl('ley15'); }]
       ]
     },
     {

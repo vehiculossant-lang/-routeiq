@@ -1,5 +1,5 @@
 RouteIQ's Mensajería — Portal del Solicitante
-GUION DE VOZ PARA ELEVENLABS (español mexicano)
+GUION DE VOZ (español mexicano) — audios actuales: edge-tts, voz es-MX-DaliaNeural
 ================================================
 
 Uso
@@ -8,13 +8,18 @@ Uso
   guia-solicitante/audio/ (por ejemplo: guia-solicitante/audio/paso-1.mp3).
 - En cuanto existan los archivos, la guía los usa automáticamente. Mientras no
   existan, narra con la voz del navegador (es-MX) con este mismo texto.
-- Duración objetivo: de 18 a 25 segundos por archivo (total cerca de 90 a 110 s).
+- Audios actuales: generados con edge-tts, voz femenina es-MX-DaliaNeural,
+  velocidad --rate=+4%. Cada bloque se envía como un solo texto, con la
+  pronunciación de abajo aplicada SOLO al texto que va al motor de voz:
+    edge-tts --voice es-MX-DaliaNeural --rate=+4% --file paso-N.txt
+             --write-media guia-solicitante/audio/paso-N.mp3
+- Duración objetivo: de 18 a 30 segundos por archivo (total cerca de 2 min).
 - Tono: claro, cálido y profesional; ritmo ágil, sin prisa. Voz en español
   mexicano neutro. Pausa breve en cada punto y en cada punto y coma.
 - Pronunciación: "RouteIQ's" se dice "Ráut ai kiús". "HLF" se deletrea
   "hache, ele, efe". Los códigos se dicen en palabras: cincuenta y dos,
   cincuenta y ocho, cincuenta y nueve.
-- Sugerencia de ajustes en ElevenLabs: modelo multilingüe, Stability 45-55 %,
+- Si se regraban en ElevenLabs, ajustes sugeridos: modelo multilingüe, Stability 45-55 %,
   Similarity 75 %, Style 0-15 %, velocidad 1.0.
 - Importante: la animación sigue el orden de las frases. Si cambias el texto,
   conserva el número y el orden de las frases de cada bloque (y actualiza el
@@ -31,13 +36,14 @@ Para entrar más rápido, agrega la app a la pantalla de inicio de tu celular de
 
 
 ------------------------------------------------
-paso-2.mp3 — Revisa Disponibilidad y el circuito de salida  (aprox. 24 s)
+paso-2.mp3 — Revisa Disponibilidad y el circuito de salida  (aprox. 32 s)
 ------------------------------------------------
 Antes de pedir, revisa Disponibilidad.
 Es un calendario privado de tu unidad: solo ves la hora, el área, el mensajero y si la vuelta está registrada o agendada.
 Si tu mensajero también cubre otra sede, verás un bloque gris que dice: horario ocupado.
 La tarjeta del circuito te dice cuántas vueltas esperan salida; por ejemplo, una de tres.
 Cada vuelta toma aproximadamente treinta minutos, y el mensajero junta hasta tres antes de salir.
+Ojo con esta regla: aunque el mensajero puede juntar hasta tres vueltas antes de salir, si solo hay una vuelta en espera no se queda parado. Aguarda máximo quince minutos y sale a hacerla.
 
 
 ------------------------------------------------

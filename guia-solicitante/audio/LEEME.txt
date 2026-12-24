@@ -1,4 +1,4 @@
-Coloca aquí los audios generados en ElevenLabs con estos nombres exactos:
+Audios de la guía (edge-tts, voz es-MX-DaliaNeural, --rate=+4%), con estos nombres exactos:
 
   paso-1.mp3
   paso-2.mp3

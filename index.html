@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.23-v2-fase4-12';
+window.APP_VERSION='2026.12.23-v2-fase4-13';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -5653,6 +5653,9 @@ async function loadConfig(){
   }catch(e){console.log('Config not set');}
   const cfgScreen=document.getElementById('screen-admin-cfg');
   if(cfgScreen&&cfgScreen.classList.contains('active'))renderCfgFields();
+  // Fase 4.13: la regla de salida del mensajero cita el tope y el bloque de la config
+  const mLey=document.getElementById('mLeyCircuito');
+  if(mLey&&mLey.style.display==='flex')mLey.innerHTML=ic('info')+'<span>'+escAttr(leyMensajeroTxt())+'</span>';
 }
 
 
@@ -9441,8 +9444,9 @@ function proximoHorarioUnidad(ids,fecha,hora){
 }
 const MOTIVO_BOLSA_TXT={sin_turno:'Sin mensajero de la unidad en turno',sin_espacio_turno:'Sin espacio dentro del turno',urgente_saturado:'Urgente con mensajero saturado'};
 function motivoBolsaTxt(s){return (s&&MOTIVO_BOLSA_TXT[s.motivoBolsa])||'';}
-function leyCircuitoTxt(){return 'Cada vuelta toma aprox. '+durVueltaMin()+' min. El mensajero junta hasta '+maxCircuito()+' vueltas antes de salir (circuito). Si está lleno, verás el próximo horario disponible; si ya no hay mensajero en turno o te urge, pasa a Bolsa / Coordinación.';}
-function leyMensajeroTxt(){return 'Cada vuelta activa bloquea '+durVueltaMin()+' min. Marca 58 al salir para liberar tu cola de espera y 59 al terminar para liberar tu horario.';}
+// Regla de espera máxima de 15 min: con una sola vuelta en espera el mensajero no se queda parado.
+function leyCircuitoTxt(){return 'Espera máxima de 15 min: el mensajero puede juntar hasta '+maxCircuito()+' vueltas ('+durVueltaMin()+' min c/u), pero si solo hay 1 espera máximo 15 min y sale.';}
+function leyMensajeroTxt(){return 'Regla de salida: si tienes 1 sola vuelta, espera máximo 15 min y sal. No esperes a juntar las '+maxCircuito()+'. (Cada vuelta bloquea '+durVueltaMin()+' min; marca 58 al salir y 59 al terminar.)';}
 // "Agendar en el próximo horario disponible": fija la hora y asigna directo a ese mensajero
 function agendarProximoHorario(){
   const p=APP.proxHorario;
