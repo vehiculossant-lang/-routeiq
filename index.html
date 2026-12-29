@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.23-v2-fase4-14';
+window.APP_VERSION='2026.12.29-v2-fase4-15';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1011,6 +1011,7 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .team-row:first-child{border-top:0;}
 .team-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--iq-green-pale);color:var(--iq-green);flex-shrink:0;}
 .team-info{flex:1;min-width:0;font-size:12px;color:var(--text-secondary);line-height:1.4;}
+.ficha-nota{display:inline-block;margin-top:4px;font-size:11px;color:var(--text-muted);line-height:1.4;}
 .team-name{font-size:13px;font-weight:800;color:var(--text-primary);}
 .team-actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
 .unit-checks{display:flex;flex-wrap:wrap;gap:6px;}
@@ -1719,12 +1720,11 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
             <input class="field-input" type="text" id="regUnidadOtro" maxlength="80" placeholder="Nombre de la unidad o empresa aliada" style="display:none;margin-top:8px;"></div>
         </div>
         <div id="regMensajero" style="display:none;">
-          <div class="field-group"><div class="field-label">¿Coordinación ya te dio de alta?</div><select class="field-input" id="regFicha" onchange="selFichaRegistro()"></select></div>
+          <div class="field-group"><div class="field-label">Unidad de negocio base</div>
+            <select class="field-input" id="regUnidadBase" onchange="selUnidadBaseRegistro()"><option value="">Selecciona tu unidad de negocio base...</option><option value="HES">HES</option><option value="HLF">HLF</option><option value="CYMA">CYMA / UNIMED</option><option value="MMS">MMS</option><option value="OTROS">Otros</option></select>
+            <input class="field-input" type="text" id="regUnidadBaseOtro" maxlength="80" placeholder="Especifica cuál (ej. BR)" style="display:none;margin-top:8px;"></div>
           <div id="regMensajeroNuevo">
             <div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="regTipoM"><option value="temporal">Apoyo temporal</option><option value="fijo">Fijo</option></select></div>
-            <div class="field-group"><div class="field-label">Unidades que cubres</div><div class="unit-checks">
-              <label><input type="checkbox" id="regU_HES"> HES</label><label><input type="checkbox" id="regU_HLF"> HLF</label><label><input type="checkbox" id="regU_CYMA"> CYMA / UNIMED</label><label><input type="checkbox" id="regU_MMS"> MMS</label>
-            </div></div>
             <div class="two-col">
               <div class="field-group"><div class="field-label">Entrada</div><input class="field-input" type="time" id="regInicio" value="08:00"></div>
               <div class="field-group"><div class="field-label">Salida</div><input class="field-input" type="time" id="regFin" value="18:00"></div>
@@ -5824,7 +5824,9 @@ function renderEquipo(){
       +(m.gps?' · rastreo GPS habilitado':'')
       +(lic&&lic.cls!=='lic-ok'?'<br><span class="lic-badge '+lic.cls+'">'+escAttr(lic.txt)+'</span>':'')
       +(estado==='activo'?'<div class="sedes-inline"><span class="sedes-base">Unidad base: '+escAttr(unidadesTxt(m.unidades))+' · Sedes activas hoy:</span><div class="sedes-chips">'+sedesChipsHTML(k,cronFechaStr(new Date()))+'</div></div>':'')
-      +(d&&d.contacto?'<br>'+escAttr(d.contacto):'')
+      +((d&&d.unidadBase)||(exp&&exp.unidadBase)?'<br>Unidad base declarada: '+escAttr(unidadNombre((d&&d.unidadBase)||exp.unidadBase))
+        +(normUnidadId((d&&d.unidadBase)||exp.unidadBase)==='OTROS'&&((d&&d.unidadBaseOtro)||(exp&&exp.unidadBaseOtro))?' · '+escAttr((d&&d.unidadBaseOtro)||exp.unidadBaseOtro):''):'')
+      +(d&&d.contacto?'<br>'+escAttr(d.contacto):(exp&&exp.contacto?'<br>'+escAttr(exp.contacto):''))
       +(estado!=='baja'?(cuenta?'<br>'+ic('user')+' Cuenta: '+escAttr(cuenta.nombre):'<br><span style="color:var(--amber);font-weight:700;">Sin cuenta vinculada</span>'):'')
       +'</div><div class="team-actions">'+acciones+'</div></div>';
   }).join('')||'<div style="font-size:12px;color:var(--text-muted);">Sin mensajeros</div>';
@@ -5897,10 +5899,11 @@ function abrirRegistro(){
   errRegistro('');
   const sel=document.getElementById('regArea');
   if(sel&&sel.options.length<=1)sel.innerHTML='<option value="">Selecciona tu departamento / área...</option>'+AREAS.map(a=>'<option value="'+a.id+'">'+escAttr(a.name)+'</option>').join('');
-  const fichas=document.getElementById('regFicha');
-  if(fichas)fichas.innerHTML='<option value="">No, soy nuevo (crear mi ficha)</option>'
-    +Object.keys(MENSAJEROS_BASE).map(k=>'<option value="'+k+'">Sí, soy '+escAttr(MENSAJEROS_BASE[k].name)+'</option>').join('')
-    +'<option value="__otra">Sí, Coordinación me dio de alta con otro nombre</option>';
+  // Fase 4.15: el registro público no muestra nombres de fichas; Coordinación vincula al aprobar
+  const ub=document.getElementById('regUnidadBase');if(ub)ub.value='';
+  const ubo=document.getElementById('regUnidadBaseOtro');if(ubo)ubo.value='';
+  selUnidadBaseRegistro();
+  if(document.getElementById('rgCampos')?.dataset.montado)llenarExpediente('rg',{});
   APP.regUnidad=null;
   renderRegUnidades();
   selTipoRegistro(document.getElementById('regTipo')?.value||'solicitante');
@@ -5911,12 +5914,11 @@ function selTipoRegistro(t){
   document.querySelectorAll('#regTipoBtns .ind-chip').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));
   document.getElementById('regSolicitante').style.display=t==='solicitante'?'block':'none';
   document.getElementById('regMensajero').style.display=t==='mensajero'?'block':'none';
-  selFichaRegistro();
 }
-function selFichaRegistro(){
-  const v=document.getElementById('regFicha')?.value||'';
-  const nueva=document.getElementById('regMensajeroNuevo');
-  if(nueva)nueva.style.display=v?'none':'block';
+function selUnidadBaseRegistro(){
+  const v=document.getElementById('regUnidadBase')?.value||'';
+  const o=document.getElementById('regUnidadBaseOtro');
+  if(o)o.style.display=v==='OTROS'?'block':'none';
 }
 function renderRegUnidades(){
   const el=document.getElementById('regUnidades');
@@ -5940,7 +5942,6 @@ async function registrarCuenta(){
   const ahora=new Date().toISOString();
   const perfil={nombre,nombreNorm:normNombre(nombre),contacto:id.contacto,contactoNorm:normContacto(id.contacto),
     rol:tipo,estado:'pendiente',creadoEn:ahora};
-  let ficha=null;
   if(tipo==='solicitante'){
     const areaId=document.getElementById('regArea')?.value||'';
     const area=AREAS.find(a=>a.id===areaId);
@@ -5950,29 +5951,22 @@ async function registrarCuenta(){
     if(APP.regUnidad==='OTROS'&&!otro)return errRegistro('Escribe el nombre de tu unidad o empresa aliada');
     Object.assign(perfil,{areaId:area.id,area:area.name,unidadNegocio:APP.regUnidad,unidadNegocioOtro:APP.regUnidad==='OTROS'?otro.slice(0,80):null});
   } else {
-    const sel=document.getElementById('regFicha')?.value||'';
-    if(sel){
-      // Vincularse con una ficha existente: Coordinación confirma el vínculo al aprobar
-      perfil.mensajeroSolicitado=sel==='__otra'?null:sel;
-      perfil.mensajeroId=null;
-    } else {
-      const tipoM=document.getElementById('regTipoM')?.value==='temporal'?'temporal':'fijo';
-      const unidades=leerUnidadesChecks('regU_');
-      const inicio=document.getElementById('regInicio')?.value||'', fin=document.getElementById('regFin')?.value||'';
-      if(!unidades.length)return errRegistro('Selecciona al menos una unidad que cubres');
-      if(!inicio||!fin)return errRegistro('Indica tu horario de entrada y salida');
-      // Candado anti-duplicados local (equipo base y fichas visibles)
-      const choque=Object.keys(MENSAJEROS_DATA).find(k=>!MENSAJEROS_DATA[k].historico&&normNombre(MENSAJEROS_DATA[k].name)===perfil.nombreNorm);
-      if(choque)return errRegistro('Ya existe la ficha de '+MENSAJEROS_DATA[choque].name+'. Elige "Sí, soy '+MENSAJEROS_DATA[choque].name+'" para vincularte.');
-      ficha={nombre,nombreNorm:perfil.nombreNorm,contacto:id.contacto,contactoNorm:perfil.contactoNorm,
-        tipo:tipoM,unidades,inicio,fin,estado:'pendiente',origen:'registro',creadoEn:ahora,creadoPor:'autoregistro'};
-    }
+    // Fase 4.15: sin lista de nombres. Todo mensajero captura sus datos y su unidad base;
+    // Coordinación decide al aprobar si crea una ficha nueva o vincula una existente.
+    const ub=document.getElementById('regUnidadBase')?.value||'';
+    if(!UNIDADES_NEGOCIO.some(u=>u.id===ub))return errRegistro('Selecciona tu unidad de negocio base');
+    const ubOtro=(document.getElementById('regUnidadBaseOtro')?.value||'').trim().replace(/\s+/g,' ');
+    if(ub==='OTROS'&&!ubOtro)return errRegistro('Escribe cuál es tu unidad de negocio base (Otros)');
+    const tipoM=document.getElementById('regTipoM')?.value==='temporal'?'temporal':'fijo';
+    const inicio=document.getElementById('regInicio')?.value||'', fin=document.getElementById('regFin')?.value||'';
+    if(!inicio||!fin)return errRegistro('Indica tu horario de entrada y salida');
+    Object.assign(perfil,{unidadBase:ub,unidadBaseOtro:ub==='OTROS'?ubOtro.slice(0,80):null,tipoMensajero:tipoM,inicio,fin,mensajeroId:null});
   }
   let expReg=null;
-  if(tipo==='mensajero'&&document.getElementById('rgCampos')?.dataset.montado){
-    expReg=leerExpediente('rg');
+  if(tipo==='mensajero'){
+    expReg=document.getElementById('rgCampos')?.dataset.montado?leerExpediente('rg'):{};
     if(expReg.error)return errRegistro(expReg.error);
-    if(!expedienteTieneDatos(expReg))expReg=null;
+    expReg.tipoPersonal=perfil.tipoMensajero;
   }
   const btn=document.getElementById('btnRegistrar');if(btn)btn.disabled=true;
   SESION.registrando=true;
@@ -5982,15 +5976,10 @@ async function registrarCuenta(){
     const uid=cred.user.uid;
     const{doc,writeBatch}=window.fbFns;
     const b=writeBatch(window.db);
-    if(ficha){
-      perfil.mensajeroId=uid;
-      b.set(doc(window.db,'mensajeros',uid),{...ficha,uid});
-      // Índices de unicidad: si ya existen, las reglas rechazan el lote completo
-      b.set(doc(window.db,'indices_mensajeros','n_'+slugMensajero(nombre).slice(2)),{tipo:'nombre',mensajeroId:uid,uid,creadoEn:ahora});
-      b.set(doc(window.db,'indices_mensajeros','c_'+perfil.contactoNorm.replace(/[^a-z0-9]/g,'_')),{tipo:'contacto',mensajeroId:uid,uid,creadoEn:ahora});
-    }
     b.set(doc(window.db,'usuarios',uid),perfil);
-    if(expReg)b.set(doc(window.db,'expedientes_mensajeros',uid),{...expReg,nombre,uid,mensajeroId:perfil.mensajeroId||null,origen:'registro'});
+    // Expediente del registro (bajo su uid): Coordinación lo copia a la ficha al aprobar
+    if(expReg)b.set(doc(window.db,'expedientes_mensajeros',uid),{...expReg,nombre,uid,mensajeroId:null,origen:'registro',
+      contacto:perfil.contacto,unidadBase:perfil.unidadBase,unidadBaseOtro:perfil.unidadBaseOtro});
     await b.commit();
     SESION.registrando=false;
     mostrarPendiente(perfil);
@@ -6001,7 +5990,7 @@ async function registrarCuenta(){
       // El perfil no se pudo guardar (p. ej. duplicado): no dejar una cuenta huérfana
       try{await cred.user.delete();}catch(x){}
       SESION.registrando=false;
-      errRegistro(e.code&&e.code.startsWith('auth/')?mensajeErrorAuth(e):'Ya existe un perfil con ese nombre o contacto, o no hay conexión. No se creó un duplicado.');
+      errRegistro(e.code&&e.code.startsWith('auth/')?mensajeErrorAuth(e):'No se pudo guardar tu registro (sin conexión o datos no válidos). Intenta de nuevo.');
     } else {SESION.registrando=false;errRegistro(mensajeErrorAuth(e));}
   }finally{if(btn)btn.disabled=false;}
 }
@@ -6176,11 +6165,20 @@ function usuarioFilaHTML(u,fichas){
     +' '+escAttr(u.area||'Sin área')+(normUnidadId(u.unidadNegocio)==='OTROS'?' · Otros: '+escAttr(u.unidadNegocioOtro||'(sin nombre)'):'');
   if(u.rol==='mensajero'){
     const pedido=u.mensajeroSolicitado?MENSAJEROS_DATA[u.mensajeroSolicitado]?.name||u.mensajeroSolicitado:'';
-    det='Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:190px;"><option value="">Sin vincular</option>'
-      +fichas.map(k=>{const otro=usuarioDeFicha(k);const ocupado=otro&&otro.uid!==u.uid;
-        const sel=(u.mensajeroId||u.mensajeroSolicitado)===k;
-        return '<option value="'+k+'"'+(sel?' selected':'')+'>'+escAttr(MENSAJEROS_DATA[k].name)+(ocupado?' (vinculada a '+escAttr(otro.nombre)+')':'')+'</option>';}).join('')
-      +'</select>'+(pedido&&pend?'<br><span style="color:var(--amber);">Pidió vincularse como '+escAttr(pedido)+'</span>':'');
+    // Fase 4.15: unidad base declarada en el registro y ficha elegida solo por Coordinación
+    const fichasU=fichas.filter(k=>!(MENSAJEROS_DATA[k].dinamico&&MENSAJEROS_DATA[k].estado==='pendiente'&&k!==u.uid));
+    const actual=u.mensajeroId||u.mensajeroSolicitado||(pend?FICHA_NUEVA:'');
+    det=(pend?'Unidad base: '+(u.unidadBase?unidadTagHTML({unidadNegocio:u.unidadBase,unidadNegocioOtro:u.unidadBaseOtro})
+          +(normUnidadId(u.unidadBase)==='OTROS'?' · Otros: '+escAttr(u.unidadBaseOtro||'(sin nombre)'):'')
+        :'<span class="badge-temp">Sin unidad base (registro anterior)</span>')+'<br>':'')
+      +'Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:240px;">'
+      +(pend?'<option value="'+FICHA_NUEVA+'"'+(actual===FICHA_NUEVA?' selected':'')+'>Crear ficha nueva (mensajero nuevo)</option><optgroup label="Fichas existentes (conserva su historial)">'
+           :'<option value="">Sin vincular</option>')
+      +fichasU.map(k=>{const otro=usuarioDeFicha(k);const ocupado=otro&&otro.uid!==u.uid;
+        return '<option value="'+k+'"'+(actual===k?' selected':'')+'>'+escAttr(MENSAJEROS_DATA[k].name)+(ocupado?' (vinculada a '+escAttr(otro.nombre)+')':'')+'</option>';}).join('')
+      +(pend?'</optgroup>':'')+'</select>'
+      +(pend?'<br><span class="ficha-nota">Ficha nueva: se crea con sus datos y su unidad base. Ficha existente: conserva historial, vueltas y rotación y actualiza contacto, emergencia, licencia y unidad base.</span>':'')
+      +(pedido&&pend?'<br><span style="color:var(--amber);">Pidió vincularse como '+escAttr(pedido)+'</span>':'');
     if(!pend&&u.mensajeroId&&MENSAJEROS_DATA[u.mensajeroId]){
       const lic=licenciaEstado(expDe(u.mensajeroId));
       det+='<br><button class="btn-chat" onclick="abrirExpediente(\''+escAttr(u.mensajeroId)+'\')">'+ic('file')+' Expediente</button>'
@@ -6267,20 +6265,110 @@ function actualizarBadgesRH(){
   put('rhBadgeAprobar',c.cuentas);
   put('rhBadgeTE',c.ausencias+(RH.tePend||0));
 }
+// ── Fase 4.15: aprobación de mensajeros (ficha nueva o ficha existente) ──
+const FICHA_NUEVA='__nueva';
+async function expedienteDeRegistro(uid){
+  if(!window.db||!window.fbFns)return {};
+  const{doc,getDoc}=window.fbFns;
+  try{const s=await getDoc(doc(window.db,'expedientes_mensajeros',uid));return s.exists()?(s.data()||{}):{};}catch(e){console.warn('expediente registro:',e);return {};}
+}
+function unidadBaseDeRegistro(u){
+  const ub=normUnidadId(u.unidadBase);
+  return UNIDADES_NEGOCIO.some(x=>x.id===ub)?ub:null;
+}
+// Datos nuevos del registro que pasan a la ficha y a su expediente
+function expedienteDesdeRegistro(expR,u,mid,nombre){
+  const ub=unidadBaseDeRegistro(u);
+  const e={...expR};
+  ['uid','origen'].forEach(x=>delete e[x]);
+  return Object.assign(e,{nombre,mensajeroId:mid,contacto:u.contacto||expR.contacto||'',
+    unidadBase:ub,unidadBaseOtro:ub==='OTROS'?(u.unidadBaseOtro||expR.unidadBaseOtro||null):null,
+    tipoPersonal:(u.tipoMensajero||expR.tipoPersonal)==='temporal'?'temporal':'fijo',
+    registroUid:u.uid,actualizadoEn:new Date().toISOString(),actualizadoPor:APP.user?.name||'Coordinación'});
+}
+async function crearFichaDesdeRegistro(u){
+  if(!window.db||!window.fbFns)return null;
+  const nombre=String(u.nombre||'').trim().replace(/\s+/g,' ');
+  const contacto=u.contacto||'';
+  const ub=unidadBaseDeRegistro(u);
+  if(!ub){showToast('El registro no tiene unidad de negocio base. Vincúlalo a una ficha existente o pide que se registre de nuevo.','warn');return null;}
+  const dup=await buscarDuplicadoMensajero(nombre,contacto);
+  if(dup){showToast(dup+' Si ya tiene historial, elige su ficha existente en vez de crear una nueva.','warn');return null;}
+  const{doc,getDoc,setDoc,updateDoc,writeBatch}=window.fbFns;
+  const id=slugMensajero(nombre);
+  const ahora=new Date().toISOString(), quien=APP.user?.name||'Coordinación';
+  const data={nombre,nombreNorm:normNombre(nombre),contacto,contactoNorm:normContacto(contacto),
+    tipo:u.tipoMensajero==='temporal'?'temporal':'fijo',
+    unidades:['HES','HLF','CYMA','MMS'].includes(ub)?[ub]:[],
+    unidadBase:ub,unidadBaseOtro:ub==='OTROS'?(u.unidadBaseOtro||null):null,
+    inicio:u.inicio||'08:00',fin:u.fin||'18:00',estado:'activo',origen:'registro',registroUid:u.uid,creadoEn:ahora,creadoPor:quien};
+  try{
+    const prev=await getDoc(doc(window.db,'mensajeros',id));
+    if(prev.exists()&&prev.data().estado!=='baja'){showToast('Ya existe una ficha con ese nombre. Elige vincularla.','warn');return null;}
+    if(prev.exists()){
+      await updateDoc(doc(window.db,'mensajeros',id),{...data,creadoEn:prev.data().creadoEn||ahora,reactivadoEn:ahora});
+    } else {
+      const b=writeBatch(window.db);
+      b.set(doc(window.db,'mensajeros',id),data);
+      b.set(doc(window.db,'indices_mensajeros','n_'+id.slice(2)),{tipo:'nombre',mensajeroId:id,creadoEn:ahora});
+      if(data.contactoNorm)b.set(doc(window.db,'indices_mensajeros','c_'+data.contactoNorm.replace(/[^a-z0-9]/g,'_')),{tipo:'contacto',mensajeroId:id,creadoEn:ahora});
+      await b.commit();
+    }
+    const expR=await expedienteDeRegistro(u.uid);
+    await setDoc(doc(window.db,'expedientes_mensajeros',id),expedienteDesdeRegistro(expR,u,id,nombre));
+    return id;
+  }catch(e){console.error('crearFichaDesdeRegistro:',e);showToast('No se pudo crear la ficha: el nombre o el contacto ya existen, o no hay conexión.','warn');return null;}
+}
+// Ficha existente: no se tocan vueltas, historial, horario ni rotación; se sobrescriben
+// contacto, emergencia, licencia, foto y unidad base con lo capturado en el registro.
+async function actualizarFichaConRegistro(k,u){
+  if(!window.db||!window.fbFns)return;
+  const{doc,getDoc,setDoc,updateDoc}=window.fbFns;
+  const ub=unidadBaseDeRegistro(u);
+  const ahora=new Date().toISOString(), quien=APP.user?.name||'Coordinación';
+  try{
+    const dyn=(APP.mensajerosDyn||[]).find(x=>x.id===k);
+    if(dyn){
+      const upd={actualizadoEn:ahora,actualizadoPor:quien};
+      if(u.contacto&&normContacto(u.contacto)){upd.contacto=u.contacto;upd.contactoNorm=normContacto(u.contacto);}
+      if(ub){
+        upd.unidadBase=ub;upd.unidadBaseOtro=ub==='OTROS'?(u.unidadBaseOtro||null):null;
+        const und=Array.isArray(dyn.unidades)?dyn.unidades:[];
+        if(['HES','HLF','CYMA','MMS'].includes(ub)&&!und.includes(ub))upd.unidades=[ub].concat(und);
+      }
+      await updateDoc(doc(window.db,'mensajeros',k),upd);
+    }
+    const expR=await expedienteDeRegistro(u.uid);
+    const prevS=await getDoc(doc(window.db,'expedientes_mensajeros',k));
+    const prev=prevS.exists()?prevS.data():{};
+    const nuevo=expedienteDesdeRegistro(expR,u,k,MENSAJEROS_DATA[k]?.name||u.nombre);
+    if(!ub){delete nuevo.unidadBase;delete nuevo.unidadBaseOtro;}
+    // Los datos personales del registro reemplazan a los anteriores (sin mezclar la licencia vieja)
+    await setDoc(doc(window.db,'expedientes_mensajeros',k),Object.assign({},prev,nuevo));
+  }catch(e){console.error('actualizarFichaConRegistro:',e);showToast('La cuenta quedó vinculada, pero no se pudieron actualizar sus datos en la ficha','warn');}
+}
 async function guardarUsuario(uid,estado){
   const u=USR.lista.find(x=>x.uid===uid);
   if(!u||!window.db||!window.fbFns)return;
   if(uid===SESION.user?.uid){showToast('No puedes cambiar tu propio rol o estado','warn');return;}
   const rol=document.getElementById('usrRol-'+uid)?.value||u.rol;
   const upd={rol,estado,actualizadoEn:new Date().toISOString(),actualizadoPor:APP.user?.name||'Coordinación'};
+  const pendiente=u.estado==='pendiente';
+  let ficha='',fichaCreada=false;
   if(rol==='mensajero'){
-    const ficha=document.getElementById('usrFicha-'+uid)?.value||u.mensajeroId||'';
+    ficha=document.getElementById('usrFicha-'+uid)?.value||u.mensajeroId||'';
     if(estado==='activo'&&!ficha){showToast('Vincula la cuenta con una ficha de mensajero','warn');return;}
     const otro=ficha?usuarioDeFicha(ficha):null;
     if(estado==='activo'&&otro&&otro.uid!==uid){
       if(!confirm('La ficha '+MENSAJEROS_DATA[ficha]?.name+' está vinculada a '+otro.nombre+'. Esa otra cuenta se dará de baja (p. ej. cambio de teléfono o de correo). Continuar?'))return;
     }
-    upd.mensajeroId=ficha||null;
+    // Fase 4.15: al aprobar, crear la ficha nueva con los datos del registro
+    if(estado==='activo'&&ficha===FICHA_NUEVA){
+      ficha=await crearFichaDesdeRegistro(u);
+      if(!ficha)return;
+      fichaCreada=true;
+    }
+    upd.mensajeroId=ficha&&ficha!==FICHA_NUEVA?ficha:null;
     if(estado==='activo'&&otro&&otro.uid!==uid){
       const{doc,updateDoc}=window.fbFns;
       try{await updateDoc(doc(window.db,'usuarios',otro.uid),{estado:'baja',actualizadoEn:upd.actualizadoEn,actualizadoPor:upd.actualizadoPor});}catch(e){console.warn(e);}
@@ -6291,9 +6379,13 @@ async function guardarUsuario(uid,estado){
   const{doc,updateDoc}=window.fbFns;
   try{
     await updateDoc(doc(window.db,'usuarios',uid),upd);
-    // Ficha autoregistrada: se activa junto con la cuenta
+    // Ficha autoregistrada (registros anteriores a la Fase 4.15): se activa junto con la cuenta
     if(rol==='mensajero'&&upd.mensajeroId===uid&&MENSAJEROS_DATA[uid]?.dinamico){
       await updateDoc(doc(window.db,'mensajeros',uid),{estado:estado==='activo'?'activo':'baja',actualizadoEn:upd.actualizadoEn,actualizadoPor:upd.actualizadoPor});
+    }
+    // Fase 4.15: vincular a una ficha existente conserva su historial y actualiza sus datos nuevos
+    else if(rol==='mensajero'&&estado==='activo'&&pendiente&&upd.mensajeroId&&!fichaCreada){
+      await actualizarFichaConRegistro(upd.mensajeroId,u);
     }
     showToast(estado==='activo'?'Cuenta '+(u.estado==='pendiente'?'aprobada':'actualizada'):'Cuenta dada de baja','ok');
   }catch(e){console.error(e);showToast('No se pudo actualizar la cuenta','warn');}

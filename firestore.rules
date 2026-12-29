@@ -86,7 +86,8 @@ service cloud.firestore {
     function isValidRegistro(d, uid) {
       return d.keys().hasOnly(['nombre', 'nombreNorm', 'contacto', 'contactoNorm', 'rol', 'estado', 'creadoEn',
                                'areaId', 'area', 'unidadNegocio', 'unidadNegocioOtro',
-                               'mensajeroId', 'mensajeroSolicitado'])
+                               'mensajeroId', 'mensajeroSolicitado',
+                               'unidadBase', 'unidadBaseOtro', 'tipoMensajero', 'inicio', 'fin'])
         && d.estado == 'pendiente'
         && d.rol in ['solicitante', 'mensajero']
         && d.nombre is string && d.nombre.size() >= 3 && d.nombre.size() <= 60
@@ -95,7 +96,17 @@ service cloud.firestore {
         && (d.rol != 'solicitante'
             || (d.areaId is string && d.areaId.size() > 0 && d.areaId.size() <= 40
                 && isValidUnidadNegocio(d)))
-        && (d.get('mensajeroId', null) == null || d.mensajeroId == uid);
+        && (d.get('mensajeroId', null) == null || d.mensajeroId == uid)
+        // Fase 4.15: el mensajero declara su unidad de negocio base (Otros + cuál)
+        && (d.rol != 'mensajero' || isValidUnidadBase(d))
+        && (!('tipoMensajero' in d) || d.tipoMensajero in ['fijo', 'temporal'])
+        && (!('inicio' in d) || (d.inicio is string && d.inicio.matches('^[0-2][0-9]:[0-5][0-9]$')))
+        && (!('fin' in d) || (d.fin is string && d.fin.matches('^[0-2][0-9]:[0-5][0-9]$')));
+    }
+    function isValidUnidadBase(d) {
+      return d.get('unidadBase', null) in ['HES', 'HLF', 'CYMA', 'MMS', 'OTROS']
+        && (d.unidadBase != 'OTROS'
+            || (d.get('unidadBaseOtro', null) is string && d.unidadBaseOtro.size() > 0 && d.unidadBaseOtro.size() <= 80));
     }
 
     // ---------- solicitudes ----------
@@ -328,8 +339,12 @@ service cloud.firestore {
         && d.nombreNorm is string
         && d.contactoNorm is string && d.contactoNorm.size() > 0 && d.contactoNorm.size() <= 80
         && d.tipo in ['fijo', 'temporal']
-        && d.unidades is list && d.unidades.size() > 0
+        && d.unidades is list
         && d.unidades.hasOnly(['HES', 'HLF', 'CYMA', 'MMS'])
+        // Fase 4.15: sin unidades solo cuando su unidad base es Otros
+        && (d.unidades.size() > 0 || d.get('unidadBase', null) == 'OTROS')
+        && (d.get('unidadBase', null) == null || d.unidadBase in ['HES', 'HLF', 'CYMA', 'MMS', 'OTROS'])
+        && (d.get('unidadBaseOtro', null) == null || (d.unidadBaseOtro is string && d.unidadBaseOtro.size() <= 80))
         && d.estado in ['activo', 'pendiente', 'baja'];
     }
 
