@@ -1,0 +1,75 @@
+RouteIQ's Mensajería — Panel del Mensajero
+GUION DE VOZ (español mexicano) — audios actuales: edge-tts, voz es-MX-DaliaNeural
+================================================
+
+Uso
+---
+- Genera un archivo por bloque, con el nombre exacto indicado, y guárdalo en
+  guia-mensajero/audio/ (por ejemplo: guia-mensajero/audio/paso-1.mp3).
+- En cuanto existan los archivos, la guía los usa automáticamente. Mientras no
+  existan, narra con la voz del navegador (es-MX) con este mismo texto.
+- Audios actuales: generados con edge-tts, voz femenina es-MX-DaliaNeural,
+  velocidad --rate=+4%. Cada bloque se envía como un solo texto, con la
+  pronunciación de abajo aplicada SOLO al texto que va al motor de voz:
+    edge-tts --voice es-MX-DaliaNeural --rate=+4% --file paso-N.txt
+             --write-media guia-mensajero/audio/paso-N.mp3
+- Duración objetivo: de 18 a 30 segundos por archivo (total cerca de 2 min).
+- Tono: claro, cálido y profesional; ritmo ágil, sin prisa. Voz en español
+  mexicano neutro. Pausa breve en cada punto y en cada punto y coma.
+- Pronunciación: "RouteIQ's" se dice "Ráut ai kiús". "HLF" se deletrea
+  "hache, ele, efe". Los códigos se dicen en palabras: cincuenta y dos,
+  cincuenta y ocho, cincuenta y nueve.
+- Importante: la animación sigue el orden de las frases. Si cambias el texto,
+  conserva el número y el orden de las frases de cada bloque (y actualiza el
+  arreglo "voz" del paso correspondiente en guia-mensajero/app.js), y vuelve a
+  generar los cinco audios.
+
+
+------------------------------------------------
+paso-1.mp3 — Regístrate por primera vez y elige tu unidad base  (aprox. 25 s)
+------------------------------------------------
+Bienvenido al Panel del Mensajero de RouteIQ's Mensajería.
+Como es una plataforma nueva, regístrate por primera vez como mensajero: escribe tu nombre, tu correo o teléfono, y llena tu expediente.
+Elige tu unidad de negocio base: HES, HLF, CYMA UNIMED, MMS u Otros; si es Otros, escribe cuál.
+Coordinación aprueba tu cuenta y la vincula con tu ficha; no tienes que buscar tu nombre en ninguna lista.
+Instala la app en la pantalla de inicio de tu celular, y en Inicio revisa la franja Operativo en, con las sedes donde trabajas hoy.
+
+
+------------------------------------------------
+paso-2.mp3 — Regla de salida y códigos 52, 58 y 59  (aprox. 28 s)
+------------------------------------------------
+Ahora, la regla de salida.
+Si tienes una sola vuelta en espera, aguarda máximo quince minutos y sal; no esperes a juntar las tres.
+Cuando veas una vuelta nueva, marca cincuenta y dos, enterado.
+Al salir, marca cincuenta y ocho, en ruta; eso libera tu cola de salida.
+Al terminar, marca cincuenta y nueve, terminada; eso libera tu bloque de treinta minutos y te pide el resultado real.
+Si Coordinación te asignó un vehículo, lo verás en la tarjeta de la vuelta.
+
+
+------------------------------------------------
+paso-3.mp3 — Bolsa de vueltas de tus sedes  (aprox. 22 s)
+------------------------------------------------
+Ahora, la Bolsa de vueltas.
+Cuando estás en turno, en Inicio aparece: Bolsa de vueltas disponible, tus sedes.
+Solo verás vueltas sin asignar de tus sedes activas de hoy.
+Toca Tomar vuelta y queda asignada a ti; Coordinación y el área lo ven al instante.
+Si tu cola está llena o tu horario está ocupado, el botón se desactiva y te dice por qué.
+
+
+------------------------------------------------
+paso-4.mp3 — Chat del folio y notificaciones  (aprox. 18 s)
+------------------------------------------------
+Ahora, el chat de cada vuelta.
+Cuando el área o Coordinación te escribe, verás un punto rojo en Chat y en la pestaña Inicio.
+Ábrelo para ver el chat de la vuelta, y responde ahí mismo.
+La campana de notificaciones guarda tus asignaciones y mensajes de los últimos quince días.
+
+
+------------------------------------------------
+paso-5.mp3 — Etapa de prueba: mantén la app abierta en tu turno  (aprox. 22 s)
+------------------------------------------------
+Por último, un aviso importante.
+Por el momento el sistema estará en etapa de prueba, de dos a tres semanas.
+Como todavía no suenan alertas con la pantalla bloqueada, mantén la app abierta durante tu turno.
+Mantente al pendiente de tus vueltas y del chat dentro de la plataforma.
+Toca Ir a RouteIQ's Mensajería para empezar.
