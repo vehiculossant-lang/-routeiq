@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.29-v2-fase4-15';
+window.APP_VERSION='2026.12.30-v2-fase4-16';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -6167,16 +6167,18 @@ function usuarioFilaHTML(u,fichas){
     const pedido=u.mensajeroSolicitado?MENSAJEROS_DATA[u.mensajeroSolicitado]?.name||u.mensajeroSolicitado:'';
     // Fase 4.15: unidad base declarada en el registro y ficha elegida solo por Coordinación
     const fichasU=fichas.filter(k=>!(MENSAJEROS_DATA[k].dinamico&&MENSAJEROS_DATA[k].estado==='pendiente'&&k!==u.uid));
-    const actual=u.mensajeroId||u.mensajeroSolicitado||(pend?FICHA_NUEVA:'');
+    // Fase 4.16: pendientes y cuentas dadas de baja ofrecen "Crear ficha nueva" en lugar de "Sin vincular"
+    const opNueva=pend||u.estado==='baja';
+    const actual=u.mensajeroId||u.mensajeroSolicitado||(opNueva?FICHA_NUEVA:'');
     det=(pend?'Unidad base: '+(u.unidadBase?unidadTagHTML({unidadNegocio:u.unidadBase,unidadNegocioOtro:u.unidadBaseOtro})
           +(normUnidadId(u.unidadBase)==='OTROS'?' · Otros: '+escAttr(u.unidadBaseOtro||'(sin nombre)'):'')
         :'<span class="badge-temp">Sin unidad base (registro anterior)</span>')+'<br>':'')
       +'Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:240px;">'
-      +(pend?'<option value="'+FICHA_NUEVA+'"'+(actual===FICHA_NUEVA?' selected':'')+'>Crear ficha nueva (mensajero nuevo)</option><optgroup label="Fichas existentes (conserva su historial)">'
+      +(opNueva?'<option value="'+FICHA_NUEVA+'"'+(actual===FICHA_NUEVA?' selected':'')+'>Crear ficha nueva (mensajero nuevo)</option><optgroup label="Fichas existentes (conserva su historial)">'
            :'<option value="">Sin vincular</option>')
       +fichasU.map(k=>{const otro=usuarioDeFicha(k);const ocupado=otro&&otro.uid!==u.uid;
         return '<option value="'+k+'"'+(actual===k?' selected':'')+'>'+escAttr(MENSAJEROS_DATA[k].name)+(ocupado?' (vinculada a '+escAttr(otro.nombre)+')':'')+'</option>';}).join('')
-      +(pend?'</optgroup>':'')+'</select>'
+      +(opNueva?'</optgroup>':'')+'</select>'
       +(pend?'<br><span class="ficha-nota">Ficha nueva: se crea con sus datos y su unidad base. Ficha existente: conserva historial, vueltas y rotación y actualiza contacto, emergencia, licencia y unidad base.</span>':'')
       +(pedido&&pend?'<br><span style="color:var(--amber);">Pidió vincularse como '+escAttr(pedido)+'</span>':'');
     if(!pend&&u.mensajeroId&&MENSAJEROS_DATA[u.mensajeroId]){
@@ -6272,13 +6274,13 @@ async function expedienteDeRegistro(uid){
   const{doc,getDoc}=window.fbFns;
   try{const s=await getDoc(doc(window.db,'expedientes_mensajeros',uid));return s.exists()?(s.data()||{}):{};}catch(e){console.warn('expediente registro:',e);return {};}
 }
-function unidadBaseDeRegistro(u){
-  const ub=normUnidadId(u.unidadBase);
+function unidadBaseDeRegistro(u,expR){
+  const ub=normUnidadId(u.unidadBase||(expR&&expR.unidadBase));
   return UNIDADES_NEGOCIO.some(x=>x.id===ub)?ub:null;
 }
 // Datos nuevos del registro que pasan a la ficha y a su expediente
 function expedienteDesdeRegistro(expR,u,mid,nombre){
-  const ub=unidadBaseDeRegistro(u);
+  const ub=unidadBaseDeRegistro(u,expR);
   const e={...expR};
   ['uid','origen'].forEach(x=>delete e[x]);
   return Object.assign(e,{nombre,mensajeroId:mid,contacto:u.contacto||expR.contacto||'',
@@ -6289,18 +6291,19 @@ function expedienteDesdeRegistro(expR,u,mid,nombre){
 async function crearFichaDesdeRegistro(u){
   if(!window.db||!window.fbFns)return null;
   const nombre=String(u.nombre||'').trim().replace(/\s+/g,' ');
-  const contacto=u.contacto||'';
-  const ub=unidadBaseDeRegistro(u);
-  if(!ub){showToast('El registro no tiene unidad de negocio base. Vincúlalo a una ficha existente o pide que se registre de nuevo.','warn');return null;}
+  const expR=await expedienteDeRegistro(u.uid);
+  const contacto=u.contacto||expR.contacto||'';
+  const ub=unidadBaseDeRegistro(u,expR);
+  if(!ub){showToast('La cuenta no tiene unidad de negocio base guardada. Vincúlala a una ficha existente o pide que se registre de nuevo.','warn');return null;}
   const dup=await buscarDuplicadoMensajero(nombre,contacto);
   if(dup){showToast(dup+' Si ya tiene historial, elige su ficha existente en vez de crear una nueva.','warn');return null;}
   const{doc,getDoc,setDoc,updateDoc,writeBatch}=window.fbFns;
   const id=slugMensajero(nombre);
   const ahora=new Date().toISOString(), quien=APP.user?.name||'Coordinación';
   const data={nombre,nombreNorm:normNombre(nombre),contacto,contactoNorm:normContacto(contacto),
-    tipo:u.tipoMensajero==='temporal'?'temporal':'fijo',
+    tipo:(u.tipoMensajero||expR.tipoPersonal)==='temporal'?'temporal':'fijo',
     unidades:['HES','HLF','CYMA','MMS'].includes(ub)?[ub]:[],
-    unidadBase:ub,unidadBaseOtro:ub==='OTROS'?(u.unidadBaseOtro||null):null,
+    unidadBase:ub,unidadBaseOtro:ub==='OTROS'?(u.unidadBaseOtro||expR.unidadBaseOtro||null):null,
     inicio:u.inicio||'08:00',fin:u.fin||'18:00',estado:'activo',origen:'registro',registroUid:u.uid,creadoEn:ahora,creadoPor:quien};
   try{
     const prev=await getDoc(doc(window.db,'mensajeros',id));
@@ -6314,7 +6317,6 @@ async function crearFichaDesdeRegistro(u){
       if(data.contactoNorm)b.set(doc(window.db,'indices_mensajeros','c_'+data.contactoNorm.replace(/[^a-z0-9]/g,'_')),{tipo:'contacto',mensajeroId:id,creadoEn:ahora});
       await b.commit();
     }
-    const expR=await expedienteDeRegistro(u.uid);
     await setDoc(doc(window.db,'expedientes_mensajeros',id),expedienteDesdeRegistro(expR,u,id,nombre));
     return id;
   }catch(e){console.error('crearFichaDesdeRegistro:',e);showToast('No se pudo crear la ficha: el nombre o el contacto ya existen, o no hay conexión.','warn');return null;}
@@ -6342,7 +6344,7 @@ async function actualizarFichaConRegistro(k,u){
     const prevS=await getDoc(doc(window.db,'expedientes_mensajeros',k));
     const prev=prevS.exists()?prevS.data():{};
     const nuevo=expedienteDesdeRegistro(expR,u,k,MENSAJEROS_DATA[k]?.name||u.nombre);
-    if(!ub){delete nuevo.unidadBase;delete nuevo.unidadBaseOtro;}
+    if(!unidadBaseDeRegistro(u,expR)){delete nuevo.unidadBase;delete nuevo.unidadBaseOtro;}
     // Los datos personales del registro reemplazan a los anteriores (sin mezclar la licencia vieja)
     await setDoc(doc(window.db,'expedientes_mensajeros',k),Object.assign({},prev,nuevo));
   }catch(e){console.error('actualizarFichaConRegistro:',e);showToast('La cuenta quedó vinculada, pero no se pudieron actualizar sus datos en la ficha','warn');}
@@ -6364,6 +6366,8 @@ async function guardarUsuario(uid,estado){
     }
     // Fase 4.15: al aprobar, crear la ficha nueva con los datos del registro
     if(estado==='activo'&&ficha===FICHA_NUEVA){
+      // Fase 4.16: también al reactivar una cuenta de baja que aún no tiene ficha vinculada
+      if(u.mensajeroId&&MENSAJEROS_DATA[u.mensajeroId]){showToast('Esta cuenta ya tiene la ficha '+MENSAJEROS_DATA[u.mensajeroId].name+'. Elígela para reactivarla.','warn');return;}
       ficha=await crearFichaDesdeRegistro(u);
       if(!ficha)return;
       fichaCreada=true;
