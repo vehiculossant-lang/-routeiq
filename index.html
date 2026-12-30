@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.30-v2-fase4-16';
+window.APP_VERSION='2026.12.30-v2-fase4-17';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -1012,6 +1012,8 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 .team-av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--iq-green-pale);color:var(--iq-green);flex-shrink:0;}
 .team-info{flex:1;min-width:0;font-size:12px;color:var(--text-secondary);line-height:1.4;}
 .ficha-nota{display:inline-block;margin-top:4px;font-size:11px;color:var(--text-muted);line-height:1.4;}
+.ub-baja{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text-secondary);}
+.ub-baja .sol-select,.ub-baja .field-input{max-width:150px;font-size:12px;padding:6px 8px;}
 .team-name{font-size:13px;font-weight:800;color:var(--text-primary);}
 .team-actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end;}
 .unit-checks{display:flex;flex-wrap:wrap;gap:6px;}
@@ -6173,7 +6175,7 @@ function usuarioFilaHTML(u,fichas){
     det=(pend?'Unidad base: '+(u.unidadBase?unidadTagHTML({unidadNegocio:u.unidadBase,unidadNegocioOtro:u.unidadBaseOtro})
           +(normUnidadId(u.unidadBase)==='OTROS'?' · Otros: '+escAttr(u.unidadBaseOtro||'(sin nombre)'):'')
         :'<span class="badge-temp">Sin unidad base (registro anterior)</span>')+'<br>':'')
-      +'Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:240px;">'
+      +'Ficha: <select class="sol-select" id="usrFicha-'+u.uid+'" style="max-width:240px;"'+(u.estado==='baja'&&bajaSinUnidadBase(u)?' onchange="cambioFichaBaja(\''+u.uid+'\')"':'')+'>'
       +(opNueva?'<option value="'+FICHA_NUEVA+'"'+(actual===FICHA_NUEVA?' selected':'')+'>Crear ficha nueva (mensajero nuevo)</option><optgroup label="Fichas existentes (conserva su historial)">'
            :'<option value="">Sin vincular</option>')
       +fichasU.map(k=>{const otro=usuarioDeFicha(k);const ocupado=otro&&otro.uid!==u.uid;
@@ -6198,6 +6200,7 @@ function usuarioFilaHTML(u,fichas){
     +(yo?'<span style="font-size:10px;color:var(--text-muted);">Tu cuenta</span>'
       :'<button class="sol-btn" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">'+(pend?'Aprobar':'Guardar')+'</button>'
        +(u.estado!=='baja'?'<button class="btn-cancel" onclick="guardarUsuario(\''+u.uid+'\',\'baja\')">'+(pend?'Rechazar':'Dar de baja')+'</button>':'')
+       +(u.estado==='baja'&&u.rol==='mensajero'&&bajaSinUnidadBase(u)?ubBajaHTML(u):'')
        +(u.estado==='baja'?'<button class="btn-chat" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">Reactivar</button>':''))
     +'</div></div>';
 }
@@ -6266,6 +6269,25 @@ function actualizarBadgesRH(){
   const put=(id,n)=>{const e=document.getElementById(id);if(e){e.textContent=n;e.style.display=n?'inline-flex':'none';}};
   put('rhBadgeAprobar',c.cuentas);
   put('rhBadgeTE',c.ausencias+(RH.tePend||0));
+}
+// ── Fase 4.17: cuenta de baja sin unidad base → Coordinación la elige en la misma fila ──
+function bajaSinUnidadBase(u){
+  return u.rol==='mensajero'&&!(u.mensajeroId&&MENSAJEROS_DATA[u.mensajeroId])&&!unidadBaseDeRegistro(u,EXP.lista[u.uid]);
+}
+function ubBajaHTML(u){
+  const nueva=!(u.mensajeroId&&MENSAJEROS_DATA[u.mensajeroId]);
+  return '<div class="ub-baja" id="usrUBWrap-'+u.uid+'"'+(nueva?'':' style="display:none;"')+'><span>Unidad base</span>'
+    +'<select class="sol-select" id="usrUB-'+u.uid+'" onchange="cambioUBBaja(\''+u.uid+'\')"><option value="">Elige...</option>'
+    +UNIDADES_NEGOCIO.map(x=>'<option value="'+x.id+'">'+escAttr(x.nombre)+'</option>').join('')+'</select>'
+    +'<input class="field-input" type="text" id="usrUBOtro-'+u.uid+'" maxlength="80" placeholder="Cuál (ej. BR)" style="display:none;"></div>';
+}
+function cambioFichaBaja(uid){
+  const w=document.getElementById('usrUBWrap-'+uid);
+  if(w)w.style.display=document.getElementById('usrFicha-'+uid)?.value===FICHA_NUEVA?'flex':'none';
+}
+function cambioUBBaja(uid){
+  const o=document.getElementById('usrUBOtro-'+uid);
+  if(o)o.style.display=document.getElementById('usrUB-'+uid)?.value==='OTROS'?'block':'none';
 }
 // ── Fase 4.15: aprobación de mensajeros (ficha nueva o ficha existente) ──
 const FICHA_NUEVA='__nueva';
@@ -6368,7 +6390,18 @@ async function guardarUsuario(uid,estado){
     if(estado==='activo'&&ficha===FICHA_NUEVA){
       // Fase 4.16: también al reactivar una cuenta de baja que aún no tiene ficha vinculada
       if(u.mensajeroId&&MENSAJEROS_DATA[u.mensajeroId]){showToast('Esta cuenta ya tiene la ficha '+MENSAJEROS_DATA[u.mensajeroId].name+'. Elígela para reactivarla.','warn');return;}
-      ficha=await crearFichaDesdeRegistro(u);
+      // Fase 4.17: unidad base elegida por Coordinación en la fila (cuenta de baja sin unidad guardada)
+      let uFicha=u;
+      // Se decide con el expediente leído en este momento (EXP.lista puede no haber cargado aún)
+      if(u.estado==='baja'&&!unidadBaseDeRegistro(u,await expedienteDeRegistro(uid))){
+        const ub=document.getElementById('usrUB-'+uid)?.value||'';
+        const ubo=(document.getElementById('usrUBOtro-'+uid)?.value||'').trim().replace(/\s+/g,' ').slice(0,80);
+        if(!UNIDADES_NEGOCIO.some(x=>x.id===ub)){showToast('Elige la unidad base de '+(u.nombre||'la cuenta')+' para crear su ficha','warn');return;}
+        if(ub==='OTROS'&&!ubo){showToast('Escribe cuál es su unidad base (Otros)','warn');return;}
+        uFicha=Object.assign({},u,{unidadBase:ub,unidadBaseOtro:ub==='OTROS'?ubo:null});
+        upd.unidadBase=uFicha.unidadBase;upd.unidadBaseOtro=uFicha.unidadBaseOtro;
+      }
+      ficha=await crearFichaDesdeRegistro(uFicha);
       if(!ficha)return;
       fichaCreada=true;
     }
@@ -9992,6 +10025,8 @@ function listenExpedientesAdmin(){
   EXP.unsub=onSnapshot(collection(window.db,'expedientes_mensajeros'),snap=>{
     EXP.lista={};snap.docs.forEach(d=>{EXP.lista[d.id]=d.data();});
     try{renderEquipo();}catch(e){}
+    // Fase 4.17: la unidad base guardada en el expediente decide si la fila de baja pide elegirla
+    if(RH.sub==='usuarios')try{renderUsuarios();}catch(e){}
     if(document.getElementById('screen-admin-dash')?.classList.contains('active'))renderAdminDash();
   },e=>console.warn('expedientes:',e));
 }
