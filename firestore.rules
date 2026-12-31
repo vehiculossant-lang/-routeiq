@@ -533,7 +533,12 @@ service cloud.firestore {
     // ---------- tiempoExtra ----------
     match /tiempoExtra/{id} {
       allow read: if isCoord() || (isMensajero() && resource.data.get('mensajeroId', '') == miMensajeroId());
-      allow create: if (isMensajero() && request.resource.data.get('mensajeroId', '') == miMensajeroId()) || isCoord();
+      // Auditoría pre-merge: el mensajero solo crea su propia solicitud 'pendiente',
+      // sin campos de aprobación (no puede autoaprobarse tiempo extra para prenómina).
+      allow create: if isCoord()
+        || (isMensajero() && request.resource.data.get('mensajeroId', '') == miMensajeroId()
+            && request.resource.data.get('status', '') == 'pendiente'
+            && !request.resource.data.keys().hasAny(['aprobadoPor', 'aprobadoEn', 'rechazadoPor', 'rechazadoEn', 'comentarioRuben', 'estado']));
       allow update: if isCoord(); // aprobación / rechazo
       allow delete: if false;
     }
@@ -543,9 +548,13 @@ service cloud.firestore {
     // evento no lleva el motivo (ese vive en ausencias/{id}, solo Coordinación).
     match /eventos/{eventoId} {
       allow read: if activo();
-      allow create: if isCoord() || (isMensajero() && request.resource.data.get('origen', '') != 'rh');
+      // Auditoría pre-merge: un mensajero solo toca eventos propios (campo 'mensajero').
+      allow create: if isCoord() || (isMensajero() && request.resource.data.get('origen', '') != 'rh'
+                                     && request.resource.data.get('mensajero', '') == miMensajeroId());
       allow update: if isCoord() || (isMensajero() && resource.data.get('origen', '') != 'rh'
-                                     && request.resource.data.get('origen', '') != 'rh');
+                                     && request.resource.data.get('origen', '') != 'rh'
+                                     && resource.data.get('mensajero', '') == miMensajeroId()
+                                     && request.resource.data.get('mensajero', '') == miMensajeroId());
       allow delete: if isCoord();
     }
 
@@ -573,13 +582,18 @@ service cloud.firestore {
       allow update: if isCoord() && isValidExpediente(request.resource.data);
       allow delete: if false;
     }
+    function esImagenDataUrl(u) {
+      return u is string && u.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$');
+    }
     function isValidExpediente(d) {
       return !('pin' in d)
-        && (!('foto' in d) || (d.foto is string && d.foto.size() <= 400000))
+        // Auditoría pre-merge: solo imágenes en data URL (jpeg/png/webp), nunca otra URL
+        && (!('foto' in d) || (d.foto is string && d.foto.size() <= 400000 && esImagenDataUrl(d.foto)))
         && (!('telefono' in d) || (d.telefono is string && d.telefono.size() <= 20))
         && (!('tipoPersonal' in d) || d.tipoPersonal in ['fijo', 'temporal'])
         && (!('licencia' in d) || (d.licencia is map
             && d.licencia.get('foto', '').size() <= 400000
+            && (d.licencia.get('foto', null) == null || esImagenDataUrl(d.licencia.foto))
             && (d.licencia.get('url', null) == null || d.licencia.url.matches('^https://.{1,290}$'))));
     }
 

@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.30-v2-fase4-18';
+window.APP_VERSION='2026.12.30-v2-fase4-18-sec';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -10096,7 +10096,7 @@ function licenciaEstado(exp){
 }
 function expedienteCamposHTML(p){
   return '<div class="exp-foto-row"><div class="exp-foto" id="'+p+'FotoPrev">'+ic('user')+'</div>'
-    +'<div class="field-group" style="flex:1;"><div class="field-label">Foto (opcional)</div><input class="field-input" type="file" accept="image/*" id="'+p+'Foto" onchange="cargarImagenExp(this,\''+p+'FotoPrev\',180)"></div></div>'
+    +'<div class="field-group" style="flex:1;"><div class="field-label">Foto (opcional)</div><input class="field-input" type="file" accept="image/jpeg,image/png,image/webp" id="'+p+'Foto" onchange="cargarImagenExp(this,\''+p+'FotoPrev\',180)"></div></div>'
     +'<div class="two-col"><div class="field-group"><div class="field-label">Teléfono</div><input class="field-input" type="tel" id="'+p+'Tel" maxlength="20" placeholder="10 dígitos"></div>'
     +'<div class="field-group"><div class="field-label">Tipo de personal</div><select class="field-input" id="'+p+'TipoP"><option value="fijo">Fijo</option><option value="temporal">Apoyo temporal</option></select></div></div>'
     +'<div class="two-col"><div class="field-group"><div class="field-label">Contacto de emergencia</div><input class="field-input" id="'+p+'EmNom" maxlength="60" placeholder="Nombre"></div>'
@@ -10105,7 +10105,7 @@ function expedienteCamposHTML(p){
     +'<div class="two-col"><div class="field-group"><div class="field-label">Número</div><input class="field-input" id="'+p+'LicNum" maxlength="30"></div>'
     +'<div class="field-group"><div class="field-label">Tipo</div><select class="field-input" id="'+p+'LicTipo"><option value="">Seleccionar...</option>'+LIC_TIPOS.map(t=>'<option>'+escAttr(t)+'</option>').join('')+'</select></div></div>'
     +'<div class="field-group"><div class="field-label">Vencimiento</div><input class="field-input" type="date" id="'+p+'LicVence"></div>'
-    +'<div class="field-group"><div class="field-label">Foto de la licencia o enlace (opcional)</div><input class="field-input" type="file" accept="image/*" id="'+p+'LicFoto" onchange="cargarImagenExp(this,null,900)">'
+    +'<div class="field-group"><div class="field-label">Foto de la licencia o enlace (opcional)</div><input class="field-input" type="file" accept="image/jpeg,image/png,image/webp" id="'+p+'LicFoto" onchange="cargarImagenExp(this,null,900)">'
     +'<input class="field-input" id="'+p+'LicUrl" maxlength="300" placeholder="o pega un enlace https://..." style="margin-top:6px;"></div>';
 }
 function montarCamposExpediente(contId,p){
@@ -10113,19 +10113,25 @@ function montarCamposExpediente(contId,p){
   if(c&&!c.dataset.montado){c.innerHTML=expedienteCamposHTML(p);c.dataset.montado='1';}
 }
 // Reduce la imagen en el navegador (JPEG) antes de guardarla en Firestore
+const IMG_TIPOS_OK=['image/jpeg','image/png','image/webp'];
+const IMG_MAX_ORIGINAL=10*1024*1024; // tope del original (fotos de celular); se guarda comprimido: JPEG ~180 / 900 px, máx. ~0.37 MB
 function cargarImagenExp(input,prevId,max){
   const f=input.files&&input.files[0];
   if(!f)return;
-  if(!/^image\//.test(f.type)){showToast('Selecciona una imagen','warn');input.value='';return;}
+  // Auditoría pre-merge: solo JPG / PNG / WEBP y máximo IMG_MAX_ORIGINAL antes de comprimir
+  if(!IMG_TIPOS_OK.includes(f.type)){showToast('Solo se aceptan imágenes JPG, PNG o WEBP','warn');input.value='';delete input.dataset.url;return;}
+  if(f.size>IMG_MAX_ORIGINAL){showToast('La imagen pesa más de '+Math.round(IMG_MAX_ORIGINAL/1048576)+' MB; elige otra o usa un enlace','warn');input.value='';delete input.dataset.url;return;}
   const fr=new FileReader();
+  fr.onerror=()=>{showToast('No se pudo leer la imagen','warn');input.value='';delete input.dataset.url;};
   fr.onload=()=>{
     const img=new Image();
+    img.onerror=()=>{showToast('El archivo no es una imagen válida','warn');input.value='';delete input.dataset.url;};
     img.onload=()=>{
       const k=Math.min(1,max/Math.max(img.width,img.height));
       const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
       cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
       const url=cv.toDataURL('image/jpeg',max>300?0.6:0.75);
-      if(url.length>380000){showToast('La imagen es muy pesada; usa un enlace','warn');input.value='';return;}
+      if(url.length>380000){showToast('La imagen es muy pesada; usa un enlace','warn');input.value='';delete input.dataset.url;return;}
       input.dataset.url=url;
       if(prevId){const p=document.getElementById(prevId);if(p)p.innerHTML='<img src="'+url+'" alt="">';}
     };
