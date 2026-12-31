@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.30-v2-fase4-17';
+window.APP_VERSION='2026.12.30-v2-fase4-18';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -924,6 +924,9 @@ td.cron-celda-hoy{background:rgba(5,150,105,0.045)!important;box-shadow:inset 1p
 /* Insignias de asignación */
 .badge-coord{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--blue);background:var(--blue-pale);border:1px solid rgba(2,132,199,0.25);border-radius:999px;padding:2px 8px;white-space:nowrap;}
 .badge-temp{display:inline-flex;align-items:center;font-size:9.5px;font-weight:800;color:var(--amber);background:var(--amber-pale);border-radius:999px;padding:1px 7px;margin-left:4px;}
+.badge-temp.alta-directa{color:var(--blue);background:var(--blue-pale);}
+.sol-ua{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.sol-ua .sol-select{max-width:180px;}
 /* Bandeja de Bolsa en Coordinación */
 .bolsa-card{background:#FFFFFF;border:1px solid var(--iq-border);border-left:5px solid var(--bu,var(--amber));border-radius:var(--radius-sm);padding:12px;margin-bottom:10px;box-shadow:var(--shadow);}
 .bolsa-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;}
@@ -1703,7 +1706,7 @@ body.admin-mode .screen.screen-wide{max-width:1280px;}
     <div class="screen" id="screen-registro">
       <div style="padding-top:14px;">
         <div class="section-label"><svg class=ic><use href=#i-user-plus></use></svg> Registro por primera vez</div>
-        <p class="login-note" style="text-align:left;margin:0 0 12px;">Tu cuenta queda pendiente hasta que Coordinación la apruebe.</p>
+        <p class="login-note" id="regNotaEstado" style="text-align:left;margin:0 0 12px;">Solicitante: tu cuenta queda activa al instante y entras directo a tu portal con tu unidad y tu área.</p>
         <input type="hidden" id="regTipo" value="solicitante">
         <div class="field-label">Me registro como</div>
         <div class="ind-chips" id="regTipoBtns" style="margin:6px 0 14px;">
@@ -5916,7 +5919,12 @@ function selTipoRegistro(t){
   document.querySelectorAll('#regTipoBtns .ind-chip').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));
   document.getElementById('regSolicitante').style.display=t==='solicitante'?'block':'none';
   document.getElementById('regMensajero').style.display=t==='mensajero'?'block':'none';
+  // Fase 4.18: el solicitante entra directo; el mensajero sigue esperando la aprobación de Coordinación
+  const nota=document.getElementById('regNotaEstado');
+  if(nota)nota.textContent=t==='mensajero'?REG_NOTA_MENSAJERO:REG_NOTA_SOLICITANTE;
 }
+const REG_NOTA_SOLICITANTE='Solicitante: tu cuenta queda activa al instante y entras directo a tu portal con tu unidad y tu área.';
+const REG_NOTA_MENSAJERO='Mensajero: tu cuenta queda pendiente hasta que Coordinación la apruebe y vincule o cree tu ficha.';
 function selUnidadBaseRegistro(){
   const v=document.getElementById('regUnidadBase')?.value||'';
   const o=document.getElementById('regUnidadBaseOtro');
@@ -5944,6 +5952,8 @@ async function registrarCuenta(){
   const ahora=new Date().toISOString();
   const perfil={nombre,nombreNorm:normNombre(nombre),contacto:id.contacto,contactoNorm:normContacto(id.contacto),
     rol:tipo,estado:'pendiente',creadoEn:ahora};
+  // Fase 4.18 (piloto HLF / HES): el solicitante queda activo de inmediato; el mensajero, pendiente
+  if(tipo==='solicitante'){perfil.estado='activo';perfil.altaDirecta=true;}
   if(tipo==='solicitante'){
     const areaId=document.getElementById('regArea')?.value||'';
     const area=AREAS.find(a=>a.id===areaId);
@@ -5984,8 +5994,15 @@ async function registrarCuenta(){
       contacto:perfil.contacto,unidadBase:perfil.unidadBase,unidadBaseOtro:perfil.unidadBaseOtro});
     await b.commit();
     SESION.registrando=false;
-    mostrarPendiente(perfil);
-    showToast('Registro enviado. Coordinación debe aprobar tu cuenta.','ok');
+    if(perfil.estado==='activo'){
+      // Entra directo a su portal (si el listener del perfil no lo hizo ya)
+      const firma=firmaSesion(perfil);
+      if(SESION.entrado!==firma){SESION.entrado=firma;entrarSegunRol(perfil);}
+      showToast('Cuenta creada. Ya puedes solicitar vueltas para '+badgeAreaUnidadTxt(perfil.area,perfil)+'.','ok');
+    } else {
+      mostrarPendiente(perfil);
+      showToast('Registro enviado. Coordinación debe aprobar tu cuenta.','ok');
+    }
   }catch(e){
     console.error('registro:',e);
     if(cred&&cred.user){
@@ -6022,12 +6039,16 @@ function onAuthCambio(user){
       if(SESION.entrado){limpiarSesion();location.reload();return;}
       mostrarPendiente(p);return;
     }
-    const firma=p.rol+'|'+(p.mensajeroId||'')+'|'+(p.areaId||'');
+    const firma=firmaSesion(p);
     if(SESION.entrado===firma)return; // cambios menores del perfil: no re-enrutar
     if(SESION.entrado){limpiarSesion();location.reload();return;} // cambió el rol o la ficha
     SESION.entrado=firma;
     entrarSegunRol(p);
   },e=>{console.error('perfil:',e);mostrarSinPerfil();});
+}
+// Cambiar rol, ficha, área o unidad recarga la sesión para que no quede estado viejo
+function firmaSesion(p){
+  return p.rol+'|'+(p.mensajeroId||'')+'|'+(p.areaId||'')+'|'+(p.unidadNegocio||'')+'|'+(p.unidadNegocioOtro||'');
 }
 function ocultarHeaderSesion(){
   const badge=document.getElementById('hBadge'),lo=document.getElementById('hLogout'),nav=document.getElementById('bottomNav');
@@ -6164,7 +6185,9 @@ function usuarioFilaHTML(u,fichas){
   const pend=u.estado==='pendiente';
   let det='';
   if(u.rol==='solicitante')det=(u.unidadNegocio?unidadTagHTML({unidadNegocio:u.unidadNegocio,unidadNegocioOtro:u.unidadNegocioOtro}):'<span class="badge-temp">Sin unidad</span>')
-    +' '+escAttr(u.area||'Sin área')+(normUnidadId(u.unidadNegocio)==='OTROS'?' · Otros: '+escAttr(u.unidadNegocioOtro||'(sin nombre)'):'');
+    +' '+escAttr(u.area||'Sin área')+(normUnidadId(u.unidadNegocio)==='OTROS'?' · Otros: '+escAttr(u.unidadNegocioOtro||'(sin nombre)'):'')
+    +(u.altaDirecta?' <span class="badge-temp alta-directa">Alta directa'+(u.creadoEn?' · '+escAttr(fechaLocalDeISO(u.creadoEn)):'')+'</span>':'')
+    +(!pend&&!yo?solUnidadAreaHTML(u):'');
   if(u.rol==='mensajero'){
     const pedido=u.mensajeroSolicitado?MENSAJEROS_DATA[u.mensajeroSolicitado]?.name||u.mensajeroSolicitado:'';
     // Fase 4.15: unidad base declarada en el registro y ficha elegida solo por Coordinación
@@ -6203,6 +6226,24 @@ function usuarioFilaHTML(u,fichas){
        +(u.estado==='baja'&&u.rol==='mensajero'&&bajaSinUnidadBase(u)?ubBajaHTML(u):'')
        +(u.estado==='baja'?'<button class="btn-chat" onclick="guardarUsuario(\''+u.uid+'\',\'activo\')">Reactivar</button>':''))
     +'</div></div>';
+}
+// Fase 4.18: Coordinación audita y corrige la unidad y el área de cada solicitante
+function solUnidadAreaHTML(u){
+  const un=normUnidadId(u.unidadNegocio)||'';
+  return '<div class="sol-ua">'
+    +'<select class="sol-select" id="usrUnidad-'+u.uid+'" onchange="cambioUnidadSol(\''+u.uid+'\')" aria-label="Unidad de negocio">'
+    +(un?'':'<option value="">Unidad...</option>')
+    +UNIDADES_NEGOCIO.map(x=>'<option value="'+x.id+'"'+(un===x.id?' selected':'')+'>'+escAttr(x.nombre)+'</option>').join('')+'</select>'
+    +'<input class="sol-select" id="usrUnidadOtro-'+u.uid+'" maxlength="80" placeholder="Cuál (Otros)" value="'+escAttr(u.unidadNegocioOtro||'')+'"'+(un==='OTROS'?'':' style="display:none;"')+'>'
+    +'<select class="sol-select" id="usrArea-'+u.uid+'" aria-label="Área">'
+    +(AREAS.some(a=>a.id===u.areaId)?'':'<option value="">Área...</option>')
+    +AREAS.map(a=>'<option value="'+a.id+'"'+(a.id===u.areaId?' selected':'')+'>'+escAttr(a.name)+'</option>').join('')+'</select>'
+    +'</div>';
+}
+function cambioUnidadSol(uid){
+  const v=document.getElementById('usrUnidad-'+uid)?.value;
+  const o=document.getElementById('usrUnidadOtro-'+uid);
+  if(o)o.style.display=v==='OTROS'?'':'none';
 }
 function renderUsuarios(){
   const fichas=Object.keys(MENSAJEROS_DATA).filter(k=>!MENSAJEROS_DATA[k].historico&&!(MENSAJEROS_DATA[k].dinamico&&MENSAJEROS_DATA[k].estado==='baja'));
@@ -6411,7 +6452,21 @@ async function guardarUsuario(uid,estado){
       try{await updateDoc(doc(window.db,'usuarios',otro.uid),{estado:'baja',actualizadoEn:upd.actualizadoEn,actualizadoPor:upd.actualizadoPor});}catch(e){console.warn(e);}
     }
   }
-  if(rol==='solicitante'&&(!u.areaId||!u.unidadNegocio)&&estado==='activo'){showToast('El solicitante no tiene área o unidad registrada','warn');return;}
+  if(rol==='solicitante'){
+    // Fase 4.18: unidad y área editadas en la fila (si existen los controles)
+    const selU=document.getElementById('usrUnidad-'+uid),selA=document.getElementById('usrArea-'+uid);
+    if(selU&&selA&&estado==='activo'){
+      const un=selU.value,areaId=selA.value,area=AREAS.find(a=>a.id===areaId);
+      const otro=(document.getElementById('usrUnidadOtro-'+uid)?.value||'').trim().replace(/\s+/g,' ').slice(0,80);
+      if(!UNIDADES_NEGOCIO.some(x=>x.id===un)){showToast('Elige la unidad de negocio del solicitante','warn');return;}
+      if(un==='OTROS'&&!otro){showToast('Escribe cuál es su unidad (Otros)','warn');return;}
+      if(!area){showToast('Elige el área del solicitante','warn');return;}
+      upd.unidadNegocio=un;upd.unidadNegocioOtro=un==='OTROS'?otro:null;
+      upd.areaId=area.id;upd.area=area.name;
+    }
+    const areaF=upd.areaId||u.areaId,unF=upd.unidadNegocio||u.unidadNegocio;
+    if((!areaF||!unF)&&estado==='activo'){showToast('El solicitante no tiene área o unidad registrada','warn');return;}
+  }
   if(rol==='coordinacion'&&u.rol!=='coordinacion'&&!confirm('Dar rol de Coordinación a '+u.nombre+'? Podrá ver el mapa, el buzón confidencial y administrar cuentas.'))return;
   const{doc,updateDoc}=window.fbFns;
   try{

@@ -67,9 +67,10 @@ service cloud.firestore {
     match /usuarios/{uid} {
       // Cada quien lee su perfil; Coordinación lee todos para administrarlos.
       allow read: if (isSignedIn() && request.auth.uid == uid) || isCoord();
-      // Registro por primera vez: solo el propio perfil, siempre 'pendiente',
-      // nunca con rol de Coordinación ni ficha vinculada por su cuenta (salvo la
-      // ficha que crea en el mismo lote con su uid).
+      // Registro por primera vez: solo el propio perfil, nunca con rol de
+      // Coordinación ni ficha vinculada por su cuenta. El mensajero queda
+      // 'pendiente'; desde la Fase 4.18 (piloto) el solicitante nace 'activo'
+      // con altaDirecta:true y Coordinación lo audita o lo da de baja.
       allow create: if isSignedIn() && request.auth.uid == uid
         && isValidRegistro(request.resource.data, uid);
       // Aprobar, cambiar rol, vincular ficha o dar de baja: solo Coordinación,
@@ -87,9 +88,13 @@ service cloud.firestore {
       return d.keys().hasOnly(['nombre', 'nombreNorm', 'contacto', 'contactoNorm', 'rol', 'estado', 'creadoEn',
                                'areaId', 'area', 'unidadNegocio', 'unidadNegocioOtro',
                                'mensajeroId', 'mensajeroSolicitado',
-                               'unidadBase', 'unidadBaseOtro', 'tipoMensajero', 'inicio', 'fin'])
-        && d.estado == 'pendiente'
+                               'unidadBase', 'unidadBaseOtro', 'tipoMensajero', 'inicio', 'fin', 'altaDirecta'])
         && d.rol in ['solicitante', 'mensajero']
+        // Fase 4.18: solo el solicitante entra activo (alta directa); el mensajero siempre pendiente
+        && ((d.estado == 'pendiente' && !('altaDirecta' in d))
+            || (d.estado == 'activo' && d.rol == 'solicitante' && d.get('altaDirecta', false) == true))
+        && (d.rol != 'solicitante'
+            || !d.keys().hasAny(['mensajeroId', 'mensajeroSolicitado', 'unidadBase', 'unidadBaseOtro', 'tipoMensajero', 'inicio', 'fin']))
         && d.nombre is string && d.nombre.size() >= 3 && d.nombre.size() <= 60
         && d.contactoNorm is string && d.contactoNorm.size() > 0 && d.contactoNorm.size() <= 80
         && d.creadoEn is string
