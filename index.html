@@ -17,7 +17,7 @@
 // lo activa al instante (skipWaiting + clients.claim) y la página se recarga
 // una sola vez con la interfaz nueva. sw.js además pide index.html siempre a
 // la red, así que la caché vieja no bloquea los cambios.
-window.APP_VERSION='2026.12.30-v2-fase4-18-sec';
+window.APP_VERSION='2026.12.30-v2-fase4-18-sinwebhook';
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   const _swTeniaControl=!!navigator.serviceWorker.controller;
   let _swRecargado=false;
@@ -4278,12 +4278,6 @@ async function markCode(solId,code){
   await updateDoc(doc(window.db,'solicitudes',solId),upd);
   showToast(code==='58'?'Marcado en ruta':'52 Enterado registrado','info');
   const sol=APP.solicitudes.find(s=>s.id===solId);
-  enviarWebhookRouteIQ('vuelta_mensajeria',{
-    folio:sol?.folio||solId, fecha:hoyLocalISO(),
-    hora:sol?.hora||'', area:sol?.area||'', responsable:sol?.mensajeroNombre||APP.user?.name||'',
-    motivo:sol?.necesidad||'', estatus:upd.status||('codigo_'+code),
-    urgente:sol?.prioridad==='alta'?'Sí':'No', observaciones:sol?.observaciones||'',
-  });
 }
 
 // ── Resultado real de la vuelta (al cerrar con 59) ──
@@ -4345,12 +4339,6 @@ async function confirmResultadoVuelta(){
   };
   await updateDoc(doc(window.db,'solicitudes',solId),upd);
   const sol=APP.solicitudes.find(s=>s.id===solId);
-  enviarWebhookRouteIQ('vuelta_mensajeria',{
-    folio:sol?.folio||solId, fecha:hoyLocalISO(),
-    hora:sol?.hora||'', area:sol?.area||'', responsable:sol?.mensajeroNombre||APP.user?.name||'',
-    motivo:sol?.necesidad||'', estatus:resultado,
-    urgente:sol?.prioridad==='alta'?'Sí':'No', observaciones:nota||sol?.observaciones||'',
-  });
   // Remove from agenda
   if(APP.user){
     const agenda=(APP.agendas[APP.user.id]||[]).filter(v=>v.folio!==solId);
@@ -4470,9 +4458,6 @@ async function enviarNovedad(tipo){
   catch(e){console.error(e);showToast('No se pudo enviar. Intenta de nuevo.','warn');if(btn)btn.disabled=false;return;}
   if(btn)btn.disabled=false;
   (esVeh?['nvVehTipo','nvVehTexto']:['nvIncTipo','nvIncTexto','nvIncFolio']).forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
-  enviarWebhookRouteIQ('bitacora_mensajero',{fecha:data.fecha,hora:data.hora,responsable:data.mensajeroNombre,
-    vehiculo:conVeh?data.vehiculo+(data.placas?' · '+data.placas:''):'Sin vehículo',
-    motivo:novedadEtiqueta(data),estatus:'registrada',urgente:'No',observaciones:texto});
   showToast(esVeh?'Falla del vehículo reportada a Coordinación':'Incidencia enviada a Coordinación','ok');
   cargarMisNovedades();
 }
@@ -7614,37 +7599,8 @@ function showToast(msg,tono){
   clearTimeout(t._oculta);t._oculta=setTimeout(()=>t.classList.remove('show'),2800);
 }
 
-// ── WEBHOOK POWER AUTOMATE ──
-// Envía cada evento de bitácora / salida-regreso de vehículo / vuelta de
-// mensajería a /api/webhook (proxy serverless que reenvía a Power Automate —
-// ver api/webhook.js). Fire-and-forget: nunca bloquea ni rompe el flujo
-// principal de la app si Power Automate está caído o tarda.
-const RIQ_WEBHOOK_ENDPOINT = '/api/webhook';
-function enviarWebhookRouteIQ(tipoRegistro, campos){
-  const payload = {
-    folio: campos.folio||'',
-    tipo_registro: tipoRegistro,
-    fecha: campos.fecha||hoyLocalISO(),
-    hora: campos.hora||'',
-    area: campos.area||'',
-    responsable: campos.responsable||'',
-    vehiculo: campos.vehiculo||'',
-    motivo: campos.motivo||'',
-    km_salida: campos.km_salida||'',
-    km_regreso: campos.km_regreso||'',
-    km_recorridos: campos.km_recorridos||'',
-    gasolina_salida: campos.gasolina_salida||'',
-    gasolina_regreso: campos.gasolina_regreso||'',
-    estatus: campos.estatus||'',
-    urgente: campos.urgente||'',
-    observaciones: campos.observaciones||'',
-  };
-  fetch(RIQ_WEBHOOK_ENDPOINT,{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(payload),
-  }).catch(e=>console.error('Webhook Power Automate:',e));
-}
+// Sin webhook de Power Automate (endpoint de Vercel eliminado). Los reportes para Muse IA
+// salen de Firestore con scripts/sync-muse-ia.gs (Google Sheets / Apps Script).
 
 
 // ══════════════════════════════════════════════════════════
@@ -8568,12 +8524,7 @@ async function sendSolicitud(){
       const sN={id:folio,folio};
       if(porAut)crearNotificacion(DEST_COORD,'por_autorizar',sN,'Vuelta '+(esForaneo?'foránea':'programada')+' por autorizar: '+folio+' · '+(APP.area?.name||'')+' · '+fecha+' '+hora);
       else if(pendienteAsignar)crearNotificacion(DEST_COORD,'bolsa',sN,'Nueva vuelta en Bolsa: '+folio+' · '+(APP.area?.name||'')+' · '+hora+' hrs'+(motivoBolsa&&MOTIVO_BOLSA_TXT[motivoBolsa]?' · '+MOTIVO_BOLSA_TXT[motivoBolsa]:''));
-      return enviarWebhookRouteIQ('vuelta_mensajeria',{
-      folio, fecha:esFutura?fecha:hoyLocalISO(), hora,
-      area:APP.area?.name||'', responsable:esAuto?'AUTOSERVICIO DEL ÁREA':pendienteAsignar?'PENDIENTE DE ASIGNAR':mName,
-      motivo:necesidad, estatus:esAuto?'autoservicio_area':porAut?'pendiente_autorizacion_coordinacion':'pendiente',
-      urgente:APP.prioridad==='alta'?'Sí':'No', observaciones:obs||'',
-    });}).catch(e=>console.error('Firebase save error:',e));
+    }).catch(e=>console.error('Firebase save error:',e));
     // Future solicitudes appear in mensajero panel via solicitudes collection
     // No need to duplicate as evento
   }
@@ -10068,7 +10019,6 @@ async function crearSolicitudCoord(modo){
   if(m)avisarAsignacionEnChat(folio,'Asignada por Coordinación a '+m.name+'. Folio '+folio+'. Usen este chat para notas y ubicación de recolección.');
   closeModal('nuevaSolModal');
   showToast('Folio '+folio+(m?' asignado a '+m.name:' enviado a la Bolsa de Vueltas'),'ok');
-  try{enviarWebhookRouteIQ('vuelta_mensajeria',{folio,fecha:d.fecha,hora:d.hora,area:d.area,responsable:m?m.name:'PENDIENTE DE ASIGNAR',motivo:d.necesidad,estatus:m?'en_proceso':'pendiente',urgente:d.prioridad==='alta'?'Sí':'No',observaciones:d.observaciones||''});}catch(e){}
 }
 
 // ── 7. Expediente del mensajero (expedientes_mensajeros/{mensajeroId}, solo Coordinación y el propio mensajero) ──

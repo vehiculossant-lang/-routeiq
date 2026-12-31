@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **RouteIQ's Mensajería** is the smart-dispatch messaging platform used internally by **Hospital Santander** to coordinate hospital messengers ("mensajeros") who run errands/deliveries between hospital areas. It is built and operated by a small non-technical/semi-technical team — there is no CI, no package manager, no build step, and no automated tests. Treat every change as something that must work by simply opening `index.html` in a browser.
 
 - **Repo**: `vehiculossant-lang/-routeiq` on GitHub (**public** — do not add secrets, real PINs, or personal data to committed code or docs; see Security notes below).
-- **Deploy**: Vercel (static hosting + one serverless function in `api/`) behind Cloudflare, custom domain `routeiqs.com`. There is no `vercel.json`. **A push to `main` is a production deploy**; any other pushed branch gets a Vercel preview URL.
+- **Deploy**: Vercel (static hosting only since 2026-12-30: the `api/` serverless function was removed) behind Cloudflare, custom domain `routeiqs.com`. There is no `vercel.json`. **A push to `main` is a production deploy**; any other pushed branch gets a Vercel preview URL.
 - **Database**: Firebase Firestore (real-time, via `onSnapshot`), project `link-mensajeria-santander`.
 
 ### Branches
@@ -19,7 +19,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | File | Purpose |
 |---|---|
 | `index.html` | The whole app (~7,500 lines): markup, CSS and JS in one file. |
-| `api/webhook.js` | Vercel serverless proxy that forwards events to Power Automate. The real webhook URL lives only in the Vercel env var `POWER_AUTOMATE_WEBHOOK_URL`. The app calls it via `enviarWebhookRouteIQ()` → `POST /api/webhook`. |
+| ~~`api/webhook.js`~~ | **Removed on 2026-12-30 (`v2-mensajeria`).** It was a Vercel serverless proxy to a Power Automate webhook, called by `enviarWebhookRouteIQ()` on new requests, 52/58/59 and Novedades. Power Automate is no longer used: the function, its client calls and the `RIQ_WEBHOOK_ENDPOINT` constant are gone, so the app makes no `fetch` to any server of its own. Reports go to Muse IA through `scripts/sync-muse-ia.gs` (Google Sheets / Apps Script reading Firestore). Once this reaches `main`, the Vercel env var `POWER_AUTOMATE_WEBHOOK_URL` can be deleted and the old flow's URL revoked in Power Automate. Do not reintroduce serverless endpoints without authentication. |
 | `sw.js` | Service worker whose only job is forcing phones onto the latest `index.html` (network-first for navigation, clears old caches). Bump `window.APP_VERSION` at the top of `index.html` on every published change. |
 | `firestore.rules` + `firebase.json` | **Phase 3/4** role-based, deny-by-default rules (roles read from `usuarios/{uid}` with `get()`; no Cloud Functions or custom claims). See Accounts and roles and Security notes. Written and tested in the local emulator, **not deployed yet**: deploying them before Phase 3 reaches `main` breaks production (same Firebase project). |
 | `auth-snippet.js`, `verify-pin-calls.js` | **Obsolete** reference snippets from the old plan to verify PINs in Cloud Functions. Phase 3 replaced PINs with Firebase Auth accounts; not loaded by the app. |
@@ -42,7 +42,7 @@ To test, open `index.html` directly or serve the folder with any static server. 
 
 - **No emojis in the UI.** Use the line-icon sprite. In JS templates call `ic('name')` (returns `<svg class="ic"><use href="#i-name"></use></svg>`); in static HTML write the same markup. To add an icon, add a `<symbol id="i-name" viewBox="0 0 24 24">` (24×24, stroke-based, Lucide style) to the sprite. Color indicators use `<i class="dot-g|dot-r|dot-a|dot-b|dot-k"></i>`.
 - **Toasts**: `showToast(text, tone)` with tone `'ok' | 'warn' | 'info'`; the text is always set as plain text (never HTML).
-- **No WhatsApp.** v2 never builds WhatsApp messages or opens `wa.me` / `chat.whatsapp.com` links. Everything happens inside the platform (see Roadmap).
+- **No WhatsApp.** v2 never builds WhatsApp messages or opens `wa.me` / `chat.whatsapp.com` links. Everything happens inside the platform (see Roadmap). WhatsApp is used outside the app only for complaints with a screenshot; the app has no WhatsApp integration and must not get one.
 - **Theme tokens** (`:root`): background `--bg` `#F8FAFC`, cards `--iq-surface2` `#FFFFFF`, inner wells/inputs `--iq-surface` `#F8FAFC`, borders `--iq-border` `#E2E8F0`, text `--text-primary` `#0F172A`, brand `--iq-green` `#059669` (text on brand: `--on-primary`). Status: `--red`, `--amber`, `--blue` (+ `-pale`). Business-unit accents (see below): `--bu-hes`, `--bu-hlf` + `--bu-hlf-alt`, `--bu-cyma`, `--bu-mms` + `--bu-mms-alt`, `--bu-otros`, applied with `.bu-hes|.bu-hlf|.bu-cyma|.bu-mms|.bu-otros` (sets `--bu`/`--bu-alt`), then `.bu-tag` (pill), `.bu-chip` (picker button) or `.bu-bar` (left border). Legacy token names (`--iq-navy`, `--white`) still exist; prefer the semantic ones above in new code.
 
 ## Architecture
